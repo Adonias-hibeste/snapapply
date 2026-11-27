@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# Private owner data: never commit
+*.pdf
+screenshots/
+evals/fixtures/**/*.png
+evals/fixtures/**/*.jpg
+evals/fixtures/**/*.jpeg
+evals/reports/
+profile/private/
