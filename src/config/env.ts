@@ -1,0 +1,69 @@
+import { z } from "zod";
+
+const optionalString = z
+  .string()
+  .trim()
+  .transform((value) => (value === "" ? undefined : value))
+  .optional();
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+
+    TELEGRAM_BOT_TOKEN: z.string().regex(/^\d+:[\w-]{30,}$/, "must look like 123456:ABC..."),
+    OWNER_TELEGRAM_ID: z.coerce.number().int().positive(),
+    TELEGRAM_WEBHOOK_SECRET: optionalString.pipe(
+      z
+        .string()
+        .regex(/^[A-Za-z0-9_-]{32,256}$/, "32-256 chars of A-Z, a-z, 0-9, _ or -")
+        .optional(),
+    ),
+    PUBLIC_URL: optionalString.pipe(z.url({ protocol: /^https$/ }).optional()),
+
+    SUPABASE_URL: optionalString.pipe(z.url().optional()),
+    SUPABASE_SERVICE_ROLE_KEY: optionalString,
+  })
+  .superRefine((env, ctx) => {
+    const supabaseVars = [env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY];
+    if (supabaseVars.some(Boolean) && !supabaseVars.every(Boolean)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SUPABASE_SERVICE_ROLE_KEY"],
+        message: "set both SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, or neither",
+      });
+    }
+
+    if (env.NODE_ENV !== "production") return;
+    const requiredInProduction = [
+      "TELEGRAM_WEBHOOK_SECRET",
+      "PUBLIC_URL",
+      "SUPABASE_URL",
+      "SUPABASE_SERVICE_ROLE_KEY",
+    ] as const;
+    for (const key of requiredInProduction) {
+      if (!env[key]) {
+        ctx.addIssue({ code: "custom", path: [key], message: "required in production" });
+      }
+    }
+  });
+
+export type Env = z.infer<typeof envSchema>;
+
+export class EnvError extends Error {
+  constructor(readonly issues: string[]) {
+    super(`Invalid environment:\n${issues.map((issue) => `  - ${issue}`).join("\n")}`);
+    this.name = "EnvError";
+  }
+}
+
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const result = envSchema.safeParse(source);
+  if (!result.success) {
+    throw new EnvError(
+      result.error.issues.map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`),
+    );
+  }
+  return result.data;
+}

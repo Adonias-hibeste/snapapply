@@ -5,6 +5,7 @@
 > `tags` help the planner match a proof to a job (e.g. a fintech job with "mobile" requirements).
 
 ## leaddesk-agent
+
 - Project: LeadDesk
 - Tags: ai-agent, whatsapp, sales, real-estate, inbox, llm, tool-calling
 - Problem: (add, e.g. what real-estate teams struggled with)
@@ -13,6 +14,7 @@
 - Link: (add LeadDesk demo link in me.md; reference it here as "leaddesk-demo")
 
 ## shms-iot
+
 - Project: SHMS
 - Tags: iot, hardware, flutter, mobile, offline, ussd, sms, health
 - Problem: (add)
@@ -20,6 +22,7 @@
 - Result: (add)
 
 ## doulado-flutter
+
 - Project: Doulado (work)
 - Tags: flutter, mobile, web-to-mobile
 - Problem: (add)

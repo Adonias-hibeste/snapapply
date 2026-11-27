@@ -6,6 +6,7 @@
 > Samples saved via `/addsample` and `/final` are stored in the database; this file is the starting set.
 
 ## Samples
+
 <!--
 Format for each sample (channel is one of: linkedin_note, linkedin_message, email, upwork, chat, form, followup, reply):
 
@@ -19,7 +20,9 @@ paste the exact message here
 -->
 
 ## Style guide
+
 <!-- Generated after samples are added. Do not fill by hand unless you want to override. -->
+
 - Sentence length: (generated)
 - Greetings by channel: (generated)
 - Sign-offs by channel: (generated)
