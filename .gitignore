@@ -7,7 +7,6 @@ coverage/
 *.log
 .DS_Store
 
-# Private owner data: never commit
 *.pdf
 screenshots/
 evals/fixtures/**/*.png
