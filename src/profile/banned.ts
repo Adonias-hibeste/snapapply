@@ -1,6 +1,5 @@
 import { bullets, section, stripComments } from "./markdown.js";
 
-// "thrilled/excited" in one entry bans both wordings.
 function expand(phrase: string): string[] {
   const match = /([\p{L}']+(?:\/[\p{L}']+)+)/u.exec(phrase);
   if (!match?.[1]) return [phrase];

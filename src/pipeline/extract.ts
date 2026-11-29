@@ -14,7 +14,6 @@ export const EMAIL_PATTERN = /^[^\s@<>()]+@[^\s@<>()]+\.[A-Za-z]{2,}$/;
 const UNVERIFIED = 0.3;
 const UNREADABLE_SCREENSHOT = 0.5;
 
-// Vision models confidently mix up 0/O and 1/l/I, so their own confidence can't be trusted here.
 const LOOKALIKE_PAIR = /[01][OolI]|[OolI][01]/;
 
 export function hasLookalikes(value: string): boolean {
@@ -25,7 +24,6 @@ export function hasLookalikes(value: string): boolean {
 const ANNOUNCED_CODE =
   /\b(?:[Cc]ode|CODE|[Ww]ord|[Kk]eyword)\b[ \t:]*(?:is[ \t]+)?["'“]?([A-Z0-9][A-Za-z0-9-]{3,})/g;
 
-// A missed code word sinks an application, so pasted text is also searched without the model.
 export function findAnnouncedCodes(text: string): { value: string; instruction: string }[] {
   return [...text.matchAll(ANNOUNCED_CODE)].flatMap((match) => {
     const value = (match[1] ?? "").replace(/-+$/, "");
@@ -62,7 +60,6 @@ export function normalizeExtraction(raw: JobExtraction, input: ExtractInput): Jo
     asks: cleanList(raw.asks),
     codes: raw.codes
       .map((c) => ({ ...c, value: c.value.trim(), confidence: clamp(c.confidence) }))
-      // Handles, links and addresses say where to apply. They are not code words.
       .filter((c) => c.value !== "" && !/^@|:\/\/|\S@\S/.test(c.value)),
     first_line_instruction: raw.first_line_instruction?.trim() || null,
     screening_questions: cleanList(raw.screening_questions),
@@ -75,7 +72,6 @@ export function normalizeExtraction(raw: JobExtraction, input: ExtractInput): Jo
     email.confidence = Math.min(email.confidence, UNVERIFIED);
   }
 
-  // With pasted text we can prove whether a value was copied exactly; screenshots can't be checked.
   if (input.text && !input.images?.length) {
     const source = `${input.text}\n${input.note ?? ""}`;
     for (const item of [result.company, result.contact_name, email, ...result.codes]) {

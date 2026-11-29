@@ -6,7 +6,6 @@ import { DAY_MS } from "./format.js";
 import type { Reply } from "./intake.js";
 import { Tracking } from "./tracking.js";
 
-// 10:00 in Addis Ababa.
 const START = new Date("2026-12-01T07:00:00Z");
 
 function setup() {

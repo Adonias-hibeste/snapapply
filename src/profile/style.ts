@@ -47,7 +47,6 @@ function replaceSection(markdown: string, title: string, body: string): string {
 
 export function addSample(markdown: string, sample: Sample): string {
   const count = parseStyle(markdown).samples.length + 1;
-  // A sample containing its own code fence would end the block early.
   const text = sample.text.trim().replaceAll("```", "'''");
   const block = [
     `### sample-${String(count).padStart(2, "0")}`,

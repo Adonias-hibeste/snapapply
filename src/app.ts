@@ -23,7 +23,6 @@ export interface App {
   repo: Repository;
 }
 
-// Without the tables every message would fail, so say why at startup instead.
 export async function assertDatabaseReady(repo: Repository): Promise<void> {
   try {
     await repo.getSettings();
@@ -50,7 +49,6 @@ export function buildApp(env: Env, logger: Logger): App {
     repo = new MemoryRepository();
   }
   const provider = new OpenRouterProvider({ apiKey: env.OPENROUTER_API_KEY });
-  // The server has no profile files: they are private and never committed.
   const source = env.PROFILE_SOURCE ?? (env.NODE_ENV === "production" ? "database" : "files");
   if (source === "database" && !databaseDocs) {
     throw new Error("PROFILE_SOURCE=database needs Supabase");

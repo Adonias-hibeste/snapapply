@@ -13,7 +13,6 @@ export interface StructuredRequest<T> {
   schemaName: string;
   schema: z.ZodType<T>;
   maxTokens?: number;
-  // Model reasoning before answering. Off by default: it is slow and billed.
   thinking?: boolean;
 }
 

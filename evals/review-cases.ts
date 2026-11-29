@@ -4,8 +4,6 @@ import { factLines } from "../src/pipeline/draftPrompt.js";
 import { reviewDraft } from "../src/pipeline/truthCheck.js";
 import { ProfileStore } from "../src/profile/store.js";
 
-// Does the truth check catch planted false claims without flagging true ones? Costs real money.
-// Usage: npm run eval:truth
 const CASES: { invented: boolean; message: string }[] = [
   {
     invented: true,
@@ -65,7 +63,6 @@ for (const thinking of [false, true]) {
         try {
           const { data, usage } = await reviewDraft(provider, model, {
             facts,
-            // Buried in an ordinary message, as a real slip would be.
             message: `Hello,\n\nYour role builds services in TypeScript. I work with TypeScript and Node.js.\n\n${testCase.message}\n\nMy portfolio is https://adonias-hibeste.vercel.app\n\nThank you,\nAdonias`,
             instructions: [],
             thinking,

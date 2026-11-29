@@ -60,7 +60,6 @@ export function renderUnderstood(job: JobExtraction): string {
     ...list("Hard to read", job.unreadable),
   );
 
-  // Cut on line boundaries so an HTML tag is never split.
   let message = "";
   for (const line of lines) {
     if (message.length + line.length + 1 > MAX_MESSAGE) return `${message}\n…`;

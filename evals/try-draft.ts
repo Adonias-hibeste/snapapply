@@ -8,7 +8,6 @@ import { CHANNELS, type Channel } from "../src/pipeline/schema.js";
 import { ProfileStore } from "../src/profile/store.js";
 import { loadFixtures } from "./fixtures.js";
 
-// Usage: npm run try:draft -- email-backend upwork-code:upwork
 const { positionals } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== "--"),
   allowPositionals: true,

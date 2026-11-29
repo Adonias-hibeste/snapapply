@@ -4,7 +4,6 @@ import type { StoredDraft } from "../db/repository.js";
 import { escapeHtml } from "./render.js";
 
 const MAX_MESSAGE = 4000;
-// Telegram's copy button cannot hold more than this.
 const COPY_LIMIT = 256;
 
 export const ACTIONS = {

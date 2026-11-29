@@ -36,7 +36,6 @@ export function scoreExtraction(job: JobExtraction, fixture: Fixture): Score {
   check("input_kind", job.input_kind === e.input_kind, job.input_kind);
   if (e.input_kind === "other") return score;
 
-  // Emails, codes and names end up in the application, so they must match exactly.
   check(
     "contact_email",
     job.contact_email.value === e.contact_email,

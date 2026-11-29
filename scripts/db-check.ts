@@ -4,7 +4,6 @@ import { SupabaseRepository } from "../src/db/supabaseRepository.js";
 import { SupabaseUpdateStore } from "../src/db/updateStore.js";
 import { testJob } from "../src/pipeline/testJob.js";
 
-// Exercises every database call against the real project, then deletes what it created.
 const env = loadEnv();
 if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Supabase is not set up");
 const db = createDb(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);

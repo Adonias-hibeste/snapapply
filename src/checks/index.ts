@@ -22,7 +22,6 @@ export interface CheckInput {
   spec: Spec;
   questions: string[];
   banned: string[];
-  // Ids the draft may cite: profile facts, proofs and "post".
   factIds: Set<string>;
   allowedLinks: string[];
   ownerEmails: string[];
@@ -30,9 +29,7 @@ export interface CheckInput {
   allowEmoji: boolean;
   previousOpening?: string | undefined;
   requireCodes: boolean;
-  // Text that may supply numbers: profile facts, their post, and what the owner said.
   numberSources: string[];
-  // Only these may supply money amounts. A budget in their post is not the owner's rate.
   amountSources: string[];
 }
 

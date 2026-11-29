@@ -14,7 +14,6 @@ export const STATUSES = [
 
 export type JobStatus = (typeof STATUSES)[number];
 
-// Any of these means the employer answered at some point.
 export const ANSWERED: readonly JobStatus[] = ["replied", "interview", "offer", "rejected"];
 
 export interface StoredDraft {
@@ -80,10 +79,8 @@ export interface AiCall {
 export interface Repository {
   createJob(job: JobExtraction, note?: string): Promise<JobRecord>;
   getJob(id: string): Promise<JobRecord | undefined>;
-  // Newest first.
   recentJobs(limit: number): Promise<JobRecord[]>;
   updateJob(id: string, patch: JobPatch): Promise<void>;
-  // Returns the new draft's position within the job.
   addDraft(jobId: string, draft: StoredDraft): Promise<number>;
   lastOpening(): Promise<string | undefined>;
   linkMessage(messageId: number, jobId: string): Promise<void>;

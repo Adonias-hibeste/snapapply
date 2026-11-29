@@ -105,7 +105,6 @@ export class SupabaseRepository implements Repository {
   }
 
   async getJob(id: string): Promise<JobRecord | undefined> {
-    // A stale button can carry an id that is not a uuid, which Postgres would reject.
     if (!z.uuid().safeParse(id).success) return undefined;
     const { data, error } = await this.db
       .from("jobs")

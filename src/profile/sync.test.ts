@@ -14,7 +14,6 @@ function setup(files: Partial<Record<DocName, string>>) {
     sync: (n, content) =>
       Promise.resolve(void remote.set(n, { content, syncedHash: contentHash(content) })),
   };
-  // What /addsample does on the server.
   const botEdits = (n: DocName, content: string) => {
     remote.set(n, { content, syncedHash: remote.get(n)?.syncedHash ?? "" });
   };

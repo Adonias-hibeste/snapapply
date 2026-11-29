@@ -13,8 +13,6 @@ import { ProfileStore } from "../src/profile/store.js";
 import { loadFixtures, type Fixture } from "./fixtures.js";
 import { scoreExtraction } from "./score.js";
 
-// End to end on every fixture with a fictional profile. Costs real money.
-// Usage: npm run eval
 const apiKey = process.env.OPENROUTER_API_KEY;
 if (!apiKey) throw new Error("OPENROUTER_API_KEY is not set");
 const provider = new OpenRouterProvider({ apiKey });
@@ -70,7 +68,6 @@ async function evaluate(fixture: Fixture): Promise<Row> {
     row.costUsd += extraction.usage.costUsd;
     row.asks = questionsFor(job).length > 0;
 
-    // Posts that need an answer from the owner are not drafted, as in the bot.
     if (job.input_kind === "job_post" && !row.asks) {
       const result = await generateDraft(
         { provider, draftModel, checkModel, connectionNoteLimit: CONNECTION_NOTE_LIMIT },
@@ -82,7 +79,6 @@ async function evaluate(fixture: Fixture): Promise<Row> {
         connectionNoteLimit: CONNECTION_NOTE_LIMIT,
       });
       const body = content.body.trim();
-      // Codes are judged against the hand-written labels, not the model's own reading.
       const questions = questionsToAnswer(job, job.channel);
       row.required =
         fixture.expected.codes.every((code) => text.includes(code)) &&

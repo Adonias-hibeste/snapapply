@@ -8,7 +8,6 @@ const logger = createLogger({ level: env.LOG_LEVEL, pretty: true });
 const { bot, repo } = buildApp(env, logger);
 
 await assertDatabaseReady(repo);
-// Long polling removes the webhook, which would silently take the live bot offline.
 const { url: liveWebhook } = await bot.api.getWebhookInfo();
 if (liveWebhook && process.env.TAKE_OVER_LIVE_BOT !== "1") {
   logger.error(

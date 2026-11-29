@@ -3,8 +3,6 @@ import { createDb } from "../src/db/client.js";
 import { DatabaseDocs, FileDocs } from "../src/profile/docs.js";
 import { pull, push } from "../src/profile/sync.js";
 
-// npm run profile:push   local files -> database (what the live bot reads)
-// npm run profile:pull   database -> local files (brings back samples added in Telegram)
 const args = process.argv.slice(2).filter((a) => a !== "--");
 const env = loadEnv();
 if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Supabase is not set up");

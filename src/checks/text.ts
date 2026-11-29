@@ -1,6 +1,5 @@
 const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// Names, codes and links copied from the post or profile must not trip the style checks.
 export function withoutProtected(text: string, protectedStrings: string[]): string {
   return [...protectedStrings]
     .filter(Boolean)
@@ -26,7 +25,6 @@ export const opening = (body: string): string =>
   body
     .split("\n")
     .map((line) => line.trim())
-    // The greeting line is allowed to repeat; the first real sentence is not.
     .filter((line) => line && !/^(hi|hello|hey|dear)\b[^.]{0,40},?$/i.test(line))
     .join(" ")
     .toLowerCase()
@@ -35,7 +33,6 @@ export const opening = (body: string): string =>
     .slice(0, 5)
     .join(" ");
 
-// Skips words like "iOS" that carry their own capitals.
 export function capitaliseSentences(text: string): string {
   return text.replace(
     /(^|[.?]["']?\s+)([a-z])(?=[a-z]*(?![\w/:.@-]*[A-Z])(?:\s|,|$))/g,
@@ -43,7 +40,6 @@ export function capitaliseSentences(text: string): string {
   );
 }
 
-// "I" is lowercased in the middle of a sentence, as the owner writes it.
 export function lowerMidSentenceI(text: string): string {
   return text.replace(/(?<=[\p{L}\p{N},][ \t])I(?=[ \t]|$)/gmu, "i");
 }

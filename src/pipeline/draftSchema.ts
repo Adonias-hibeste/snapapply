@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-// Field order matters: the model writes the plan before the text.
 export const draftSchema = z.object({
   plan: z.object({
     proof_ids: z.array(z.string()),

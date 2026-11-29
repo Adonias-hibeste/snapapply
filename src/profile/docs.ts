@@ -8,7 +8,6 @@ export const DOC_NAMES = ["me", "proofs", "banned_phrases", "style"] as const;
 export type DocName = (typeof DOC_NAMES)[number];
 
 export interface ProfileDocs {
-  // An absent document reads as empty.
   read(name: DocName): Promise<string>;
   write(name: DocName, content: string): Promise<void>;
 }
@@ -35,7 +34,6 @@ export const contentHash = (content: string): string =>
 
 export interface RemoteDoc {
   content: string;
-  // Hash of what was last pushed or pulled. A different content means the bot edited it since.
   syncedHash: string;
 }
 
@@ -57,7 +55,6 @@ export class DatabaseDocs implements ProfileDocs {
     return (await this.remote(name))?.content ?? "";
   }
 
-  // Edits made by the bot leave the synced hash alone, so a later push can notice them.
   async write(name: DocName, content: string): Promise<void> {
     const existing = await this.remote(name);
     await this.save(name, content, existing?.syncedHash ?? contentHash(content));

@@ -32,7 +32,6 @@ const envSchema = z
     MODEL_DRAFT: optionalString.transform((v) => v ?? DEFAULT_DRAFT_MODEL),
     MODEL_CHECK: optionalString.transform((v) => v ?? DEFAULT_DRAFT_MODEL),
     PROFILE_SOURCE: optionalString.pipe(z.enum(["files", "database"]).optional()),
-    // Set by Render on every service.
     RENDER_EXTERNAL_URL: optionalString,
     PROFILE_DIR: optionalString.transform((v) => v ?? "profile"),
 

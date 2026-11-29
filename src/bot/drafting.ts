@@ -123,7 +123,6 @@ export class Drafting {
     );
   }
 
-  // Returns false when there is no job the text could be about.
   async instruct(text: string, replyTo: number | undefined, reply: Reply): Promise<boolean> {
     const { repo } = this.deps;
     const linked = replyTo ? await repo.jobIdByMessage(replyTo) : undefined;
@@ -158,7 +157,6 @@ export class Drafting {
     return (await this.active())?.drafts.at(-1);
   }
 
-  // After a restart the newest job is the one being worked on.
   private async active(): Promise<JobRecord | undefined> {
     const known = this.activeId ? await this.deps.repo.getJob(this.activeId) : undefined;
     return known ?? (await this.deps.repo.recentJobs(1))[0];
@@ -191,7 +189,6 @@ export class Drafting {
     try {
       await this.deps.repo.recordAiCall({ jobId, stage, model, ...usage });
     } catch (error) {
-      // A missing cost row is not worth losing a draft over.
       this.deps.logger.warn({ err: error }, "could not record model cost");
     }
   }

@@ -22,7 +22,6 @@ export function localDateAndHour(now: Date, timeZone: string): { date: string; h
   return { date: `${get("year")}-${get("month")}-${get("day")}`, hour: Number(get("hour")) };
 }
 
-// Runs once a day from 09:00 local time. A day missed while the bot was off is caught on start.
 export async function runFollowups(
   repo: Repository,
   notify: Notify,
@@ -40,7 +39,6 @@ export async function runFollowups(
       `No reply from ${record.job.company.value ?? jobLabel(record)} in ${days} days. Want a short follow-up?`,
       reminderKeyboard(record.id),
     );
-    // Marked one by one, so a failure halfway never repeats the ones already asked.
     await repo.updateJob(record.id, { followupPromptedAt: now });
     asked++;
   }

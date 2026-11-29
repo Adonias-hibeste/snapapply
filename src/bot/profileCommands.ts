@@ -112,7 +112,6 @@ export class ProfileCommands {
     await this.save(text, channel, reply);
   }
 
-  // The owner's edited version of a draft is the best example of how they write.
   async final(text: string, channel: SampleChannel | null, reply: Reply): Promise<void> {
     if (!text.trim()) {
       this.awaitingSample = { channel };

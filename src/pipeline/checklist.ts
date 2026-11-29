@@ -38,7 +38,6 @@ export function buildChecklist(
       if (channel !== "email") items.push(`Attach your CV${cv ? ` (${cv})` : ""}`);
       continue;
     }
-    // These are the message itself, not something to attach.
     if (/connection request|short note|message (me|us)/i.test(ask)) continue;
     const known = KNOWN.filter((k) => k.pattern.test(ask));
     for (const k of known) {

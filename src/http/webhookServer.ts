@@ -60,7 +60,6 @@ export function createWebhookServer({
   const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const path = new URL(req.url ?? "/", "http://localhost").pathname;
 
-    // UptimeRobot sends HEAD by default.
     if ((req.method === "GET" || req.method === "HEAD") && (path === "/healthz" || path === "/")) {
       send(res, 200, "ok");
       return;

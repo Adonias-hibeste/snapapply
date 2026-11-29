@@ -54,7 +54,6 @@ export class Tracking {
     }
 
     const now = this.now();
-    // Marking a follow-up as sent must not start the reminder cycle again.
     if (record.status === "sent") {
       await this.repo.updateJob(id, { followupDueAt: null });
       await reply(`Noted. I won't remind you about ${jobLabel(record)} again.`);

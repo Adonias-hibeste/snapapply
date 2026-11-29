@@ -64,7 +64,6 @@ export class Intake {
     this.albums = new Collector(delay, (parts) => {
       this.run(parts[0]?.reply, () => this.handleImages(parts));
     });
-    // Telegram splits long pastes into several messages, so join the ones that arrive together.
     this.texts = new Collector(delay, (parts) => {
       const reply = parts[0]?.reply;
       if (!reply) return;
@@ -82,7 +81,6 @@ export class Intake {
       this.texts.add("text", { ...part, text });
       return;
     }
-    // The tail of a split paste can be short.
     this.run(part.reply, () => this.handleShortText(text, part));
   }
 
@@ -92,7 +90,6 @@ export class Intake {
     await this.queue;
   }
 
-  // One task at a time, so answers and button presses apply in the order they were sent.
   run(reply: Reply | undefined, task: () => Promise<unknown>): void {
     this.queue = this.queue.then(async () => {
       try {

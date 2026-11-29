@@ -11,7 +11,6 @@ import {
   type StoredDraft,
 } from "./repository.js";
 
-// Used by tests and when no database is configured. A restart forgets everything.
 export class MemoryRepository implements Repository {
   private readonly jobs = new Map<string, JobRecord>();
   private readonly messages = new Map<number, string>();

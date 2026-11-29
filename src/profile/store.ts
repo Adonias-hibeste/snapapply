@@ -18,7 +18,6 @@ export class ProfileStore {
     this.docs = typeof source === "string" ? new FileDocs(source) : source;
   }
 
-  // Read on every call so edits apply without a restart.
   async load(): Promise<LoadedProfile> {
     const [me, proofs, banned, style] = await Promise.all(
       DOC_NAMES.map((name) => this.docs.read(name)),

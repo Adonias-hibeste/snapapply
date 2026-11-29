@@ -23,7 +23,6 @@ export function renderScreenshot(text: string): Buffer {
   const height = lines.length * LINE_HEIGHT + 80;
   const rows = lines
     .map((line, i) => {
-      // The renderer doesn't fall back per glyph, so Ethiopic lines need an Ethiopic font.
       const font = /[\u1200-\u139F]/.test(line) ? ` font-family="Kefa III"` : "";
       return `<text x="32" y="${60 + i * LINE_HEIGHT}"${font}>${escapeHtml(line)}</text>`;
     })

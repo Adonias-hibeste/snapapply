@@ -25,7 +25,6 @@ server.listen(env.PORT, () => {
   logger.info({ port: env.PORT, bot: bot.botInfo.username }, "webhook server listening");
 });
 
-// Registering on every start keeps the webhook right after a new deploy or URL.
 const publicUrl = env.PUBLIC_URL ?? env.RENDER_EXTERNAL_URL;
 if (publicUrl) {
   await bot.api.setWebhook(new URL(WEBHOOK_PATH, publicUrl).toString(), {

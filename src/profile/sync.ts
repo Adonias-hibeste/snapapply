@@ -24,7 +24,6 @@ export async function push(
     if (!content) results[name] = "missing";
     else if (remote?.content === content) results[name] = "unchanged";
     else if (remote && contentHash(remote.content) !== remote.syncedHash && !force) {
-      // Samples added from Telegram would be lost.
       results[name] = "conflict";
     } else {
       await target.sync(name, content);

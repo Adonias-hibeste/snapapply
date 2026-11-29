@@ -39,7 +39,6 @@ export function parseProfile(markdown: string): Profile {
     const value = labelled ? (labelled[2] ?? "").trim() : text;
     if (isPlaceholder(value)) continue;
 
-    // Private values exist only so drafts can be checked for leaks. They are never facts.
     if (heading.toLowerCase().startsWith("private")) {
       profile.privateValues.push(value);
       continue;

@@ -54,7 +54,6 @@ function profileLinks({ profile }: LoadedProfile): string[] {
   return profile.facts.flatMap((f) => f.text.match(LINK) ?? []);
 }
 
-// Mechanical fixes that never change meaning, so no model round is spent on them.
 function tidy(content: DraftContent): DraftContent {
   const fix = (s: string) => lowerMidSentenceI(capitaliseSentences(s.replace(/[’‘]/g, "'").trim()));
   return {
@@ -65,7 +64,6 @@ function tidy(content: DraftContent): DraftContent {
   };
 }
 
-// A reasoning check can run out of tokens, so a plain one is tried before giving up.
 async function check(deps: DraftDeps, input: Omit<Parameters<typeof reviewDraft>[2], "thinking">) {
   for (const thinking of [true, false]) {
     try {

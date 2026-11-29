@@ -20,7 +20,6 @@ export function parseProofs(markdown: string): Proof[] {
       for (const bullet of bullets(lines.join("\n"))) {
         const match = /^([^:]+):\s*(.*)$/.exec(bullet);
         const value = match?.[2]?.trim() ?? "";
-        // An unconfirmed or empty field is dropped, never guessed.
         if (match?.[1] && !value.includes(UNVERIFIED_TAG) && !isPlaceholder(value)) {
           fields.set(match[1].trim().toLowerCase(), value);
         }

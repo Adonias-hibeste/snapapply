@@ -43,7 +43,6 @@ export function questionsFor(job: JobExtraction): Question[] {
       prompt: `Is the contact's name "${name.value}"? Send the correct spelling.`,
     });
   }
-  // Last code first, so removing a skipped code doesn't shift the indexes still to be asked.
   for (let index = job.codes.length - 1; index >= 0; index--) {
     const code = job.codes[index];
     if (code && code.confidence < MIN_CONFIDENCE) {
