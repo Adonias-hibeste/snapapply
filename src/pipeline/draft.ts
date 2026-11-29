@@ -145,18 +145,23 @@ export async function generateDraft(deps: DraftDeps, input: DraftInput): Promise
       amountSources: [...factLines(profile), ...ownerSaid(input)],
     });
 
-    const review = await check(deps, {
-      facts: factLines(profile),
-      post: JSON.stringify(postFacts(job)),
-      message: draftText(content),
-      applicantSaid: ownerSaid(input),
-      instructions:
-        kind === "application"
-          ? [job.first_line_instruction ?? "", ...job.codes.map((c) => c.instruction)].filter(
-              Boolean,
-            )
-          : [],
-    });
+    // The paid truth review only runs once the free code checks pass, or on the last round.
+    const final = round >= MAX_FIX_ROUNDS;
+    const review =
+      failures.length > 0 && !final
+        ? undefined
+        : await check(deps, {
+            facts: factLines(profile),
+            post: JSON.stringify(postFacts(job)),
+            message: draftText(content),
+            applicantSaid: ownerSaid(input),
+            instructions:
+              kind === "application"
+                ? [job.first_line_instruction ?? "", ...job.codes.map((c) => c.instruction)].filter(
+                    Boolean,
+                  )
+                : [],
+          });
     const unchecked = review === null;
     if (review) {
       count(review.usage);

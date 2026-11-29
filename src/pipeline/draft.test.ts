@@ -65,7 +65,7 @@ describe("generateDraft", () => {
     const result = await run(ai);
     expect(result.rounds).toBe(1);
     expect(result.unresolved).toEqual([]);
-    const second = generate.mock.calls[2]?.[0];
+    const second = generate.mock.calls[1]?.[0];
     expect(second?.text).toContain("contractions");
   });
 
@@ -82,7 +82,7 @@ describe("generateDraft", () => {
     const result = await run(ai);
     expect(result.rounds).toBe(MAX_FIX_ROUNDS);
     expect(result.unresolved[0]).toContain("contractions");
-    expect(generate).toHaveBeenCalledTimes(6);
+    expect(generate).toHaveBeenCalledTimes(4);
   });
 
   it("keeps the draft and warns when the truth check fails", async () => {
