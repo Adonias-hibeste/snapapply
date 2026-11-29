@@ -228,6 +228,7 @@ describe("job intake", () => {
     await bot.handleUpdate(update(OWNER, { text: POST }));
     await intake.idle();
     expect(sent.at(-1)).toContain("Send it again");
+    expect(sent.at(-1)).toContain("(network: down)");
   });
 
   it("rejects files that are not images", async () => {

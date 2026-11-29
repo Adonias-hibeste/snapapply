@@ -97,7 +97,7 @@ export class Intake {
       } catch (error) {
         const kind = error instanceof AiError ? error.kind : "internal";
         this.deps.logger.error({ err: error, kind }, "intake failed");
-        await reply?.(failureMessage(kind)).catch(() => undefined);
+        await reply?.(failureMessage(kind, error)).catch(() => undefined);
       }
     });
   }
@@ -188,8 +188,16 @@ export class Intake {
   }
 }
 
-function failureMessage(kind: string): string {
+const REASON_LENGTH = 160;
+
+// Only the owner can use the bot, so the real reason is shown to make failures diagnosable.
+function reason(error: unknown): string {
+  const text = error instanceof Error ? error.message : String(error);
+  return text.replace(/\s+/g, " ").slice(0, REASON_LENGTH);
+}
+
+function failureMessage(kind: string, error: unknown): string {
   if (kind === "refusal") return "The model declined to read that. Try pasting the text instead.";
-  if (kind === "internal") return "Something went wrong on my side. Try again.";
-  return "I couldn't read that just now. Send it again in a moment.";
+  if (kind === "internal") return `Something went wrong on my side. Try again.\n(${reason(error)})`;
+  return `I couldn't read that just now. Send it again in a moment.\n(${kind}: ${reason(error)})`;
 }
