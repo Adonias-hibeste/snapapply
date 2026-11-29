@@ -28,3 +28,4 @@ Format: date · decision · reason · status (open / accepted / rejected).
 - **D19 Gmail drafts (milestone 6) deferred** by choice; may be added later. The CV is kept in the private bucket under `cv/`. · accepted
 - **D20 Render free plan kept awake by an UptimeRobot monitor**, replacing the Starter plan in D2. Reason: no cost; accepted risks are shared free hours and restarts. · accepted
 - **D21 The live bot reads the profile from the database**; `profile:push` and `profile:pull` move it, and a push refuses to overwrite edits the bot made. · accepted
+- **D22 Published as a portfolio project.** Example and evaluation profiles are made-up people; the owner profile stays private. · accepted

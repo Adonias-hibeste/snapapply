@@ -1,32 +1,21 @@
 # Proof points
 
-> Short, reusable proofs the drafter picks from (1–2 per draft). Each one: **problem → what I built → result**.
-> Only write results you can back up. "Result: (none yet)" is fine; the drafter will then describe what was built, not invent an outcome.
-> `tags` help the planner match a proof to a job (e.g. a fintech job with "mobile" requirements).
+> Short proofs the drafter picks one or two from: what the problem was, what you built,
+> what happened. Leave a line as `(add)` rather than guess. Confirm a line by deleting
+> its `[VERIFY]` tag.
 
-## leaddesk-agent
+## helpdesk-rag
 
-- Project: LeadDesk
-- Tags: ai-agent, whatsapp, sales, real-estate, inbox, llm, tool-calling
-- Problem: (add, e.g. what real-estate teams struggled with)
-- What I built: WhatsApp AI sales agent + team inbox for real estate [VERIFY]
-- Result: (add)
-- Link: (add LeadDesk demo link in me.md; reference it here as "leaddesk-demo")
-
-## shms-iot
-
-- Project: SHMS
-- Tags: iot, hardware, flutter, mobile, offline, ussd, sms, health
+- Project: DeskHelper
+- Tags: rag, llm, support
 - Problem: (add)
-- What I built: IoT pill dispenser with a Flutter app and offline USSD/SMS fallback [VERIFY]
+- What I built: A support assistant that answers from a knowledge base and cites the article [VERIFY]
 - Result: (add)
 
-## doulado-flutter
+## booking-app
 
-- Project: Doulado (work)
-- Tags: flutter, mobile, web-to-mobile
-- Problem: (add)
-- What I built: (add, e.g. ported web product to Flutter mobile) [VERIFY]
-- Result: (add)
+- Project: Tidewater booking app
+- Tags: flutter, mobile
+- What I built: Booking screens in Flutter [VERIFY]
 
-<!-- Add one block per proof. Keep the id (## heading) short and unique. -->
+<!-- One block per proof. Keep the heading short and unique. -->

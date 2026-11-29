@@ -24,7 +24,8 @@
     "db:check": "tsx --env-file-if-exists=.env scripts/db-check.ts",
     "profile:push": "tsx --env-file-if-exists=.env scripts/profile-sync.ts push",
     "profile:pull": "tsx --env-file-if-exists=.env scripts/profile-sync.ts pull",
-    "webhook:set": "tsx --env-file-if-exists=.env scripts/set-webhook.ts"
+    "webhook:set": "tsx --env-file-if-exists=.env scripts/set-webhook.ts",
+    "eval": "tsx --env-file-if-exists=.env evals/run.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
