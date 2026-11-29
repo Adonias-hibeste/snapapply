@@ -1,3 +1,6 @@
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { BotFullInfo, Update } from "grammy/types";
 import { pino } from "pino";
@@ -7,6 +10,8 @@ import { testJob } from "../pipeline/testJob.js";
 import { createBot } from "./bot.js";
 import { Intake } from "./intake.js";
 import { MemoryUpdateStore } from "./middleware/dedupe.js";
+import { ProfileCommands } from "./profileCommands.js";
+import { ProfileStore } from "../profile/store.js";
 
 const OWNER = 111;
 const STRANGER = 222;
@@ -31,7 +36,7 @@ const botInfo: BotFullInfo = {
   supports_join_request_queries: false,
 };
 
-function setup(job: JobExtraction | Error = testJob()) {
+function setup(job: JobExtraction | Error = testJob(), profileDir = "profile.example") {
   const sent: string[] = [];
   const generate = vi.fn(() =>
     job instanceof Error
@@ -52,11 +57,18 @@ function setup(job: JobExtraction | Error = testJob()) {
     logger,
     delayMs: 10_000,
   });
+  const profiles = new ProfileCommands({
+    store: new ProfileStore(profileDir),
+    provider: { generateStructured: generate } as unknown as AiProvider,
+    model: "test/model",
+    logger,
+  });
   const bot = createBot({
     token: "123456:TEST-token-that-is-long-enough-xyz",
     ownerId: OWNER,
     updates: new MemoryUpdateStore(),
     intake,
+    profiles,
     logger,
     botInfo,
   });
@@ -77,7 +89,7 @@ function update(
   const id = ++nextId;
   const text = typeof content.text === "string" ? content.text : "";
   const command = text.startsWith("/")
-    ? { entities: [{ type: "bot_command", offset: 0, length: text.length }] }
+    ? { entities: [{ type: "bot_command", offset: 0, length: text.split(/\s/)[0]?.length }] }
     : {};
   return {
     update_id: id,
@@ -181,5 +193,43 @@ describe("job intake", () => {
     );
     expect(sent.at(-1)).toContain("screenshots");
     expect(download).not.toHaveBeenCalled();
+  });
+});
+
+describe("profile commands", () => {
+  async function tempProfile() {
+    const dir = await mkdtemp(join(tmpdir(), "snap-profile-"));
+    await writeFile(join(dir, "style.md"), "# Writing style\n\n## Samples\n\n## Style guide\n");
+    return dir;
+  }
+
+  it("shows unconfirmed lines as unusable", async () => {
+    const { bot, sent } = setup();
+    await bot.handleUpdate(update(OWNER, { text: "/profile" }));
+    expect(sent.at(-1)).toContain("Confirmed facts (0)");
+    expect(sent.at(-1)).toContain("Not confirmed yet");
+  });
+
+  it("saves a sample sent after /addsample without treating it as a job", async () => {
+    const dir = await tempProfile();
+    const { bot, intake, sent, generate } = setup(testJob(), dir);
+    await bot.handleUpdate(update(OWNER, { text: "/addsample email" }));
+    await bot.handleUpdate(update(OWNER, { text: POST }));
+    await intake.idle();
+    expect(sent.at(-1)).toBe("Saved as email. You now have 1 sample(s).");
+    expect(await readFile(join(dir, "style.md"), "utf8")).toContain("- channel: email");
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it("saves an inline sample and needs three before rebuilding", async () => {
+    const dir = await tempProfile();
+    const { bot, sent, generate } = setup(testJob(), dir);
+    await bot.handleUpdate(update(OWNER, { text: "/addsample chat hey I saw your post" }));
+    await bot.handleUpdate(update(OWNER, { text: "/style rebuild" }));
+    expect(sent).toEqual([
+      "Saved as chat. You now have 1 sample(s).",
+      "I need at least 3 samples, I have 1.",
+    ]);
+    expect(generate).not.toHaveBeenCalled();
   });
 });

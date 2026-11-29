@@ -8,6 +8,8 @@ const optionalString = z
 
 export const DEFAULT_EXTRACT_MODEL = "deepseek/deepseek-v4.1-flash";
 
+export const DEFAULT_DRAFT_MODEL = "deepseek/deepseek-v4.1-flash";
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -26,6 +28,9 @@ const envSchema = z
 
     OPENROUTER_API_KEY: z.string().trim().min(20, "required"),
     MODEL_EXTRACT: optionalString.transform((v) => v ?? DEFAULT_EXTRACT_MODEL),
+
+    MODEL_DRAFT: optionalString.transform((v) => v ?? DEFAULT_DRAFT_MODEL),
+    PROFILE_DIR: optionalString.transform((v) => v ?? "profile"),
 
     SUPABASE_URL: optionalString.pipe(z.url().optional()),
     SUPABASE_SERVICE_ROLE_KEY: optionalString,

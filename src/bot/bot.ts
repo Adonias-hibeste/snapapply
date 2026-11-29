@@ -5,12 +5,14 @@ import type { ImageInput } from "../ai/provider.js";
 import type { Intake, Reply } from "./intake.js";
 import { allowlist } from "./middleware/allowlist.js";
 import { dedupe, type UpdateStore } from "./middleware/dedupe.js";
+import type { ProfileCommands } from "./profileCommands.js";
 
 export interface BotDeps {
   token: string;
   ownerId: number;
   updates: UpdateStore;
   intake: Intake;
+  profiles: ProfileCommands;
   logger: Logger;
   botInfo?: BotFullInfo;
 }
@@ -22,6 +24,9 @@ const HELP = [
   "• For small text, send the screenshot as a file so Telegram doesn't shrink it.",
   "• Or paste the post's full text.",
   "",
+  "/profile - the facts I'm allowed to use",
+  "/style - your writing rules (/style rebuild to relearn)",
+  "/addsample - save a message you wrote, e.g. /addsample email",
   "/start - check the bot is alive",
   "/help - this message",
 ].join("\n");
@@ -36,7 +41,8 @@ const replier =
       link_preview_options: { is_disabled: true },
     });
 
-export function createBot({ token, ownerId, updates, intake, logger, botInfo }: BotDeps): Bot {
+export function createBot(deps: BotDeps): Bot {
+  const { token, ownerId, updates, intake, profiles, logger, botInfo } = deps;
   const bot = new Bot(token, botInfo ? { botInfo } : {});
 
   bot.use(allowlist(ownerId));
@@ -44,6 +50,10 @@ export function createBot({ token, ownerId, updates, intake, logger, botInfo }: 
 
   bot.command("start", (ctx) => ctx.reply("Hi Adonias. Send me a job post."));
   bot.command("help", (ctx) => ctx.reply(HELP));
+  bot.command("profile", (ctx) => profiles.profile(replier(ctx)));
+  bot.command("style", (ctx) => profiles.style(ctx.match, replier(ctx)));
+  bot.command("addsample", (ctx) => profiles.addSample(ctx.match, replier(ctx)));
+  bot.command("cancel", (ctx) => profiles.cancel(replier(ctx)));
 
   bot.on("message:photo", (ctx) => {
     const largest = ctx.message.photo.at(-1);
@@ -70,8 +80,10 @@ export function createBot({ token, ownerId, updates, intake, logger, botInfo }: 
     });
   });
 
-  bot.on("message:text", (ctx) => {
-    intake.addText({ text: ctx.message.text, reply: replier(ctx) });
+  bot.on("message:text", async (ctx) => {
+    const reply = replier(ctx);
+    if (await profiles.takeText(ctx.message.text, reply)) return;
+    intake.addText({ text: ctx.message.text, reply });
   });
 
   bot.catch((err) => {
