@@ -309,7 +309,7 @@ describe("drafting", () => {
       const call = generate.mock.calls.find(([r]) => r.schemaName === "draft")?.[0];
       expect(call?.text).toContain("Nebiyat Teklu");
       expect(call?.text).toContain(REQUEST);
-      expect(sent.at(-1)).toContain("Mark as sent");
+      expect(sent.at(-1)).toContain("Gaps, only for you");
     });
 
     it("does not treat a new request as a change to the last draft", async () => {
