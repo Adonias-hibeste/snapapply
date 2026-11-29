@@ -39,6 +39,9 @@ export function renderUnderstood(job: JobExtraction): string {
     `Company: ${value(job.company.value)}`,
     `Contact: ${value(job.contact_name.value)}`,
     `Email: ${email ? `<code>${escapeHtml(email)}</code>` : "<i>not shown</i>"}`,
+    ...(job.contact_phone.value
+      ? [`Phone: <code>${escapeHtml(job.contact_phone.value)}</code>`]
+      : []),
     `Apply via: ${CHANNEL_LABELS[job.channel]}`,
     `Deadline: ${value(job.deadline.value)}`,
   ];

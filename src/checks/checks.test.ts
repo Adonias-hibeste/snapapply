@@ -5,6 +5,7 @@ import { testJob } from "../pipeline/testJob.js";
 import { runChecks, type CheckInput } from "./index.js";
 import {
   capitaliseSentences,
+  restoreNames,
   findContractions,
   findLinks,
   lowerMidSentenceI,
@@ -141,6 +142,25 @@ describe("runChecks", () => {
 
   it("refuses the same opening twice", () => {
     expect(check(GOOD, { previousOpening: opening(GOOD) })[0]).toContain("previous draft");
+  });
+});
+
+describe("restoreNames", () => {
+  it("keeps product names capitalised inside lower-case text", () => {
+    expect(
+      restoreNames("i built a whatsapp ai agent, shared on github, in node.js and flutter"),
+    ).toBe("i built a WhatsApp ai agent, shared on GitHub, in Node.js and Flutter");
+  });
+
+  it("leaves links and email addresses exactly as written", () => {
+    expect(
+      restoreNames("see github at https://github.com/someone or whatsapp me@github.com", []),
+    ).toBe("see GitHub at https://github.com/someone or WhatsApp me@github.com");
+  });
+
+  it("uses names from the profile and the post, and ignores partial words", () => {
+    expect(restoreNames("i worked on leaddesk", ["LeadDesk"])).toBe("i worked on LeadDesk");
+    expect(restoreNames("swiftly done, ioss", [])).toBe("swiftly done, ioss");
   });
 });
 

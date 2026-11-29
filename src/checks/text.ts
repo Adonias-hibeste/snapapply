@@ -74,3 +74,48 @@ export const findAmounts = (text: string): string[] => text.match(MONEY) ?? [];
 
 export const findNumbers = (text: string): string[] =>
   (text.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replaceAll(",", ""));
+
+const PRODUCT_NAMES = [
+  "WhatsApp",
+  "GitHub",
+  "LinkedIn",
+  "Telegram",
+  "Upwork",
+  "Flutter",
+  "React Native",
+  "TypeScript",
+  "JavaScript",
+  "Node.js",
+  "Next.js",
+  "Supabase",
+  "PostgreSQL",
+  "Postgres",
+  "Firebase",
+  "MongoDB",
+  "OpenAI",
+  "iOS",
+  "Android",
+  "Swift",
+  "Kotlin",
+  "Python",
+];
+
+// The lower-case style rule is for ordinary words. Product and company names keep their capitals.
+// Links and email addresses are left exactly as written.
+export function restoreNames(text: string, extraNames: string[] = []): string {
+  const names = [...PRODUCT_NAMES, ...extraNames].filter(Boolean);
+  return text
+    .split(/(\b(?:https?:\/\/|www\.)\S+|\S+@\S+)/)
+    .map((part, i) =>
+      i % 2 === 1
+        ? part
+        : names.reduce((out, name) => {
+            const pattern = new RegExp(
+              `(?<![\\p{L}\\p{N}])${escapeRegExp(name)}(?![\\p{L}\\p{N}])`,
+              "giu",
+            );
+            return out.replace(pattern, name);
+          }, part),
+    )
+    .join("");
+}

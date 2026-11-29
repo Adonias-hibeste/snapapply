@@ -20,6 +20,8 @@ export const jobExtractionSchema = z.object({
   company: field,
   contact_name: field,
   contact_email: field,
+  // Older saved jobs have no phone, so reading them must still work.
+  contact_phone: field.default({ value: null, confidence: 0 }),
   source_url: field,
   deadline: field,
   channel: z.enum(CHANNELS),

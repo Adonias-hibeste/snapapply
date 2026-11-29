@@ -44,6 +44,10 @@ function cleanField(field: ExtractedField): ExtractedField {
   return { value, confidence: clamp(field.confidence) };
 }
 
+// The prompt forbids guesses in "unreadable", but models add them anyway, so they are cut here.
+const GUESS = /\s*[([—-]*\s*\b(possibly|probably|perhaps|maybe|likely|could be|might be)\b.*$/i;
+const withoutGuess = (note: string): string => note.replace(GUESS, "").replace(/[\s,;:([—-]+$/, "");
+
 const cleanList = (list: string[]): string[] => list.map((s) => s.trim()).filter(Boolean);
 
 export function normalizeExtraction(raw: JobExtraction, input: ExtractInput): JobExtraction {
@@ -53,6 +57,7 @@ export function normalizeExtraction(raw: JobExtraction, input: ExtractInput): Jo
     company: cleanField(raw.company),
     contact_name: cleanField(raw.contact_name),
     contact_email: cleanField(raw.contact_email),
+    contact_phone: cleanField(raw.contact_phone),
     source_url: cleanField(raw.source_url),
     deadline: cleanField(raw.deadline),
     channel_confidence: clamp(raw.channel_confidence),
@@ -64,7 +69,7 @@ export function normalizeExtraction(raw: JobExtraction, input: ExtractInput): Jo
     first_line_instruction: raw.first_line_instruction?.trim() || null,
     screening_questions: cleanList(raw.screening_questions),
     form_fields: cleanList(raw.form_fields),
-    unreadable: cleanList(raw.unreadable),
+    unreadable: cleanList(raw.unreadable.map(withoutGuess)),
   };
 
   const email = result.contact_email;

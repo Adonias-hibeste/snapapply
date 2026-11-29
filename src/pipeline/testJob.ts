@@ -11,6 +11,7 @@ export function testJob(overrides: Partial<JobExtraction> = {}): JobExtraction {
     company: sure("Kifiya Ledger Labs"),
     contact_name: none,
     contact_email: sure("talent@kifiyaledger.example"),
+    contact_phone: none,
     source_url: none,
     deadline: none,
     channel: "email",

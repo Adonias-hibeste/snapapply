@@ -48,6 +48,39 @@ describe("normalizeExtraction", () => {
   });
 });
 
+describe("guesses in the hard-to-read notes", () => {
+  it("are removed, keeping what is actually unclear", () => {
+    const job = normalizeExtraction(
+      testJob({
+        unreadable: [
+          "company name cut off after 'Kopi Digi Sy...' (possibly 'Kopi Digi Sdn Bhd' or similar)",
+          "phone number blurry — could be 011-555 0142",
+        ],
+      }),
+      { text: "x" },
+    );
+    expect(job.unreadable).toEqual([
+      "company name cut off after 'Kopi Digi Sy...'",
+      "phone number blurry",
+    ]);
+  });
+});
+
+describe("contact phone", () => {
+  it("is kept as read and blank values become null", () => {
+    const kept = normalizeExtraction(
+      testJob({ contact_phone: { value: " 011-555 0142 ", confidence: 0.9 } }),
+      { text: "x" },
+    );
+    expect(kept.contact_phone).toEqual({ value: "011-555 0142", confidence: 0.9 });
+    expect(
+      normalizeExtraction(testJob({ contact_phone: { value: "none", confidence: 1 } }), {
+        text: "x",
+      }).contact_phone.value,
+    ).toBeNull();
+  });
+});
+
 describe("lookalike characters in screenshots", () => {
   const image = { images: [{ mediaType: "image/png" as const, data: Buffer.from("x") }] };
   const job = testJob({

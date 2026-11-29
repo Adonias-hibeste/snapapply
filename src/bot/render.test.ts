@@ -15,6 +15,13 @@ describe("renderUnderstood", () => {
     expect(html).toContain("Contact: <i>not shown</i>");
   });
 
+  it("shows the contact number in monospace", () => {
+    const html = renderUnderstood(
+      testJob({ contact_phone: { value: "011-555 0142", confidence: 1 } }),
+    );
+    expect(html).toContain("Phone: <code>011-555 0142</code>");
+  });
+
   it("stays within Telegram's message limit", () => {
     const html = renderUnderstood(
       testJob({

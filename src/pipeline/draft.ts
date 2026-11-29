@@ -1,6 +1,12 @@
 import { AiError, type AiProvider, type Usage } from "../ai/provider.js";
 import { draftText, runChecks } from "../checks/index.js";
-import { capitaliseSentences, lowerMidSentenceI, normalizeLink, opening } from "../checks/text.js";
+import {
+  capitaliseSentences,
+  lowerMidSentenceI,
+  normalizeLink,
+  opening,
+  restoreNames,
+} from "../checks/text.js";
 import type { LoadedProfile } from "../profile/store.js";
 import type { SampleChannel } from "../profile/style.js";
 import { channelSpec, type DraftKind } from "./channelSpecs.js";
@@ -54,8 +60,9 @@ function profileLinks({ profile }: LoadedProfile): string[] {
   return profile.facts.flatMap((f) => f.text.match(LINK) ?? []);
 }
 
-function tidy(content: DraftContent): DraftContent {
-  const fix = (s: string) => lowerMidSentenceI(capitaliseSentences(s.replace(/[’‘]/g, "'").trim()));
+function tidy(content: DraftContent, names: string[]): DraftContent {
+  const fix = (s: string) =>
+    restoreNames(lowerMidSentenceI(capitaliseSentences(s.replace(/[’‘]/g, "'").trim())), names);
   return {
     ...content,
     subject: content.subject?.trim() || null,
@@ -107,7 +114,10 @@ export async function generateDraft(deps: DraftDeps, input: DraftInput): Promise
       schema: draftSchema,
     });
     count(generated.usage);
-    const content = tidy(generated.data);
+    const content = tidy(generated.data, [
+      ...profile.proofs.map((p) => p.project.replace(/\s*\(.*\)$/, "")),
+      job.company.value ?? "",
+    ]);
     if (!spec.subject) content.subject = null;
 
     const failures = runChecks({

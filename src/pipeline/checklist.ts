@@ -28,6 +28,10 @@ export function buildChecklist(
 ): string[] {
   if (kind !== "application") return [];
   const items: string[] = [];
+  if (job.contact_phone.value) {
+    const who = job.contact_name.value ?? "them";
+    items.push(`Contact ${who}: ${job.contact_phone.value}`);
+  }
   const cv = link(loaded, "CV file name (uploaded to private storage)");
   if (channel === "email") {
     items.push(`Send to ${job.contact_email.value ?? "an address you still need to find"}`);
@@ -38,7 +42,13 @@ export function buildChecklist(
       if (channel !== "email") items.push(`Attach your CV${cv ? ` (${cv})` : ""}`);
       continue;
     }
-    if (/connection request|short note|message (me|us)/i.test(ask)) continue;
+    if (
+      /connection request|short note|(message|whats ?app|dm|call|contact|write to) (me|us)/i.test(
+        ask,
+      )
+    ) {
+      continue;
+    }
     const known = KNOWN.filter((k) => k.pattern.test(ask));
     for (const k of known) {
       const url = link(loaded, k.label);

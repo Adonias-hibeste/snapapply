@@ -114,6 +114,21 @@ describe("questionsToAnswer", () => {
   });
 });
 
+describe("checklist contact details", () => {
+  it("shows the poster's number and skips instructions that are not attachments", () => {
+    const job = testJob({
+      channel: "chat",
+      contact_name: { value: "Rowan", confidence: 1 },
+      contact_phone: { value: "011-555 0142", confidence: 1 },
+      asks: ["WhatsApp me directly", "CV"],
+    });
+    expect(buildChecklist(job, "chat", "application", loaded)).toEqual([
+      "Contact Rowan: 011-555 0142",
+      "Attach your CV",
+    ]);
+  });
+});
+
 describe("buildChecklist", () => {
   it("maps what they ask for to real links and flags the missing ones", () => {
     const job = testJob({ asks: ["CV", "GitHub link", "a demo", "salary expectation"] });
