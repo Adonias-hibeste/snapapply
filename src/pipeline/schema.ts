@@ -15,6 +15,7 @@ const field = z.object({ value: z.string().nullable(), confidence: z.number() })
 
 export const jobExtractionSchema = z.object({
   input_kind: z.enum(["job_post", "recruiter_reply", "other"]),
+  message_text: z.string().nullable(),
   role: field,
   company: field,
   contact_name: field,

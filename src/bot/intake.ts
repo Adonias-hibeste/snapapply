@@ -1,4 +1,5 @@
 import type { Logger } from "pino";
+import type { InlineKeyboard } from "grammy";
 import { AiError, type AiProvider, type ImageInput } from "../ai/provider.js";
 import { applyAnswer, questionsFor, type Question } from "../pipeline/clarify.js";
 import { extractJob, type ExtractInput } from "../pipeline/extract.js";
@@ -9,7 +10,16 @@ import { renderUnderstood } from "./render.js";
 export const MIN_POST_LENGTH = 200;
 const MAX_IMAGES = 8;
 
-export type Reply = (text: string, options?: { html?: boolean }) => Promise<unknown>;
+export type Reply = (
+  text: string,
+  options?: { html?: boolean; keyboard?: InlineKeyboard },
+) => Promise<unknown>;
+
+export interface Followups {
+  newJob(job: JobExtraction, note: string | undefined, reply: Reply): Promise<void>;
+  recruiterReply(job: JobExtraction, message: string, reply: Reply): Promise<void>;
+  instruct(text: string, replyTo: number | undefined, reply: Reply): Promise<boolean>;
+}
 
 export interface ImagePart {
   fileId: string;
@@ -21,18 +31,21 @@ export interface ImagePart {
 export interface TextPart {
   text: string;
   reply: Reply;
+  replyTo?: number | undefined;
 }
 
 export interface IntakeDeps {
   provider: AiProvider;
   model: string;
   download: (fileId: string) => Promise<Buffer>;
+  next: Followups;
   logger: Logger;
   delayMs?: number;
 }
 
 export class Intake {
-  private pending: { job: JobExtraction; questions: Question[] } | null = null;
+  private pending: { job: JobExtraction; questions: Question[]; note?: string | undefined } | null =
+    null;
   private queue: Promise<void> = Promise.resolve();
   private readonly albums: Collector<ImagePart>;
   private readonly texts: Collector<TextPart>;
@@ -40,13 +53,13 @@ export class Intake {
   constructor(private readonly deps: IntakeDeps) {
     const delay = deps.delayMs ?? 1500;
     this.albums = new Collector(delay, (parts) => {
-      this.enqueue(parts[0]?.reply, () => this.handleImages(parts));
+      this.run(parts[0]?.reply, () => this.handleImages(parts));
     });
     // Telegram splits long pastes into several messages, so join the ones that arrive together.
     this.texts = new Collector(delay, (parts) => {
       const reply = parts[0]?.reply;
       if (!reply) return;
-      this.enqueue(reply, () => this.process({ text: parts.map((p) => p.text).join("\n") }, reply));
+      this.run(reply, () => this.process({ text: parts.map((p) => p.text).join("\n") }, reply));
     });
   }
 
@@ -61,7 +74,7 @@ export class Intake {
       return;
     }
     // The tail of a split paste can be short.
-    this.enqueue(part.reply, () => this.handleShortText(text, part.reply));
+    this.run(part.reply, () => this.handleShortText(text, part));
   }
 
   async idle(): Promise<void> {
@@ -70,7 +83,8 @@ export class Intake {
     await this.queue;
   }
 
-  private enqueue(reply: Reply | undefined, task: () => Promise<unknown>): void {
+  // One task at a time, so answers and button presses apply in the order they were sent.
+  run(reply: Reply | undefined, task: () => Promise<unknown>): void {
     this.queue = this.queue.then(async () => {
       try {
         await task();
@@ -102,10 +116,11 @@ export class Intake {
     await this.process({ images, ...(note ? { note } : {}) }, reply);
   }
 
-  private async handleShortText(text: string, reply: Reply): Promise<void> {
+  private async handleShortText(text: string, { reply, replyTo }: TextPart): Promise<void> {
     const pending = this.pending;
     const question = pending?.questions[0];
     if (!pending || !question) {
+      if (await this.deps.next.instruct(text, replyTo, reply)) return;
       await reply("Send a screenshot of the job post, or paste its full text.");
       return;
     }
@@ -116,12 +131,13 @@ export class Intake {
     }
     const remaining = pending.questions.slice(1);
     if (remaining[0]) {
-      this.pending = { job: answer.job, questions: remaining };
+      this.pending = { ...pending, job: answer.job, questions: remaining };
       await reply(remaining[0].prompt);
       return;
     }
     this.pending = null;
     await reply(renderUnderstood(answer.job), { html: true });
+    await this.deps.next.newJob(answer.job, pending.note, reply);
   }
 
   private async process(input: ExtractInput, reply: Reply): Promise<void> {
@@ -146,16 +162,23 @@ export class Intake {
       return;
     }
     if (job.input_kind === "recruiter_reply") {
-      await reply("This looks like a reply from a recruiter. I can't draft answers yet.");
+      const message = input.text ?? job.message_text;
+      if (!message) {
+        await reply("I couldn't read their message. Paste it after /reply.");
+        return;
+      }
+      await this.deps.next.recruiterReply(job, message, reply);
       return;
     }
     await reply(renderUnderstood(job), { html: true });
 
     const questions = questionsFor(job);
     if (questions[0]) {
-      this.pending = { job, questions };
+      this.pending = { job, questions, note: input.note };
       await reply(`${questions[0].prompt}\n(or reply "skip")`);
+      return;
     }
+    await this.deps.next.newJob(job, input.note, reply);
   }
 }
 

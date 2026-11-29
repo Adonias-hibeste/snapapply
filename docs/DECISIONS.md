@@ -18,3 +18,6 @@ Format: date · decision · reason · status (open / accepted / rejected).
 - **D9 Confirm lookalike characters.** Emails and codes read from screenshots that mix 0/O or 1/l/I are confirmed with the owner whatever confidence the model reports. Reason: every model compared misread them. · accepted
 - **D10 Profile read from local files for now.** `/addsample` and `/style rebuild` write to `profile/style.md`; syncing to the database waits until Supabase is connected. Reason: no database yet, and the files are the source of truth either way. · accepted
 - **D11 Owner style rules** live under "My rules" in `profile/style.md` and override the learned guide. Reason: a style can be set before any writing samples exist. · accepted
+- **D12 Style edits that cannot change meaning are applied in code** (sentence capitals, lower-case "i" inside a sentence) instead of spending a model round. Contractions are not auto-expanded; they fail the check and the draft is rewritten. · accepted
+- **D13 The same model reviews each draft** for unsupported claims, missed instructions and real language errors, on top of the code checks. Reason: one key and low cost; `MODEL_CHECK` can point elsewhere. · accepted
+- **D14 Copy button only up to 256 characters** (Telegram limit); longer drafts are tap-to-copy blocks. · accepted

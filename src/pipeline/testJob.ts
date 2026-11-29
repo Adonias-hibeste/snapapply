@@ -6,6 +6,7 @@ const sure = (value: string) => ({ value, confidence: 0.95 });
 export function testJob(overrides: Partial<JobExtraction> = {}): JobExtraction {
   return {
     input_kind: "job_post",
+    message_text: null,
     role: sure("Backend Engineer"),
     company: sure("Kifiya Ledger Labs"),
     contact_name: none,

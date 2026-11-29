@@ -25,7 +25,9 @@ export async function buildStyleGuide(
   samples: Sample[],
 ): Promise<string> {
   const text = samples
-    .map((s, i) => `<sample n="${i + 1}" channel="${s.channel ?? "unknown"}">\n${s.text}\n</sample>`)
+    .map(
+      (s, i) => `<sample n="${i + 1}" channel="${s.channel ?? "unknown"}">\n${s.text}\n</sample>`,
+    )
     .join("\n\n");
   const { data } = await provider.generateStructured({
     model,

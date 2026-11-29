@@ -1,0 +1,142 @@
+import type { AiProvider, Usage } from "../ai/provider.js";
+import { draftText, runChecks } from "../checks/index.js";
+import { capitaliseSentences, lowerMidSentenceI, normalizeLink, opening } from "../checks/text.js";
+import type { LoadedProfile } from "../profile/store.js";
+import type { SampleChannel } from "../profile/style.js";
+import { channelSpec, type DraftKind } from "./channelSpecs.js";
+import { buildDraftSystem, buildDraftText, factIds, factLines } from "./draftPrompt.js";
+import { draftSchema, type DraftContent } from "./draftSchema.js";
+import type { Channel, JobExtraction } from "./schema.js";
+import { reviewDraft } from "./truthCheck.js";
+
+export const MAX_FIX_ROUNDS = 2;
+
+export interface DraftDeps {
+  provider: AiProvider;
+  draftModel: string;
+  checkModel: string;
+  connectionNoteLimit: number;
+}
+
+export interface DraftInput {
+  job: JobExtraction;
+  kind: DraftKind;
+  channel: Channel;
+  profile: LoadedProfile;
+  note?: string | undefined;
+  instruction?: string | undefined;
+  previous?: DraftContent | undefined;
+  previousOpening?: string | undefined;
+  incoming?: string | undefined;
+}
+
+export interface DraftResult {
+  content: DraftContent;
+  unresolved: string[];
+  rounds: number;
+  usage: Usage;
+  opening: string;
+}
+
+export function questionsToAnswer(job: JobExtraction, channel: Channel): string[] {
+  const fields = channel === "form" ? job.form_fields.filter((f) => /\?/.test(f)) : [];
+  const all = [...job.screening_questions, ...fields].map((q) => q.replace(/\s*\*$/, "").trim());
+  return [...new Set(all)];
+}
+
+const LINK = /https?:\/\/\S+/g;
+
+function profileLinks({ profile }: LoadedProfile): string[] {
+  return profile.facts.flatMap((f) => f.text.match(LINK) ?? []);
+}
+
+// Mechanical fixes that never change meaning, so no model round is spent on them.
+function tidy(content: DraftContent): DraftContent {
+  const fix = (s: string) => lowerMidSentenceI(capitaliseSentences(s.replace(/[’‘]/g, "'").trim()));
+  return {
+    ...content,
+    subject: content.subject?.trim() || null,
+    body: fix(content.body),
+    form_answers: content.form_answers.map((a) => ({ ...a, answer: fix(a.answer) })),
+  };
+}
+
+export async function generateDraft(deps: DraftDeps, input: DraftInput): Promise<DraftResult> {
+  const { job, profile, kind, channel } = input;
+  const shorter = /\bshort(er)?\b/i.test(`${input.instruction ?? ""} ${input.note ?? ""}`);
+  const spec = channelSpec(kind, channel, {
+    connectionNoteLimit: deps.connectionNoteLimit,
+    shorter,
+  });
+  const questions = kind === "application" ? questionsToAnswer(job, channel) : [];
+  const sampleChannel: SampleChannel = kind === "application" ? channel : kind;
+  const system = buildDraftSystem(profile, sampleChannel);
+  const usage: Usage = { inputTokens: 0, outputTokens: 0, costUsd: 0 };
+  const count = (u: Usage) => {
+    usage.inputTokens += u.inputTokens;
+    usage.outputTokens += u.outputTokens;
+    usage.costUsd += u.costUsd;
+  };
+
+  const links = profileLinks(profile);
+  const sampleHasEmoji = profile.style.samples.some(
+    (s) => s.channel === sampleChannel && /\p{Extended_Pictographic}/u.test(s.text),
+  );
+
+  let fix: { draft: DraftContent; failures: string[] } | undefined;
+  for (let round = 0; ; round++) {
+    const generated = await deps.provider.generateStructured({
+      model: deps.draftModel,
+      system,
+      text: buildDraftText({ ...input, spec, questions, fix }),
+      schemaName: "draft",
+      schema: draftSchema,
+    });
+    count(generated.usage);
+    const content = tidy(generated.data);
+    if (!spec.subject) content.subject = null;
+
+    const failures = runChecks({
+      draft: content,
+      job,
+      spec,
+      questions,
+      banned: profile.banned,
+      factIds: factIds(profile),
+      allowedLinks: [...new Set(links.map(normalizeLink))],
+      ownerEmails: [],
+      privateValues: profile.profile.privateValues,
+      allowEmoji: sampleHasEmoji,
+      previousOpening: input.previousOpening,
+      requireCodes: kind === "application",
+    });
+
+    const review = await reviewDraft(deps.provider, deps.checkModel, {
+      facts: factLines(profile),
+      message: draftText(content),
+      instructions:
+        kind === "application"
+          ? [job.first_line_instruction ?? "", ...job.codes.map((c) => c.instruction)].filter(
+              Boolean,
+            )
+          : [],
+    });
+    count(review.usage);
+    failures.push(
+      ...review.data.unsupported.map((s) => `Not supported by the profile: ${s}`),
+      ...review.data.instruction_missed.map((s) => `Instruction not followed: ${s}`),
+      ...review.data.language_errors.map((s) => `Spelling or grammar: ${s}`),
+    );
+
+    if (failures.length === 0 || round >= MAX_FIX_ROUNDS) {
+      return {
+        content,
+        unresolved: failures,
+        rounds: round,
+        usage,
+        opening: opening(content.body),
+      };
+    }
+    fix = { draft: content, failures };
+  }
+}

@@ -2,28 +2,35 @@ import { Bot, type Context } from "grammy";
 import type { BotFullInfo } from "grammy/types";
 import type { Logger } from "pino";
 import type { ImageInput } from "../ai/provider.js";
+import type { Drafting } from "./drafting.js";
 import type { Intake, Reply } from "./intake.js";
 import { allowlist } from "./middleware/allowlist.js";
 import { dedupe, type UpdateStore } from "./middleware/dedupe.js";
 import type { ProfileCommands } from "./profileCommands.js";
+import type { SampleChannel } from "../profile/style.js";
 
 export interface BotDeps {
   token: string;
   ownerId: number;
   updates: UpdateStore;
   intake: Intake;
+  drafting: Drafting;
   profiles: ProfileCommands;
   logger: Logger;
   botInfo?: BotFullInfo;
 }
 
 const HELP = [
-  "Send me a job post and I'll tell you what it asks for.",
+  "Send me a job post and I'll draft the application for you to send.",
+  "",
+  'Then ask for changes in your own words, e.g. "mention my mobile apps" or "follow up".',
   "",
   '• Screenshots: one or several at once. Add a caption such as "email" to choose the channel.',
   "• For small text, send the screenshot as a file so Telegram doesn't shrink it.",
   "• Or paste the post's full text.",
   "",
+  "/reply - draft an answer to their message",
+  "/final - save the version you actually sent, so I learn your style",
   "/profile - the facts I'm allowed to use",
   "/style - your writing rules (/style rebuild to relearn)",
   "/addsample - save a message you wrote, e.g. /addsample email",
@@ -35,14 +42,23 @@ const IMAGE_TYPES: readonly string[] = ["image/jpeg", "image/png", "image/webp"]
 
 const replier =
   (ctx: Context): Reply =>
-  (text, options) =>
-    ctx.reply(text, {
+  async (text, options) => {
+    const sent = await ctx.reply(text, {
       ...(options?.html ? { parse_mode: "HTML" as const } : {}),
+      ...(options?.keyboard ? { reply_markup: options.keyboard } : {}),
       link_preview_options: { is_disabled: true },
     });
+    return sent.message_id;
+  };
+
+function sampleChannel(drafting: Drafting): SampleChannel | null {
+  const draft = drafting.activeDraft();
+  if (!draft) return null;
+  return draft.kind === "application" ? draft.channel : draft.kind;
+}
 
 export function createBot(deps: BotDeps): Bot {
-  const { token, ownerId, updates, intake, profiles, logger, botInfo } = deps;
+  const { token, ownerId, updates, intake, drafting, profiles, logger, botInfo } = deps;
   const bot = new Bot(token, botInfo ? { botInfo } : {});
 
   bot.use(allowlist(ownerId));
@@ -54,6 +70,23 @@ export function createBot(deps: BotDeps): Bot {
   bot.command("style", (ctx) => profiles.style(ctx.match, replier(ctx)));
   bot.command("addsample", (ctx) => profiles.addSample(ctx.match, replier(ctx)));
   bot.command("cancel", (ctx) => profiles.cancel(replier(ctx)));
+  bot.command("final", (ctx) => profiles.final(ctx.match, sampleChannel(drafting), replier(ctx)));
+  bot.command("reply", (ctx) => {
+    const reply = replier(ctx);
+    const message = ctx.match;
+    intake.run(reply, () => drafting.replyCommand(message, reply));
+  });
+
+  bot.on("callback_query:data", async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const reply = replier(ctx);
+    const [type, key = "", index = "", action = ""] = ctx.callbackQuery.data.split("|");
+    if (type === "d") {
+      intake.run(reply, () => drafting.button(key, Number(index), action, reply));
+    } else if (type === "p") {
+      intake.run(reply, () => drafting.pickJob(key, reply));
+    }
+  });
 
   bot.on("message:photo", (ctx) => {
     const largest = ctx.message.photo.at(-1);
@@ -83,7 +116,11 @@ export function createBot(deps: BotDeps): Bot {
   bot.on("message:text", async (ctx) => {
     const reply = replier(ctx);
     if (await profiles.takeText(ctx.message.text, reply)) return;
-    intake.addText({ text: ctx.message.text, reply });
+    intake.addText({
+      text: ctx.message.text,
+      reply,
+      replyTo: ctx.message.reply_to_message?.message_id,
+    });
   });
 
   bot.catch((err) => {

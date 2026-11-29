@@ -8,6 +8,8 @@ import { AiError, type AiProvider } from "../ai/provider.js";
 import type { JobExtraction } from "../pipeline/schema.js";
 import { testJob } from "../pipeline/testJob.js";
 import { createBot } from "./bot.js";
+import { Drafting } from "./drafting.js";
+import { JobBook } from "./jobBook.js";
 import { Intake } from "./intake.js";
 import { MemoryUpdateStore } from "./middleware/dedupe.js";
 import { ProfileCommands } from "./profileCommands.js";
@@ -15,7 +17,7 @@ import { ProfileStore } from "../profile/store.js";
 
 const OWNER = 111;
 const STRANGER = 222;
-const POST = `We are hiring a Backend Engineer at Kifiya Ledger Labs. ${"Details. ".repeat(30)}`;
+const POST = `We are hiring a Backend Engineer at Kifiya Ledger Labs. Email talent@kifiyaledger.example. ${"Details. ".repeat(30)}`;
 
 const botInfo: BotFullInfo = {
   id: 999,
@@ -36,13 +38,30 @@ const botInfo: BotFullInfo = {
   supports_join_request_queries: false,
 };
 
+function answerFor(schemaName: string, job: JobExtraction): unknown {
+  if (schemaName === "review") {
+    return { unsupported: [], language_errors: [], instruction_missed: [] };
+  }
+  if (schemaName === "draft") {
+    return {
+      plan: { proof_ids: [], must_include: [], tone: "plain" },
+      subject: "Backend role",
+      body: "Hello, i have built RAG systems.",
+      form_answers: [],
+      claims: [],
+      gaps: ["No Rust experience"],
+    };
+  }
+  return job;
+}
+
 function setup(job: JobExtraction | Error = testJob(), profileDir = "profile.example") {
   const sent: string[] = [];
-  const generate = vi.fn(() =>
+  const generate = vi.fn((request: { schemaName: string; text: string }) =>
     job instanceof Error
       ? Promise.reject(job)
       : Promise.resolve({
-          data: job,
+          data: answerFor(request.schemaName, job),
           model: "test/model",
           usage: { inputTokens: 1, outputTokens: 1, costUsd: 0 },
           latencyMs: 1,
@@ -50,7 +69,16 @@ function setup(job: JobExtraction | Error = testJob(), profileDir = "profile.exa
   );
   const download = vi.fn((fileId: string) => Promise.resolve(Buffer.from(fileId)));
   const logger = pino({ level: "silent" });
+  const keyboards: string[][] = [];
+  const ai = { generateStructured: generate } as unknown as AiProvider;
+  const drafting = new Drafting({
+    ai: { provider: ai, draftModel: "d", checkModel: "c", connectionNoteLimit: 200 },
+    store: new ProfileStore(profileDir),
+    book: new JobBook(),
+    logger,
+  });
   const intake = new Intake({
+    next: drafting,
     provider: { generateStructured: generate } as unknown as AiProvider,
     model: "test/model",
     download,
@@ -68,15 +96,25 @@ function setup(job: JobExtraction | Error = testJob(), profileDir = "profile.exa
     ownerId: OWNER,
     updates: new MemoryUpdateStore(),
     intake,
+    drafting,
     profiles,
     logger,
     botInfo,
   });
   bot.api.config.use((_prev, method, payload) => {
-    if (method === "sendMessage") sent.push((payload as { text: string }).text);
+    if (method === "sendMessage") {
+      const message = payload as {
+        text: string;
+        reply_markup?: { inline_keyboard: { text: string; callback_data?: string }[][] };
+      };
+      sent.push(message.text);
+      const buttons = message.reply_markup?.inline_keyboard.flat();
+      if (buttons) keyboards.push(buttons.map((x) => x.callback_data ?? x.text));
+      return Promise.resolve({ ok: true, result: { message_id: sent.length } } as never);
+    }
     return Promise.resolve({ ok: true, result: true } as never);
   });
-  return { bot, intake, sent, generate, download };
+  return { bot, intake, sent, generate, download, keyboards };
 }
 
 let nextId = 0;
@@ -115,6 +153,9 @@ const photo = (fileId: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+const extractions = (mock: { mock: { calls: [{ schemaName: string }][] } }) =>
+  mock.mock.calls.filter(([request]) => request.schemaName === "job_extraction").length;
+
 describe("bot access", () => {
   it("ignores strangers and group chats completely", async () => {
     const { bot, intake, sent, generate, download } = setup();
@@ -143,9 +184,9 @@ describe("job intake", () => {
     await bot.handleUpdate(update(OWNER, photo("one", { media_group_id: "g", caption: "email" })));
     await bot.handleUpdate(update(OWNER, photo("two", { media_group_id: "g" })));
     await intake.idle();
-    expect(generate).toHaveBeenCalledTimes(1);
+    expect(extractions(generate)).toBe(1);
     expect(download.mock.calls.map((c) => c[0])).toEqual(["one", "two"]);
-    expect(sent.at(-1)).toContain("<b>Understood</b>");
+    expect(sent.at(-2)).toContain("<b>Understood</b>");
   });
 
   it("joins a paste that Telegram split into two messages", async () => {
@@ -153,7 +194,7 @@ describe("job intake", () => {
     await bot.handleUpdate(update(OWNER, { text: POST }));
     await bot.handleUpdate(update(OWNER, { text: POST }));
     await intake.idle();
-    expect(generate).toHaveBeenCalledTimes(1);
+    expect(extractions(generate)).toBe(1);
   });
 
   it("asks for a missing email, then shows the updated card", async () => {
@@ -165,8 +206,9 @@ describe("job intake", () => {
     await bot.handleUpdate(update(OWNER, { text: "nope" }));
     await bot.handleUpdate(update(OWNER, { text: "hr@acme.example" }));
     await intake.idle();
-    expect(sent.at(-2)).toContain("doesn't look like an email");
-    expect(sent.at(-1)).toContain("<code>hr@acme.example</code>");
+    expect(sent.join("\n")).toContain("doesn't look like an email");
+    expect(sent.at(-2)).toContain("<code>hr@acme.example</code>");
+    expect(sent.at(-1)).toContain("no confirmed facts");
   });
 
   it("explains what to send when short text has no context", async () => {
@@ -231,5 +273,88 @@ describe("profile commands", () => {
       "I need at least 3 samples, I have 1.",
     ]);
     expect(generate).not.toHaveBeenCalled();
+  });
+});
+
+describe("drafting", () => {
+  async function confirmedProfile() {
+    const dir = await mkdtemp(join(tmpdir(), "snap-draft-"));
+    await writeFile(join(dir, "me.md"), "## Skills\n- RAG\n");
+    await writeFile(join(dir, "style.md"), "## Samples\n\n## Style guide\n");
+    return dir;
+  }
+
+  async function drafted(job = testJob({ channel: "chat" })) {
+    const dir = await confirmedProfile();
+    const ctx = setup(job, dir);
+    await ctx.bot.handleUpdate(update(OWNER, { text: POST }));
+    await ctx.intake.idle();
+    return { ...ctx, dir };
+  }
+
+  const press = (data: string, fromId = OWNER): Update => ({
+    update_id: ++nextId,
+    callback_query: {
+      id: String(nextId),
+      chat_instance: "1",
+      from: { id: fromId, is_bot: false, first_name: "Test" },
+      data,
+      message: {
+        message_id: 1,
+        date: 1,
+        chat: { id: fromId, type: "private", first_name: "Test" },
+      },
+    },
+  });
+
+  it("refuses to draft without confirmed facts", async () => {
+    const { bot, intake, sent } = setup();
+    await bot.handleUpdate(update(OWNER, { text: POST }));
+    await intake.idle();
+    expect(sent.at(-1)).toContain("no confirmed facts");
+  });
+
+  it("drafts after the card, with buttons and private gaps", async () => {
+    const { sent, keyboards } = await drafted();
+    expect(sent.at(-1)).toContain("<pre>Hello, i have built RAG systems.</pre>");
+    expect(sent.at(-1)).toContain("No Rust experience");
+    expect(keyboards.at(-1)?.some((b) => b.endsWith("|shorter"))).toBe(true);
+    expect(keyboards.at(-1)).toContain("Copy");
+  });
+
+  it("refines from a button and from chat", async () => {
+    const { bot, intake, generate, keyboards } = await drafted();
+    const shorter = keyboards.at(-1)?.find((b) => b.endsWith("|shorter")) ?? "";
+    await bot.handleUpdate(press(shorter));
+    await bot.handleUpdate(update(OWNER, { text: "mention my mobile apps" }));
+    await intake.idle();
+    const prompts = generate.mock.calls
+      .filter(([r]) => r.schemaName === "draft")
+      .map(([r]) => r.text);
+    expect(prompts).toHaveLength(3);
+    expect(prompts[1]).toContain("noticeably shorter");
+    expect(prompts[2]).toContain("mention my mobile apps");
+  });
+
+  it("ignores button presses from strangers", async () => {
+    const { bot, intake, generate, keyboards } = await drafted();
+    const before = generate.mock.calls.length;
+    await bot.handleUpdate(press(keyboards.at(-1)?.[0] ?? "", STRANGER));
+    await intake.idle();
+    expect(generate.mock.calls.length).toBe(before);
+  });
+
+  it("says so when a button is from before a restart", async () => {
+    const { bot, intake, sent } = setup();
+    await bot.handleUpdate(press("d|old-1|0|shorter"));
+    await intake.idle();
+    expect(sent.at(-1)).toContain("expired");
+  });
+
+  it("saves /final as a sample for the draft's channel", async () => {
+    const { bot, sent, dir } = await drafted();
+    await bot.handleUpdate(update(OWNER, { text: "/final hey, i can start this week" }));
+    expect(sent.at(-1)).toBe("Saved as chat. You now have 1 sample(s).");
+    expect(await readFile(join(dir, "style.md"), "utf8")).toContain("i can start this week");
   });
 });

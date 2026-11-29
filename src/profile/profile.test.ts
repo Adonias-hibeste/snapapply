@@ -80,7 +80,8 @@ describe("banned phrases", () => {
 });
 
 describe("style file", () => {
-  const base = "# Style\n\n## My rules\n\n- short\n\n## Samples\n\n<!--\n### sample-01\n```\nexample\n```\n-->\n\n## Style guide\n\n- Greetings: (generated)\n";
+  const base =
+    "# Style\n\n## My rules\n\n- short\n\n## Samples\n\n<!--\n### sample-01\n```\nexample\n```\n-->\n\n## Style guide\n\n- Greetings: (generated)\n";
 
   it("ignores the commented example and placeholder guide", () => {
     expect(parseStyle(base)).toEqual({ rules: ["short"], samples: [], guide: "" });

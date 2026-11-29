@@ -1,0 +1,147 @@
+import { describe, expect, it } from "vitest";
+import { channelSpec } from "../pipeline/channelSpecs.js";
+import type { DraftContent } from "../pipeline/draftSchema.js";
+import { testJob } from "../pipeline/testJob.js";
+import { runChecks, type CheckInput } from "./index.js";
+import {
+  capitaliseSentences,
+  findContractions,
+  findLinks,
+  lowerMidSentenceI,
+  opening,
+} from "./text.js";
+
+const draft = (body: string, extra: Partial<DraftContent> = {}): DraftContent => ({
+  plan: { proof_ids: [], must_include: [], tone: "plain" },
+  subject: null,
+  body,
+  form_answers: [],
+  claims: [],
+  gaps: [],
+  ...extra,
+});
+
+const check = (
+  body: string,
+  extra: Partial<CheckInput> = {},
+  content: Partial<DraftContent> = {},
+) =>
+  runChecks({
+    draft: draft(body, content),
+    job: testJob(),
+    spec: channelSpec("application", "chat", { connectionNoteLimit: 200 }),
+    questions: [],
+    banned: ["leverage"],
+    factIds: new Set(["post", "skills.ai.rag"]),
+    allowedLinks: ["https://github.com/Adonias-hibeste"],
+    ownerEmails: [],
+    privateValues: ["Bole road 12"],
+    allowEmoji: false,
+    requireCodes: true,
+    ...extra,
+  });
+
+const GOOD = "Hi, i saw your backend role.\nI have built RAG systems and can share details.";
+
+describe("contractions", () => {
+  it.each(["i've built it", "I’m here", "do not stop, it's fine", "the team's app", "dont worry"])(
+    "finds them in %s",
+    (text) => {
+      expect(findContractions(text)).not.toEqual([]);
+    },
+  );
+
+  it("accepts full words", () => {
+    expect(findContractions("i have built it and i am free, it is ready")).toEqual([]);
+  });
+
+  it("fails a draft but allows apostrophes inside a copied company name", () => {
+    expect(check("i've seen your post")).toEqual([expect.stringContaining("contractions")]);
+    const job = testJob({ company: { value: "Abebe's Bakery", confidence: 1 } });
+    expect(check("i saw the post from Abebe's Bakery", { job })).toEqual([]);
+  });
+});
+
+describe("runChecks", () => {
+  it("passes a clean draft", () => {
+    expect(check(GOOD)).toEqual([]);
+  });
+
+  it.each([
+    ["We leverage it", "banned"],
+    ["Good — fast", "dash"],
+    ["One; two", "semicolon"],
+    ["Great!", "exclamation"],
+    ["My work (mobile)", "brackets"],
+    ["Hi [Name], hello", "placeholder"],
+    ["Nice 🚀", "emoji"],
+    ["see leaddesk-demo.vercel.app", "Links"],
+    ["write to me@else.com", "email"],
+    ["call +251 911 234 567", "phone"],
+    ["i live at Bole road 12", "private"],
+    ["Hi Hanna,\nhello", "contact name"],
+    ["a\nb\nc\nd\ne\nf", "lines"],
+  ])("flags %s", (body, expected) => {
+    expect(check(body).join(" ")).toContain(expected);
+  });
+
+  it("allows profile links", () => {
+    expect(check("code is at github.com/Adonias-hibeste")).toEqual([]);
+  });
+
+  it("requires codes in the first line and every screening answer", () => {
+    const job = testJob({
+      codes: [{ value: "GBRD3445", instruction: "start your proposal with it", confidence: 1 }],
+    });
+    const failures = check("hello\nGBRD3445", { job, questions: ["Which database?"] });
+    expect(failures.join(" ")).toContain("first line");
+    expect(failures.join(" ")).toContain("Question 1");
+    expect(
+      check(
+        "GBRD3445 hello",
+        { job, questions: ["Which database?"] },
+        { form_answers: [{ number: 1, question: "q", answer: "Postgres" }] },
+      ),
+    ).toEqual([]);
+  });
+
+  it("rejects claims without real fact ids", () => {
+    expect(check(GOOD, {}, { claims: [{ text: "10 years of Rust", fact_ids: [] }] })).toHaveLength(
+      1,
+    );
+    expect(check(GOOD, {}, { claims: [{ text: "x", fact_ids: ["skills.rust"] }] })).toHaveLength(1);
+    expect(check(GOOD, {}, { claims: [{ text: "x", fact_ids: ["skills.ai.rag"] }] })).toEqual([]);
+  });
+
+  it("enforces the connection note limit and email requirements", () => {
+    const note = channelSpec("application", "linkedin_note", { connectionNoteLimit: 200 });
+    expect(check("a".repeat(201), { spec: note })[0]).toContain("201 characters");
+    const email = channelSpec("application", "email", { connectionNoteLimit: 200 });
+    expect(check("too short", { spec: email }).join(" ")).toMatch(/subject.*Too short/);
+  });
+
+  it("refuses the same opening twice", () => {
+    expect(check(GOOD, { previousOpening: opening(GOOD) })[0]).toContain("previous draft");
+  });
+});
+
+describe("text helpers", () => {
+  it("capitalises sentence starts without breaking product names or links", () => {
+    expect(capitaliseSentences("i saw it. my work is here. iOS too. see me")).toBe(
+      "I saw it. My work is here. iOS too. See me",
+    );
+    expect(capitaliseSentences("Done. github.com/x has it")).toBe("Done. github.com/x has it");
+  });
+
+  it("lowercases I only in the middle of a sentence", () => {
+    expect(lowerMidSentenceI("I built it and I tested it.\nI can help, I think. I will.")).toBe(
+      "I built it and i tested it.\nI can help, i think. I will.",
+    );
+  });
+
+  it("finds bare domains but not email addresses or node.js", () => {
+    expect(findLinks("mail a@b.com, use Node.js, see adonias-hibeste.vercel.app.")).toEqual([
+      "adonias-hibeste.vercel.app",
+    ]);
+  });
+});

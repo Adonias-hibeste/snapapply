@@ -1,0 +1,115 @@
+import { describe, expect, it, vi } from "vitest";
+import type { AiProvider, StructuredRequest } from "../ai/provider.js";
+import { parseBanned } from "../profile/banned.js";
+import { parseProfile } from "../profile/facts.js";
+import { parseStyle } from "../profile/style.js";
+import type { LoadedProfile } from "../profile/store.js";
+import { buildChecklist } from "./checklist.js";
+import { generateDraft, MAX_FIX_ROUNDS, questionsToAnswer } from "./draft.js";
+import { testJob } from "./testJob.js";
+
+export const loaded: LoadedProfile = {
+  profile: parseProfile(
+    "## Skills\n- RAG\n## Links\n- GitHub: https://github.com/someone\n## Private\n- Phone: +251 900 000 000\n",
+  ),
+  proofs: [{ id: "lead", project: "LeadDesk", tags: [], built: "WhatsApp sales agent" }],
+  banned: parseBanned("## Phrases\n- leverage\n"),
+  style: parseStyle("## My rules\n- short\n## Samples\n"),
+};
+
+const usage = { inputTokens: 1, outputTokens: 1, costUsd: 0.001 };
+const clean = { unsupported: [], language_errors: [], instruction_missed: [] };
+
+function provider(bodies: string[], reviews: object[] = []) {
+  let drafts = 0;
+  let checks = 0;
+  const generate = vi.fn((request: StructuredRequest<unknown>) => {
+    const data =
+      request.schemaName === "draft"
+        ? {
+            plan: { proof_ids: [], must_include: [], tone: "plain" },
+            subject: "ignored for chat",
+            body: bodies[Math.min(drafts++, bodies.length - 1)],
+            form_answers: [],
+            claims: [{ text: "rag", fact_ids: ["skills.rag"] }],
+            gaps: [],
+          }
+        : (reviews[checks++] ?? clean);
+    return Promise.resolve({ data, usage, model: "m", latencyMs: 1 });
+  });
+  return { generate, ai: { generateStructured: generate } as unknown as AiProvider };
+}
+
+const run = (ai: AiProvider) =>
+  generateDraft(
+    { provider: ai, draftModel: "d", checkModel: "c", connectionNoteLimit: 200 },
+    { job: testJob(), kind: "application", channel: "chat", profile: loaded },
+  );
+
+describe("generateDraft", () => {
+  it("returns a clean draft without extra rounds", async () => {
+    const { ai, generate } = provider(["Hello, I have built RAG systems and I can help."]);
+    const result = await run(ai);
+    expect(result.rounds).toBe(0);
+    expect(result.unresolved).toEqual([]);
+    expect(result.content.body).toBe("Hello, i have built RAG systems and i can help.");
+    expect(result.content.subject).toBeNull();
+    expect(generate).toHaveBeenCalledTimes(2);
+    expect(result.usage.costUsd).toBeCloseTo(0.002);
+  });
+
+  it("sends failures back and keeps the fixed draft", async () => {
+    const { ai, generate } = provider(["i've built it", "i have built it"]);
+    const result = await run(ai);
+    expect(result.rounds).toBe(1);
+    expect(result.unresolved).toEqual([]);
+    const second = generate.mock.calls[2]?.[0];
+    expect(second?.text).toContain("contractions");
+  });
+
+  it("treats a truth review finding as a failure", async () => {
+    const { ai } = provider(
+      ["i led a team", "i have built it"],
+      [{ ...clean, unsupported: ["led a team"] }],
+    );
+    expect((await run(ai)).rounds).toBe(1);
+  });
+
+  it("gives up after two fix rounds and reports what is left", async () => {
+    const { ai, generate } = provider(["i've built it"]);
+    const result = await run(ai);
+    expect(result.rounds).toBe(MAX_FIX_ROUNDS);
+    expect(result.unresolved[0]).toContain("contractions");
+    expect(generate).toHaveBeenCalledTimes(6);
+  });
+
+  it("never puts private values in the prompt", async () => {
+    const { ai, generate } = provider(["hello there"]);
+    await run(ai);
+    expect(JSON.stringify(generate.mock.calls)).not.toContain("900 000 000");
+  });
+});
+
+describe("questionsToAnswer", () => {
+  it("adds question-like form fields on forms only", () => {
+    const job = testJob({
+      form_fields: ["Full name *", "Why us? *"],
+      screening_questions: ["Why us?"],
+    });
+    expect(questionsToAnswer(job, "form")).toEqual(["Why us?"]);
+    expect(questionsToAnswer(testJob({ form_fields: ["Why us? *"] }), "email")).toEqual([]);
+  });
+});
+
+describe("buildChecklist", () => {
+  it("maps what they ask for to real links and flags the missing ones", () => {
+    const job = testJob({ asks: ["CV", "GitHub link", "a demo", "salary expectation"] });
+    expect(buildChecklist(job, "email", "application", loaded)).toEqual([
+      "Send to talent@kifiyaledger.example",
+      "Attach your CV",
+      "GitHub: https://github.com/someone",
+      expect.stringContaining("no demo link"),
+      "They also ask for: salary expectation",
+    ]);
+  });
+});

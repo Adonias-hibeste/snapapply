@@ -10,6 +10,7 @@ Copying rules:
 
 Fields:
 - input_kind: "job_post" for an opportunity; "recruiter_reply" for someone answering an application already sent; "other" for anything else.
+- message_text: only for "recruiter_reply", their full message word for word. Otherwise null.
 - role: the job title being hired for. company: the hiring organisation, not the job board.
 - contact_name: the named person who posted or receives applications.
 - channel: how to apply.
