@@ -31,6 +31,9 @@ const envSchema = z
 
     MODEL_DRAFT: optionalString.transform((v) => v ?? DEFAULT_DRAFT_MODEL),
     MODEL_CHECK: optionalString.transform((v) => v ?? DEFAULT_DRAFT_MODEL),
+    PROFILE_SOURCE: optionalString.pipe(z.enum(["files", "database"]).optional()),
+    // Set by Render on every service.
+    RENDER_EXTERNAL_URL: optionalString,
     PROFILE_DIR: optionalString.transform((v) => v ?? "profile"),
 
     SUPABASE_URL: optionalString.pipe(z.url().optional()),
@@ -47,9 +50,11 @@ const envSchema = z
     }
 
     if (env.NODE_ENV !== "production") return;
+    if (!env.PUBLIC_URL && !env.RENDER_EXTERNAL_URL) {
+      ctx.addIssue({ code: "custom", path: ["PUBLIC_URL"], message: "required in production" });
+    }
     const requiredInProduction = [
       "TELEGRAM_WEBHOOK_SECRET",
-      "PUBLIC_URL",
       "SUPABASE_URL",
       "SUPABASE_SERVICE_ROLE_KEY",
     ] as const;

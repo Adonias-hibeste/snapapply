@@ -26,3 +26,5 @@ Format: date · decision · reason · status (open / accepted / rejected).
 - **D17 Jobs, drafts, statuses, settings and model cost are stored in Supabase**, with an in-memory store when it is not configured and in tests. Screenshots are read and discarded, not stored. · accepted
 - **D18 Follow-up scheduler is a 10-minute timer, not node-cron.** It runs once a day from 09:00 local time and records the date, so a day missed while the bot was off is caught on start. One reminder per sent application, again only after a snooze. · accepted
 - **D19 Gmail drafts (milestone 6) deferred** by choice; may be added later. The CV is kept in the private bucket under `cv/`. · accepted
+- **D20 Render free plan kept awake by an UptimeRobot monitor**, replacing the Starter plan in D2. Reason: no cost; accepted risks are shared free hours and restarts. · accepted
+- **D21 The live bot reads the profile from the database**; `profile:push` and `profile:pull` move it, and a push refuses to overwrite edits the bot made. · accepted

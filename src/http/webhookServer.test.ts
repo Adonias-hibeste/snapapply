@@ -64,6 +64,11 @@ describe("createWebhookServer", () => {
     expect(res.status).toBe(200);
   });
 
+  it("answers the HEAD requests uptime monitors send", async () => {
+    expect((await fetch(`${baseUrl}/healthz`, { method: "HEAD" })).status).toBe(200);
+    expect((await fetch(`${baseUrl}/`, { method: "HEAD" })).status).toBe(200);
+  });
+
   it("rejects a missing or wrong secret without handling the update", async () => {
     expect((await post('{"update_id":1}')).status).toBe(401);
     expect((await post('{"update_id":1}', "wrong")).status).toBe(401);

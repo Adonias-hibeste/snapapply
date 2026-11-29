@@ -15,6 +15,7 @@ import { MemoryRepository } from "./db/memoryRepository.js";
 import type { Repository } from "./db/repository.js";
 import { SupabaseRepository } from "./db/supabaseRepository.js";
 import { ProfileStore } from "./profile/store.js";
+import { DatabaseDocs, type ProfileDocs } from "./profile/docs.js";
 
 export interface App {
   bot: Bot;
@@ -37,17 +38,26 @@ export async function assertDatabaseReady(repo: Repository): Promise<void> {
 export function buildApp(env: Env, logger: Logger): App {
   let updates: UpdateStore;
   let repo: Repository;
+  let databaseDocs: ProfileDocs | null = null;
   if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
     const db = createDb(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
     updates = new SupabaseUpdateStore(db);
     repo = new SupabaseRepository(db);
+    databaseDocs = new DatabaseDocs(db);
   } else {
     logger.warn("Supabase not configured, jobs are kept in memory only");
     updates = new MemoryUpdateStore();
     repo = new MemoryRepository();
   }
   const provider = new OpenRouterProvider({ apiKey: env.OPENROUTER_API_KEY });
-  const store = new ProfileStore(env.PROFILE_DIR);
+  // The server has no profile files: they are private and never committed.
+  const source = env.PROFILE_SOURCE ?? (env.NODE_ENV === "production" ? "database" : "files");
+  if (source === "database" && !databaseDocs) {
+    throw new Error("PROFILE_SOURCE=database needs Supabase");
+  }
+  const store = new ProfileStore(
+    source === "database" && databaseDocs ? databaseDocs : env.PROFILE_DIR,
+  );
   const drafting = new Drafting({
     ai: {
       provider,

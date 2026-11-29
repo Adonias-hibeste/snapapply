@@ -18,11 +18,13 @@
     "format": "prettier --write . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude",
     "format:check": "prettier --check . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude",
     "db:migrate": "supabase db push --db-url \"$SUPABASE_DB_URL\"",
-    "webhook:set": "tsx --env-file-if-exists=.env scripts/set-webhook.ts",
     "try:draft": "tsx --env-file-if-exists=.env evals/try-draft.ts",
     "eval:extract": "tsx --env-file-if-exists=.env evals/compare.ts",
     "eval:truth": "tsx --env-file-if-exists=.env evals/review-cases.ts",
-    "db:check": "tsx --env-file-if-exists=.env scripts/db-check.ts"
+    "db:check": "tsx --env-file-if-exists=.env scripts/db-check.ts",
+    "profile:push": "tsx --env-file-if-exists=.env scripts/profile-sync.ts push",
+    "profile:pull": "tsx --env-file-if-exists=.env scripts/profile-sync.ts pull",
+    "webhook:set": "tsx --env-file-if-exists=.env scripts/set-webhook.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

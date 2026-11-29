@@ -1,5 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { DOC_NAMES, FileDocs, type ProfileDocs } from "./docs.js";
 import { parseBanned } from "./banned.js";
 import { parseProfile, type Profile } from "./facts.js";
 import { parseProofs, type Proof } from "./proofs.js";
@@ -13,21 +12,16 @@ export interface LoadedProfile {
 }
 
 export class ProfileStore {
-  constructor(private readonly dir: string) {}
+  private readonly docs: ProfileDocs;
 
-  private async read(name: string): Promise<string> {
-    try {
-      return await readFile(join(this.dir, name), "utf8");
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return "";
-      throw error;
-    }
+  constructor(source: string | ProfileDocs) {
+    this.docs = typeof source === "string" ? new FileDocs(source) : source;
   }
 
-  // Read on every call so edits to the files apply without a restart.
+  // Read on every call so edits apply without a restart.
   async load(): Promise<LoadedProfile> {
     const [me, proofs, banned, style] = await Promise.all(
-      ["me.md", "proofs.md", "banned_phrases.md", "style.md"].map((name) => this.read(name)),
+      DOC_NAMES.map((name) => this.docs.read(name)),
     );
     return {
       profile: parseProfile(me ?? ""),
@@ -38,12 +32,12 @@ export class ProfileStore {
   }
 
   async addSample(sample: Sample): Promise<number> {
-    const next = addSample(await this.read("style.md"), sample);
-    await writeFile(join(this.dir, "style.md"), next);
+    const next = addSample(await this.docs.read("style"), sample);
+    await this.docs.write("style", next);
     return parseStyle(next).samples.length;
   }
 
   async saveGuide(guide: string): Promise<void> {
-    await writeFile(join(this.dir, "style.md"), setGuide(await this.read("style.md"), guide));
+    await this.docs.write("style", setGuide(await this.docs.read("style"), guide));
   }
 }
