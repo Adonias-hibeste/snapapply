@@ -1,6 +1,6 @@
 import { InlineKeyboard } from "grammy";
 import { channelSpec } from "../pipeline/channelSpecs.js";
-import type { StoredDraft } from "./jobBook.js";
+import type { StoredDraft } from "../db/repository.js";
 import { escapeHtml } from "./render.js";
 
 const MAX_MESSAGE = 4000;
@@ -34,6 +34,7 @@ export function draftKeyboard(jobKey: string, index: number, draft: StoredDraft)
   keyboard.text("Regenerate", data("regen"));
   const body = draft.content.body;
   if (body && body.length <= COPY_LIMIT) keyboard.copyText("Copy", body);
+  keyboard.row().text("Mark as sent", `s|${jobKey}|sent`);
   return keyboard;
 }
 

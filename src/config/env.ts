@@ -31,9 +31,6 @@ const envSchema = z
 
     MODEL_DRAFT: optionalString.transform((v) => v ?? DEFAULT_DRAFT_MODEL),
     MODEL_CHECK: optionalString.transform((v) => v ?? DEFAULT_DRAFT_MODEL),
-    CONNECTION_NOTE_LIMIT: optionalString
-      .transform((v) => Number(v ?? 200))
-      .pipe(z.number().int().min(50).max(300)),
     PROFILE_DIR: optionalString.transform((v) => v ?? "profile"),
 
     SUPABASE_URL: optionalString.pipe(z.url().optional()),

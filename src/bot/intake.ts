@@ -1,6 +1,6 @@
 import type { Logger } from "pino";
 import type { InlineKeyboard } from "grammy";
-import { AiError, type AiProvider, type ImageInput } from "../ai/provider.js";
+import { AiError, type AiProvider, type ImageInput, type Usage } from "../ai/provider.js";
 import { applyAnswer, questionsFor, type Question } from "../pipeline/clarify.js";
 import { extractJob, type ExtractInput } from "../pipeline/extract.js";
 import type { JobExtraction } from "../pipeline/schema.js";
@@ -16,7 +16,12 @@ export type Reply = (
 ) => Promise<unknown>;
 
 export interface Followups {
-  newJob(job: JobExtraction, note: string | undefined, reply: Reply): Promise<void>;
+  newJob(
+    job: JobExtraction,
+    note: string | undefined,
+    reply: Reply,
+    extraction?: Usage,
+  ): Promise<void>;
   recruiterReply(job: JobExtraction, message: string, reply: Reply): Promise<void>;
   instruct(text: string, replyTo: number | undefined, reply: Reply): Promise<boolean>;
 }
@@ -44,8 +49,12 @@ export interface IntakeDeps {
 }
 
 export class Intake {
-  private pending: { job: JobExtraction; questions: Question[]; note?: string | undefined } | null =
-    null;
+  private pending: {
+    job: JobExtraction;
+    questions: Question[];
+    note?: string | undefined;
+    usage: Usage;
+  } | null = null;
   private queue: Promise<void> = Promise.resolve();
   private readonly albums: Collector<ImagePart>;
   private readonly texts: Collector<TextPart>;
@@ -137,7 +146,7 @@ export class Intake {
     }
     this.pending = null;
     await reply(renderUnderstood(answer.job), { html: true });
-    await this.deps.next.newJob(answer.job, pending.note, reply);
+    await this.deps.next.newJob(answer.job, pending.note, reply, pending.usage);
   }
 
   private async process(input: ExtractInput, reply: Reply): Promise<void> {
@@ -174,11 +183,11 @@ export class Intake {
 
     const questions = questionsFor(job);
     if (questions[0]) {
-      this.pending = { job, questions, note: input.note };
+      this.pending = { job, questions, note: input.note, usage: result.usage };
       await reply(`${questions[0].prompt}\n(or reply "skip")`);
       return;
     }
-    await this.deps.next.newJob(job, input.note, reply);
+    await this.deps.next.newJob(job, input.note, reply, result.usage);
   }
 }
 

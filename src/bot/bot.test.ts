@@ -9,7 +9,8 @@ import type { JobExtraction } from "../pipeline/schema.js";
 import { testJob } from "../pipeline/testJob.js";
 import { createBot } from "./bot.js";
 import { Drafting } from "./drafting.js";
-import { JobBook } from "./jobBook.js";
+import { Tracking } from "./tracking.js";
+import { MemoryRepository } from "../db/memoryRepository.js";
 import { Intake } from "./intake.js";
 import { MemoryUpdateStore } from "./middleware/dedupe.js";
 import { ProfileCommands } from "./profileCommands.js";
@@ -70,11 +71,13 @@ function setup(job: JobExtraction | Error = testJob(), profileDir = "profile.exa
   const download = vi.fn((fileId: string) => Promise.resolve(Buffer.from(fileId)));
   const logger = pino({ level: "silent" });
   const keyboards: string[][] = [];
+  const repo = new MemoryRepository();
   const ai = { generateStructured: generate } as unknown as AiProvider;
   const drafting = new Drafting({
-    ai: { provider: ai, draftModel: "d", checkModel: "c", connectionNoteLimit: 200 },
+    ai: { provider: ai, draftModel: "d", checkModel: "c" },
+    extractModel: "test/model",
     store: new ProfileStore(profileDir),
-    book: new JobBook(),
+    repo,
     logger,
   });
   const intake = new Intake({
@@ -97,6 +100,7 @@ function setup(job: JobExtraction | Error = testJob(), profileDir = "profile.exa
     updates: new MemoryUpdateStore(),
     intake,
     drafting,
+    tracking: new Tracking(repo),
     profiles,
     logger,
     botInfo,
@@ -114,7 +118,7 @@ function setup(job: JobExtraction | Error = testJob(), profileDir = "profile.exa
     }
     return Promise.resolve({ ok: true, result: true } as never);
   });
-  return { bot, intake, sent, generate, download, keyboards };
+  return { bot, intake, sent, generate, download, keyboards, repo };
 }
 
 let nextId = 0;
@@ -349,6 +353,33 @@ describe("drafting", () => {
     await bot.handleUpdate(press("d|old-1|0|shorter"));
     await intake.idle();
     expect(sent.at(-1)).toContain("expired");
+  });
+
+  it("marks a draft as sent and shows it in the log and follow-ups", async () => {
+    const { bot, intake, sent, keyboards, repo } = await drafted();
+    const mark = keyboards.at(-1)?.find((b) => b.endsWith("|sent")) ?? "";
+    await bot.handleUpdate(press(mark));
+    await intake.idle();
+    expect(sent.at(-1)).toContain("in 5 days");
+    const [job] = await repo.recentJobs(1);
+    expect(job?.status).toBe("sent");
+    expect(job?.followupDueAt).toBeInstanceOf(Date);
+
+    await bot.handleUpdate(update(OWNER, { text: "/log" }));
+    expect(sent.at(-1)).toContain("<b>Sent</b>");
+    await bot.handleUpdate(update(OWNER, { text: "/followups" }));
+    expect(sent.at(-1)).toContain("Kifiya Ledger Labs");
+    await bot.handleUpdate(update(OWNER, { text: "/stats" }));
+    expect(sent.at(-1)).toContain("Sent: 1");
+  });
+
+  it("drafts a follow-up from the reminder button", async () => {
+    const { bot, intake, generate, repo } = await drafted();
+    const [job] = await repo.recentJobs(1);
+    await bot.handleUpdate(press(`f|${job?.id ?? ""}`));
+    await intake.idle();
+    expect(generate.mock.calls.at(-2)?.[0].text).toContain("Follow-up message");
+    expect((await repo.recentJobs(1))[0]?.drafts.at(-1)?.kind).toBe("followup");
   });
 
   it("saves /final as a sample for the draft's channel", async () => {
