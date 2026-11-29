@@ -13,6 +13,7 @@ export type Question =
   | { field: "code"; index: number; prompt: string };
 
 export function questionsFor(job: JobExtraction): Question[] {
+  if (job.input_kind === "general") return nameQuestions(job);
   if (job.input_kind !== "job_post") return [];
   const questions: Question[] = [];
 
@@ -62,6 +63,17 @@ export function questionsFor(job: JobExtraction): Question[] {
     }
   }
   return questions;
+}
+
+function nameQuestions(job: JobExtraction): Question[] {
+  const name = job.contact_name;
+  if (!name.value || name.confidence >= MIN_CONFIDENCE) return [];
+  return [
+    {
+      field: "contact_name",
+      prompt: `Is the person's name "${name.value}"? Send the correct spelling.`,
+    },
+  ];
 }
 
 export type Answer = { ok: true; job: JobExtraction } | { ok: false; retry: string };

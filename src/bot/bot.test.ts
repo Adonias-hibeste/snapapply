@@ -215,12 +215,11 @@ describe("job intake", () => {
     expect(sent.at(-1)).toContain("no confirmed facts");
   });
 
-  it("explains what to send when short text has no context", async () => {
-    const { bot, intake, sent, generate } = setup();
+  it("explains what to send when the text is neither a post nor a request", async () => {
+    const { bot, intake, sent } = setup(testJob({ input_kind: "other" }));
     await bot.handleUpdate(update(OWNER, { text: "hello" }));
     await intake.idle();
-    expect(sent).toEqual(["Send a screenshot of the job post, or paste its full text."]);
-    expect(generate).not.toHaveBeenCalled();
+    expect(sent.at(-1)).toContain("I could not find a job post or a request");
   });
 
   it("tells the owner when the model call fails", async () => {
@@ -288,6 +287,51 @@ describe("drafting", () => {
     await writeFile(join(dir, "style.md"), "## Samples\n\n## Style guide\n");
     return dir;
   }
+
+  describe("general requests", () => {
+    const REQUEST = "I want to message Nebiyat Teklu to ask if he has any opportunity for me";
+    const person = () =>
+      testJob({
+        input_kind: "general",
+        role: { value: "Founder", confidence: 0.9 },
+        company: { value: "Blih Ops", confidence: 0.9 },
+        contact_name: { value: "Nebiyat Teklu", confidence: 0.95 },
+        context: "LinkedIn profile of Nebiyat Teklu, Founder at Blih Ops.",
+        channel: "linkedin_message",
+      });
+
+    it("drafts a message from the request and what the content shows", async () => {
+      const dir = await confirmedProfile();
+      const { bot, intake, sent, generate } = setup(person(), dir);
+      await bot.handleUpdate(update(OWNER, { text: REQUEST }));
+      await intake.idle();
+      expect(sent.join("\n")).toContain("Message for: Nebiyat Teklu");
+      const call = generate.mock.calls.find(([r]) => r.schemaName === "draft")?.[0];
+      expect(call?.text).toContain("Nebiyat Teklu");
+      expect(call?.text).toContain(REQUEST);
+      expect(sent.at(-1)).toContain("Mark as sent");
+    });
+
+    it("does not treat a new request as a change to the last draft", async () => {
+      const dir = await confirmedProfile();
+      const { bot, intake, generate } = setup(person(), dir);
+      await bot.handleUpdate(update(OWNER, { text: REQUEST }));
+      await intake.idle();
+      await bot.handleUpdate(update(OWNER, { text: "I want to message another person too" }));
+      await intake.idle();
+      expect(extractions(generate)).toBe(2);
+    });
+
+    it("still treats a short change request as an edit", async () => {
+      const dir = await confirmedProfile();
+      const { bot, intake, generate } = setup(person(), dir);
+      await bot.handleUpdate(update(OWNER, { text: REQUEST }));
+      await intake.idle();
+      await bot.handleUpdate(update(OWNER, { text: "make it warmer" }));
+      await intake.idle();
+      expect(extractions(generate)).toBe(1);
+    });
+  });
 
   async function drafted(job = testJob({ channel: "chat" })) {
     const dir = await confirmedProfile();

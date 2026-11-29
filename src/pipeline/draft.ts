@@ -91,8 +91,9 @@ export async function generateDraft(deps: DraftDeps, input: DraftInput): Promise
     shorter,
   });
   const questions = kind === "application" ? questionsToAnswer(job, channel) : [];
-  const sampleChannel: SampleChannel = kind === "application" ? channel : kind;
-  const system = buildDraftSystem(profile, sampleChannel);
+  const sampleChannel: SampleChannel =
+    kind === "application" || kind === "general" ? channel : kind;
+  const system = buildDraftSystem(profile, sampleChannel, kind);
   const usage: Usage = { inputTokens: 0, outputTokens: 0, costUsd: 0 };
   const count = (u: Usage) => {
     usage.inputTokens += u.inputTokens;
@@ -110,7 +111,7 @@ export async function generateDraft(deps: DraftDeps, input: DraftInput): Promise
     const generated = await deps.provider.generateStructured({
       model: deps.draftModel,
       system,
-      text: buildDraftText({ ...input, spec, questions, fix }),
+      text: buildDraftText({ ...input, kind, spec, questions, fix }),
       schemaName: "draft",
       schema: draftSchema,
     });
@@ -118,6 +119,7 @@ export async function generateDraft(deps: DraftDeps, input: DraftInput): Promise
     const content = tidy(generated.data, [
       ...profile.proofs.map((p) => p.project.replace(/\s*\(.*\)$/, "")),
       job.company.value ?? "",
+      job.contact_name.value ?? "",
     ]);
     if (!spec.subject) content.subject = null;
 

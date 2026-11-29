@@ -32,9 +32,22 @@ interface Request {
 const CHANNEL_REQUEST = /^(please )?(make (it|this) |as |send (it )?as |turn (it|this) into )/i;
 const FOLLOW_UP = /^follow[- ]?up\b/i;
 
+// A short message is a change to the current draft, not a new request, when it starts like an
+// edit, or when it comes right after a draft and does not start like a fresh request.
+const EDIT_START =
+  /^(please |can you |could you )?(make|add|remove|change|mention|drop|use|shorten|rewrite|rephrase|fix|replace|include|start|end|translate|follow|less|more|shorter|longer|warmer|stop|do not|don'?t|also|say|ask|keep|cut|swap)\b/i;
+const NEW_REQUEST =
+  /^(i want|i need|i would like|write|draft|compose|message|reply|respond|help me|can you write|please write)\b/i;
+const RECENT_MS = 10 * 60 * 1000;
+const RECENT_MAX_LENGTH = 120;
+
+export const looksLikeEdit = (text: string, recent: boolean): boolean =>
+  EDIT_START.test(text) || (recent && text.length <= RECENT_MAX_LENGTH && !NEW_REQUEST.test(text));
+
 export class Drafting {
   private incoming: string | null = null;
   private activeId: string | null = null;
+  private lastDraftAt = 0;
 
   constructor(private readonly deps: DraftingDeps) {}
 
@@ -48,6 +61,18 @@ export class Drafting {
     this.activeId = record.id;
     if (extraction) await this.cost(record.id, "extract", this.deps.extractModel, extraction);
     await this.draft(record, await this.application(record), reply);
+  }
+
+  async newGeneral(
+    job: JobExtraction,
+    request: string,
+    reply: Reply,
+    extraction?: Usage,
+  ): Promise<void> {
+    const record = await this.deps.repo.createJob(job, request);
+    this.activeId = record.id;
+    if (extraction) await this.cost(record.id, "extract", this.deps.extractModel, extraction);
+    await this.draft(record, { kind: "general", channel: job.channel }, reply);
   }
 
   async recruiterReply(job: JobExtraction, message: string, reply: Reply): Promise<void> {
@@ -126,6 +151,8 @@ export class Drafting {
   async instruct(text: string, replyTo: number | undefined, reply: Reply): Promise<boolean> {
     const { repo } = this.deps;
     const linked = replyTo ? await repo.jobIdByMessage(replyTo) : undefined;
+    const recent = Date.now() - this.lastDraftAt < RECENT_MS;
+    if (!linked && !looksLikeEdit(text, recent)) return false;
     const record = (linked ? await repo.getJob(linked) : undefined) ?? (await this.active());
     if (!record) return false;
     this.activeId = record.id;
@@ -217,6 +244,7 @@ export class Drafting {
         incoming: request.incoming,
       },
     );
+    this.lastDraftAt = Date.now();
     const stored: StoredDraft = {
       kind: request.kind,
       channel: request.channel,

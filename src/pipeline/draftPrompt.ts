@@ -1,6 +1,6 @@
 import type { LoadedProfile } from "../profile/store.js";
 import type { SampleChannel } from "../profile/style.js";
-import type { Spec } from "./channelSpecs.js";
+import type { DraftKind, Spec } from "./channelSpecs.js";
 import type { DraftContent } from "./draftSchema.js";
 import type { JobExtraction } from "./schema.js";
 
@@ -21,7 +21,15 @@ export function factLines({ profile, proofs }: LoadedProfile): string[] {
 export const factIds = ({ profile, proofs }: LoadedProfile): Set<string> =>
   new Set(["post", ...profile.facts.map((f) => f.id), ...proofs.map((p) => `proof.${p.id}`)]);
 
-export function buildDraftSystem(loaded: LoadedProfile, channel: SampleChannel): string {
+const GENERAL_INTRO = `You write messages as the applicant, in the first person. The applicant reviews and sends them.
+
+This is not a job application. The applicant's note says what the message is for, and it decides the goal, the tone and the length. Details about the other person come only from the post context below. Do not invent anything about them. If the note asks for a short message, write 2 to 4 short lines.`;
+
+export function buildDraftSystem(
+  loaded: LoadedProfile,
+  channel: SampleChannel,
+  kind: DraftKind = "application",
+): string {
   const { style, banned } = loaded;
   const samples = [
     ...style.samples.filter((s) => s.channel === channel),
@@ -29,7 +37,7 @@ export function buildDraftSystem(loaded: LoadedProfile, channel: SampleChannel):
   ].slice(0, MAX_SAMPLES);
 
   return [
-    `You write job application messages as the applicant, in the first person. The applicant reviews and sends them.
+    `${kind === "general" ? GENERAL_INTRO : "You write job application messages as the applicant, in the first person. The applicant reviews and sends them."}
 
 Truth rules, above everything else:
 - Every statement about the applicant must come from the facts below. Never invent or embellish experience, years, numbers, clients, results, skills, availability or rates.
@@ -76,6 +84,7 @@ Writing rules:
 }
 
 export interface DraftRequest {
+  kind?: DraftKind | undefined;
   job: JobExtraction;
   spec: Spec;
   questions: string[];
@@ -98,6 +107,7 @@ export function postFacts(job: JobExtraction) {
     first_line_instruction: job.first_line_instruction,
     deadline: job.deadline.value,
     language: job.language,
+    ...(job.context ? { context: job.context } : {}),
   };
 }
 
@@ -110,7 +120,10 @@ export function buildDraftText(request: DraftRequest): string {
     questions.length &&
       `Numbered questions to answer in form_answers:\n${questions.map((q, i) => `${i + 1}. ${q}`).join("\n")}`,
     request.incoming && `Their message to answer:\n<message>\n${request.incoming}\n</message>`,
-    request.note && `Note from the applicant: ${request.note}`,
+    request.note &&
+      (request.kind === "general"
+        ? `What the applicant wants. This is the goal of the message, follow it: ${request.note}`
+        : `Note from the applicant: ${request.note}`),
     request.previous &&
       `Current draft:\n<draft>\n${JSON.stringify({ subject: request.previous.subject, body: request.previous.body, form_answers: request.previous.form_answers })}\n</draft>`,
     request.instruction &&

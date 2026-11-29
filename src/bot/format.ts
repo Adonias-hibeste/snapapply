@@ -11,7 +11,9 @@ export const STATUS_LABELS: Record<JobStatus, string> = {
 };
 
 export const jobLabel = ({ job }: JobRecord): string =>
-  [job.company.value, job.role.value].filter(Boolean).join(" · ") || "Unnamed job";
+  [job.company.value, job.role.value].filter(Boolean).join(" · ") ||
+  job.contact_name.value ||
+  "Unnamed job";
 
 export const shortDate = (date: Date, timeZone: string): string =>
   new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone }).format(date);

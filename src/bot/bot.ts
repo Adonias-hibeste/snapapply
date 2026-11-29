@@ -60,7 +60,7 @@ const replier =
 async function sampleChannel(drafting: Drafting): Promise<SampleChannel | null> {
   const draft = await drafting.activeDraft();
   if (!draft) return null;
-  return draft.kind === "application" ? draft.channel : draft.kind;
+  return draft.kind === "application" || draft.kind === "general" ? draft.channel : draft.kind;
 }
 
 export function createBot(deps: BotDeps): Bot {

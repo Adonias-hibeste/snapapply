@@ -20,7 +20,7 @@ const date = z
 
 const draftRow = z.object({
   version: z.number(),
-  kind: z.enum(["application", "followup", "reply"]),
+  kind: z.enum(["application", "followup", "reply", "general"]),
   channel: z.enum(CHANNELS),
   content: draftSchema,
   opening: z.string().nullable(),

@@ -70,3 +70,16 @@ export function renderUnderstood(job: JobExtraction): string {
   }
   return message;
 }
+
+export function renderGeneral(job: JobExtraction): string {
+  const about = [job.role.value, job.company.value].filter(Boolean).join(" at ");
+  const lines = [
+    "<b>Understood</b>",
+    `Message for: ${value(job.contact_name.value)}`,
+    ...(about ? [`About them: ${escapeHtml(clip(about))}`] : []),
+    `Where: ${CHANNEL_LABELS[job.channel]}`,
+    ...(job.context ? ["", "<b>What I see</b>", escapeHtml(clip(job.context))] : []),
+    ...list("Hard to read", job.unreadable),
+  ];
+  return lines.join("\n").slice(0, MAX_MESSAGE);
+}

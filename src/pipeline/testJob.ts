@@ -7,6 +7,7 @@ export function testJob(overrides: Partial<JobExtraction> = {}): JobExtraction {
   return {
     input_kind: "job_post",
     message_text: null,
+    context: null,
     role: sure("Backend Engineer"),
     company: sure("Kifiya Ledger Labs"),
     contact_name: none,

@@ -1,6 +1,6 @@
 import type { Channel } from "./schema.js";
 
-export type DraftKind = "application" | "followup" | "reply";
+export type DraftKind = "application" | "followup" | "reply" | "general";
 
 export interface Spec {
   label: string;
@@ -25,6 +25,15 @@ export function channelSpec(
       instructions: `One short note of at most ${options.connectionNoteLimit} characters, no line breaks needed, no sign-off.`,
       maxChars: options.connectionNoteLimit,
       subject: false,
+    };
+  }
+  if (kind === "general") {
+    return {
+      label: "Message",
+      instructions:
+        "Write the message the applicant asked for in their note. Match the length they ask for: a short message is 2 to 4 short lines. At most 120 words unless they ask for more. Include a link only if the note asks for one.",
+      maxWords: 160,
+      subject,
     };
   }
   if (kind === "followup") {

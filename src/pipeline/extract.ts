@@ -12,6 +12,7 @@ export interface ExtractInput {
 
 export const EMAIL_PATTERN = /^[^\s@<>()]+@[^\s@<>()]+\.[A-Za-z]{2,}$/;
 const UNVERIFIED = 0.3;
+const CONTEXT_LIMIT = 2000;
 const UNREADABLE_SCREENSHOT = 0.5;
 
 const LOOKALIKE_PAIR = /[01][OolI]|[OolI][01]/;
@@ -108,6 +109,11 @@ export function normalizeExtraction(raw: JobExtraction, input: ExtractInput): Jo
         result.codes.push({ ...code, confidence: 1 });
       }
     }
+  }
+
+  if (result.input_kind === "general") {
+    if (!result.context && input.text) result.context = input.text.slice(0, CONTEXT_LIMIT);
+    if (result.channel === "form") result.channel = "chat";
   }
 
   const override = channelFromNote(input.note);

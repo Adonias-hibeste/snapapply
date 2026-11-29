@@ -5,7 +5,7 @@ import { applyAnswer, questionsFor, type Question } from "../pipeline/clarify.js
 import { extractJob, type ExtractInput } from "../pipeline/extract.js";
 import type { JobExtraction } from "../pipeline/schema.js";
 import { Collector } from "./collector.js";
-import { renderUnderstood } from "./render.js";
+import { renderGeneral, renderUnderstood } from "./render.js";
 
 export const MIN_POST_LENGTH = 200;
 const MAX_IMAGES = 8;
@@ -22,6 +22,7 @@ export interface Followups {
     reply: Reply,
     extraction?: Usage,
   ): Promise<void>;
+  newGeneral(job: JobExtraction, request: string, reply: Reply, extraction?: Usage): Promise<void>;
   recruiterReply(job: JobExtraction, message: string, reply: Reply): Promise<void>;
   instruct(text: string, replyTo: number | undefined, reply: Reply): Promise<boolean>;
 }
@@ -127,7 +128,7 @@ export class Intake {
     const question = pending?.questions[0];
     if (!pending || !question) {
       if (await this.deps.next.instruct(text, replyTo, reply)) return;
-      await reply("Send a screenshot of the job post, or paste its full text.");
+      await this.process({ text }, reply);
       return;
     }
     const answer = applyAnswer(pending.job, question, text);
@@ -142,15 +143,34 @@ export class Intake {
       return;
     }
     this.pending = null;
-    await reply(renderUnderstood(answer.job), { html: true });
-    await this.deps.next.newJob(answer.job, pending.note, reply, pending.usage);
+    await this.deliver(answer.job, pending.note, reply, pending.usage);
+  }
+
+  // Shows what was understood, then drafts: a job application or a general message.
+  private async deliver(
+    job: JobExtraction,
+    note: string | undefined,
+    reply: Reply,
+    usage: Usage,
+  ): Promise<void> {
+    if (job.input_kind === "general") {
+      await reply(renderGeneral(job), { html: true });
+      await this.deps.next.newGeneral(job, note ?? "", reply, usage);
+      return;
+    }
+    await reply(renderUnderstood(job), { html: true });
+    await this.deps.next.newJob(job, note, reply, usage);
   }
 
   private async process(input: ExtractInput, reply: Reply): Promise<void> {
     this.pending = null;
     await reply("Reading the post...");
     const result = await extractJob(this.deps.provider, this.deps.model, input);
-    const job = result.data;
+    // A screenshot of anything with a caption is a request for a message, whatever it shows.
+    const job: JobExtraction =
+      result.data.input_kind === "other" && input.note
+        ? { ...result.data, input_kind: "general" }
+        : result.data;
     this.deps.logger.info(
       {
         model: result.model,
@@ -164,7 +184,9 @@ export class Intake {
     );
 
     if (job.input_kind === "other") {
-      await reply("That doesn't look like a job post.");
+      await reply(
+        'I could not find a job post or a request in that. Tell me what message you need, for example "write a short message to this person asking about work". With a screenshot, put that in the caption.',
+      );
       return;
     }
     if (job.input_kind === "recruiter_reply") {
@@ -176,15 +198,18 @@ export class Intake {
       await this.deps.next.recruiterReply(job, message, reply);
       return;
     }
-    await reply(renderUnderstood(job), { html: true });
-
+    // For a general request the owner's own words are the request.
+    const note = job.input_kind === "general" ? (input.note ?? input.text) : input.note;
     const questions = questionsFor(job);
     if (questions[0]) {
-      this.pending = { job, questions, note: input.note, usage: result.usage };
+      await reply(job.input_kind === "general" ? renderGeneral(job) : renderUnderstood(job), {
+        html: true,
+      });
+      this.pending = { job, questions, note, usage: result.usage };
       await reply(`${questions[0].prompt}\n(or reply "skip")`);
       return;
     }
-    await this.deps.next.newJob(job, input.note, reply, result.usage);
+    await this.deliver(job, note, reply, result.usage);
   }
 }
 

@@ -14,8 +14,10 @@ export type Channel = (typeof CHANNELS)[number];
 const field = z.object({ value: z.string().nullable(), confidence: z.number() });
 
 export const jobExtractionSchema = z.object({
-  input_kind: z.enum(["job_post", "recruiter_reply", "other"]),
+  input_kind: z.enum(["job_post", "recruiter_reply", "general", "other"]),
   message_text: z.string().nullable(),
+  // What a screenshot or text shows when it is not a job post, for example a profile.
+  context: z.string().nullable().default(null),
   role: field,
   company: field,
   contact_name: field,
