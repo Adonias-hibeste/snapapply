@@ -1,0 +1,37 @@
+import { z } from "zod";
+
+export const CHANNELS = [
+  "linkedin_note",
+  "linkedin_message",
+  "email",
+  "upwork",
+  "chat",
+  "form",
+] as const;
+
+export type Channel = (typeof CHANNELS)[number];
+
+const field = z.object({ value: z.string().nullable(), confidence: z.number() });
+
+export const jobExtractionSchema = z.object({
+  input_kind: z.enum(["job_post", "recruiter_reply", "other"]),
+  role: field,
+  company: field,
+  contact_name: field,
+  contact_email: field,
+  source_url: field,
+  deadline: field,
+  channel: z.enum(CHANNELS),
+  channel_confidence: z.number(),
+  requirements: z.array(z.string()),
+  asks: z.array(z.string()),
+  codes: z.array(z.object({ value: z.string(), instruction: z.string(), confidence: z.number() })),
+  first_line_instruction: z.string().nullable(),
+  screening_questions: z.array(z.string()),
+  form_fields: z.array(z.string()),
+  language: z.string(),
+  unreadable: z.array(z.string()),
+});
+
+export type JobExtraction = z.infer<typeof jobExtractionSchema>;
+export type ExtractedField = z.infer<typeof field>;

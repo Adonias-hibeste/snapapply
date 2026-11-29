@@ -1,10 +1,10 @@
-import { buildBot } from "./app.js";
+import { buildApp } from "./app.js";
 import { loadEnv } from "./config/env.js";
 import { createLogger } from "./logger.js";
 
 const env = loadEnv();
 const logger = createLogger({ level: env.LOG_LEVEL, pretty: true });
-const bot = buildBot(env, logger);
+const { bot } = buildApp(env, logger);
 
 await bot.api.deleteWebhook();
 

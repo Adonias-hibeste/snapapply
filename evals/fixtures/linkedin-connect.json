@@ -1,0 +1,14 @@
+{
+  "id": "linkedin-connect",
+  "text": "Daniel Okafor\nFounder at Brightloop AI | Building agents for clinics\nPost:\nI'm always keen to meet engineers who build LLM agents. We'll be hiring an AI Engineer in January.\nSend me a connection request with a short note about what you've shipped.",
+  "expected": {
+    "input_kind": "job_post",
+    "channel": "linkedin_note",
+    "company": "Brightloop AI",
+    "role": "AI Engineer",
+    "contact_name": "Daniel Okafor",
+    "contact_email": null,
+    "codes": [],
+    "screening_questions": 0
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "email-no-address",
+  "text": "Mobile Engineer (Swift / Kotlin)\nHabesha Pay is growing. We need someone who has shipped native payment flows.\nInterested? Email us your CV and two app links.",
+  "expected": {
+    "input_kind": "job_post",
+    "channel": "email",
+    "company": "Habesha Pay",
+    "role": "Mobile Engineer",
+    "contact_name": null,
+    "contact_email": null,
+    "codes": [],
+    "screening_questions": 0
+  }
+}

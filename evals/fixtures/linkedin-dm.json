@@ -1,0 +1,14 @@
+{
+  "id": "linkedin-dm",
+  "text": "Hanna Bekele\nTalent Lead at Sheba Mobility\n2h\n\nWe're looking for a Flutter Developer to join our rider app team in Addis or remote.\nYou know Flutter, REST, and have shipped to both stores.\nIf that's you, send me a message here on LinkedIn with a link to something you've built.",
+  "expected": {
+    "input_kind": "job_post",
+    "channel": "linkedin_message",
+    "company": "Sheba Mobility",
+    "role": "Flutter Developer",
+    "contact_name": "Hanna Bekele",
+    "contact_email": null,
+    "codes": [],
+    "screening_questions": 0
+  }
+}

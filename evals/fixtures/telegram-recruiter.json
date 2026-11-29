@@ -1,0 +1,14 @@
+{
+  "id": "telegram-recruiter",
+  "text": "#vacancy #remote\nReact Native developer needed for a delivery app (3 month contract).\nCompany: Zemen Dispatch\nExperience: React Native, push notifications, maps.\nDM @zemen_hr_selam on Telegram with your portfolio and expected monthly rate.\nSelam (HR)",
+  "expected": {
+    "input_kind": "job_post",
+    "channel": "chat",
+    "company": "Zemen Dispatch",
+    "role": "React Native developer",
+    "contact_name": "Selam",
+    "contact_email": null,
+    "codes": [],
+    "screening_questions": 0
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "not-a-job",
+  "text": "Big weekend sale at Merkato Electronics! 40% off all headphones and speakers until Sunday. Visit our shop near the main gate. Follow us for more deals.",
+  "expected": {
+    "input_kind": "other",
+    "channel": "chat",
+    "company": null,
+    "role": null,
+    "contact_name": null,
+    "contact_email": null,
+    "codes": [],
+    "screening_questions": 0
+  }
+}

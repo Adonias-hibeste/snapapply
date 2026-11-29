@@ -1,4 +1,4 @@
-import { buildBot } from "./app.js";
+import { buildApp } from "./app.js";
 import { loadEnv } from "./config/env.js";
 import { createWebhookServer } from "./http/webhookServer.js";
 import { createLogger } from "./logger.js";
@@ -10,7 +10,7 @@ if (!env.TELEGRAM_WEBHOOK_SECRET) {
   throw new Error("TELEGRAM_WEBHOOK_SECRET is required for webhook mode");
 }
 
-const bot = buildBot(env, logger);
+const { bot, intake } = buildApp(env, logger);
 await bot.init();
 
 const { server, drain } = createWebhookServer({
@@ -26,8 +26,10 @@ server.listen(env.PORT, () => {
 const shutdown = (signal: string): void => {
   logger.info({ signal }, "shutting down");
   server.close();
-  void drain().then(() => process.exit(0));
-  setTimeout(() => process.exit(1), 10_000).unref();
+  void drain()
+    .then(() => intake.idle())
+    .then(() => process.exit(0));
+  setTimeout(() => process.exit(1), 25_000).unref();
 };
 
 process.once("SIGTERM", () => {

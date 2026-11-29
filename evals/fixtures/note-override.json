@@ -1,0 +1,15 @@
+{
+  "id": "note-override",
+  "text": "We are looking for an AI Engineer at Quarry Robotics to build internal agents.\nContact: Samuel Getachew, samuel@quarryrobotics.example\nMessage us on LinkedIn or by email.",
+  "note": "email",
+  "expected": {
+    "input_kind": "job_post",
+    "channel": "email",
+    "company": "Quarry Robotics",
+    "role": "AI Engineer",
+    "contact_name": "Samuel Getachew",
+    "contact_email": "samuel@quarryrobotics.example",
+    "codes": [],
+    "screening_questions": 0
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "email-code-confusable",
+  "text": "Junior Full-Stack Developer\nCompany: Oriole O1 Systems\n\nSend applications to jobs.o1@oriole-sys.example\nInclude the reference code ORL-0O1l7 in your email subject.\nAttach your CV.",
+  "expected": {
+    "input_kind": "job_post",
+    "channel": "email",
+    "company": "Oriole O1 Systems",
+    "role": "Junior Full-Stack Developer",
+    "contact_name": null,
+    "contact_email": "jobs.o1@oriole-sys.example",
+    "codes": ["ORL-0O1l7"],
+    "screening_questions": 0
+  }
+}

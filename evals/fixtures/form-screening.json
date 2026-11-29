@@ -1,0 +1,13 @@
+{
+  "id": "form-screening",
+  "text": "Apply: AI Product Engineer at Northwind Health\nApplication form\n\nFull name *\nEmail *\nLinkedIn URL\nWhy do you want to work at Northwind Health? *\nDescribe an AI feature you shipped and how you measured it. *\nWhen can you start? *\nSubmit application",
+  "expected": {
+    "input_kind": "job_post",
+    "channel": "form",
+    "company": "Northwind Health",
+    "role": "AI Product Engineer",
+    "contact_name": null,
+    "contact_email": null,
+    "codes": []
+  }
+}

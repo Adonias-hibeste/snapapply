@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { EnvError, loadEnv } from "./env.js";
+import { DEFAULT_EXTRACT_MODEL, EnvError, loadEnv } from "./env.js";
 
 const base = {
   TELEGRAM_BOT_TOKEN: "123456:ABCdefGHIjklMNOpqrSTUvwxYZ0123456789",
   OWNER_TELEGRAM_ID: "123456789",
+  OPENROUTER_API_KEY: "sk-or-v1-test-key-not-real-000000",
 };
 
 const production = {
@@ -32,6 +33,7 @@ describe("loadEnv", () => {
     expect(env.OWNER_TELEGRAM_ID).toBe(123456789);
     expect(env.PORT).toBe(3000);
     expect(env.SUPABASE_URL).toBeUndefined();
+    expect(env.MODEL_EXTRACT).toBe(DEFAULT_EXTRACT_MODEL);
   });
 
   it("treats empty strings as unset", () => {

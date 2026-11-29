@@ -1,0 +1,14 @@
+{
+  "id": "amharic-mixed",
+  "text": "ክፍት የሥራ ቦታ / Job vacancy\nPosition: Software Developer\nOrganization: Tsehay Digital PLC\nማመልከቻዎን በኢሜይል ይላኩ: hr@tsehaydigital.example\nRequirements: JavaScript, PostgreSQL, 1+ year experience.",
+  "expected": {
+    "input_kind": "job_post",
+    "channel": "email",
+    "company": "Tsehay Digital PLC",
+    "role": "Software Developer",
+    "contact_name": null,
+    "contact_email": "hr@tsehaydigital.example",
+    "codes": [],
+    "screening_questions": 0
+  }
+}

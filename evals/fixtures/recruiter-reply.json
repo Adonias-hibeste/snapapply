@@ -1,0 +1,14 @@
+{
+  "id": "recruiter-reply",
+  "text": "Hi Adonias, thanks for applying for the Flutter role. We liked your profile.\nCould you tell us your notice period and share your expected salary? Also are you free for a 30 minute call on Thursday?\nBest, Ruth",
+  "expected": {
+    "input_kind": "recruiter_reply",
+    "channel": "chat",
+    "company": null,
+    "role": null,
+    "contact_name": "Ruth",
+    "contact_email": null,
+    "codes": [],
+    "screening_questions": 0
+  }
+}

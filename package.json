@@ -18,7 +18,8 @@
     "format": "prettier --write . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude",
     "format:check": "prettier --check . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude",
     "db:migrate": "supabase db push --db-url \"$SUPABASE_DB_URL\"",
-    "webhook:set": "tsx --env-file-if-exists=.env scripts/set-webhook.ts"
+    "webhook:set": "tsx --env-file-if-exists=.env scripts/set-webhook.ts",
+    "eval:extract": "tsx --env-file-if-exists=.env evals/compare.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^24.19.4",
     "eslint": "^10.16.0",
     "pino-pretty": "^13.2.0",

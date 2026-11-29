@@ -1,12 +1,20 @@
-import type { Bot } from "grammy";
+import { Api, type Bot } from "grammy";
 import type { Logger } from "pino";
+import { OpenRouterProvider } from "./ai/openrouter.js";
 import { createBot } from "./bot/bot.js";
+import { telegramDownloader } from "./bot/download.js";
+import { Intake } from "./bot/intake.js";
 import { MemoryUpdateStore, type UpdateStore } from "./bot/middleware/dedupe.js";
 import type { Env } from "./config/env.js";
 import { createDb } from "./db/client.js";
 import { SupabaseUpdateStore } from "./db/updateStore.js";
 
-export function buildBot(env: Env, logger: Logger): Bot {
+export interface App {
+  bot: Bot;
+  intake: Intake;
+}
+
+export function buildApp(env: Env, logger: Logger): App {
   let updates: UpdateStore;
   if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
     updates = new SupabaseUpdateStore(createDb(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY));
@@ -14,10 +22,18 @@ export function buildBot(env: Env, logger: Logger): Bot {
     logger.warn("Supabase not configured, using in-memory update dedupe");
     updates = new MemoryUpdateStore();
   }
-  return createBot({
+  const intake = new Intake({
+    provider: new OpenRouterProvider({ apiKey: env.OPENROUTER_API_KEY }),
+    model: env.MODEL_EXTRACT,
+    download: telegramDownloader(new Api(env.TELEGRAM_BOT_TOKEN), env.TELEGRAM_BOT_TOKEN),
+    logger,
+  });
+  const bot = createBot({
     token: env.TELEGRAM_BOT_TOKEN,
     ownerId: env.OWNER_TELEGRAM_ID,
     updates,
+    intake,
     logger,
   });
+  return { bot, intake };
 }

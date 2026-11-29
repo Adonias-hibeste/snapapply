@@ -1,0 +1,14 @@
+{
+  "id": "linkedin-easy-message",
+  "text": "Priya Raman · Hiring\nEngineering Manager, Copperleaf Analytics\nWe need a TypeScript engineer comfortable with LLM tool calling and evals. Remote, overlap 3h with London.\nComment \"interested\" or message me directly with your GitHub.",
+  "expected": {
+    "input_kind": "job_post",
+    "channel": "linkedin_message",
+    "company": "Copperleaf Analytics",
+    "role": "TypeScript engineer",
+    "contact_name": "Priya Raman",
+    "contact_email": null,
+    "codes": [],
+    "screening_questions": 0
+  }
+}

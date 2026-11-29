@@ -1,0 +1,14 @@
+{
+  "id": "email-backend",
+  "text": "We're hiring: Backend Engineer (Node.js)\nKifiya Ledger Labs, remote\n\nYou'll build payment reconciliation services in TypeScript and Postgres.\nRequirements: 2+ years Node.js, SQL, REST APIs.\n\nTo apply, email your CV and GitHub link to talent@kifiyaledger.example with the subject \"Backend - your name\".\nContact person: Meron Tadesse\nDeadline: December 12, 2026",
+  "expected": {
+    "input_kind": "job_post",
+    "channel": "email",
+    "company": "Kifiya Ledger Labs",
+    "role": "Backend Engineer",
+    "contact_name": "Meron Tadesse",
+    "contact_email": "talent@kifiyaledger.example",
+    "codes": [],
+    "screening_questions": 0
+  }
+}

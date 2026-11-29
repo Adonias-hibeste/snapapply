@@ -9,4 +9,10 @@ Format: date · decision · reason · status (open / accepted / rejected).
 - **D3 Plan and draft in one structured call.** Reason: same reasoning order with one fewer round trip (about 3–6 s faster); the plan is still stored. · accepted
 - **D4 Node 24 LTS.** Reason: Node 20 reached end of life in April 2026. · accepted
 - **D5 Gmail scope `gmail.compose`**, with sending blocked in code and by a test. Reason: Gmail has no drafts-only scope. · accepted
-- **D6 Server-side refusal fallback on Sonnet calls.** Reason: a false-positive refusal retries on another model instead of failing the job. · accepted
+- **D6 Server-side refusal fallback on Sonnet calls.** Reason: a false-positive refusal retries on another model instead of failing the job. · rejected (superseded by D7)
+
+## 2026-11-29
+
+- **D7 OpenRouter instead of a direct model API**, behind the same provider interface. Requests are limited to zero-data-retention hosts that do not train on prompts. Reason: one key, many low-cost models, per-call cost reporting. · accepted
+- **D8 `deepseek/deepseek-v4.1-flash` for extraction** (`MODEL_EXTRACT` overrides it). On 16 text and 16 rendered-screenshot posts: 99.6% of fields correct, one critical error, median 4.7 s, p90 15.6 s, about $0.0012 per job. `openai/gpt-6-luna` scored the same at about a quarter of the cost and a lower p90 (6.2 s). · accepted
+- **D9 Confirm lookalike characters.** Emails and codes read from screenshots that mix 0/O or 1/l/I are confirmed with the owner whatever confidence the model reports. Reason: every model compared misread them. · accepted

@@ -1,0 +1,14 @@
+{
+  "id": "company-site-email",
+  "text": "Careers - Lumen Fields\nOpen role: Next.js Developer (part-time, remote)\nStack: Next.js, Supabase, Tailwind.\nHow to apply: write to careers@lumenfields.example and include your hourly rate and availability.\nApplications close 5 January 2027.",
+  "expected": {
+    "input_kind": "job_post",
+    "channel": "email",
+    "company": "Lumen Fields",
+    "role": "Next.js Developer",
+    "contact_name": null,
+    "contact_email": "careers@lumenfields.example",
+    "codes": [],
+    "screening_questions": 0
+  }
+}

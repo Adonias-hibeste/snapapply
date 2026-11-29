@@ -1,0 +1,14 @@
+{
+  "id": "upwork-whatsapp-agent",
+  "text": "Upwork\nTitle: WhatsApp AI sales agent for real estate agency\nHourly: $20-35\n\nWe get 200 WhatsApp leads a week and lose most of them. We want an AI agent that qualifies buyers, books viewings and hands over to a human.\nPlease answer:\n- Have you integrated the WhatsApp Business API before?\n- How would you stop the agent from inventing property prices?\n- What timeline do you propose?\nBegin your proposal with the word \"VIEWING\".",
+  "expected": {
+    "input_kind": "job_post",
+    "channel": "upwork",
+    "company": null,
+    "role": "WhatsApp AI sales agent",
+    "contact_name": null,
+    "contact_email": null,
+    "codes": ["VIEWING"],
+    "screening_questions": 3
+  }
+}

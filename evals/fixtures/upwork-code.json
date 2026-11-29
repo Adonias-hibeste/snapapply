@@ -1,0 +1,14 @@
+{
+  "id": "upwork-code",
+  "text": "Upwork job: Build a RAG chatbot for our legal documents\nBudget: $1,500 fixed price\n\nWe have 4,000 PDF contracts and want a chatbot that answers questions with citations.\nMust have: Python or TypeScript, vector databases, evaluation of answer quality.\n\nIMPORTANT: start your proposal with the code GBRD3445 so we know you read this.\nScreening questions:\n1. Which vector database have you used in production?\n2. How do you measure hallucinations?",
+  "expected": {
+    "input_kind": "job_post",
+    "channel": "upwork",
+    "company": null,
+    "role": "RAG chatbot",
+    "contact_name": null,
+    "contact_email": null,
+    "codes": ["GBRD3445"],
+    "screening_questions": 2
+  }
+}
