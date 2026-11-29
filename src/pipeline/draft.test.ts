@@ -56,6 +56,8 @@ describe("generateDraft", () => {
     expect(result.content.subject).toBeNull();
     expect(generate).toHaveBeenCalledTimes(2);
     expect(result.usage.costUsd).toBeCloseTo(0.002);
+    const review = generate.mock.calls.find(([r]) => r.schemaName === "review")?.[0];
+    expect(review?.text).toContain("Backend Engineer");
   });
 
   it("sends failures back and keeps the fixed draft", async () => {

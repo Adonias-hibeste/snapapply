@@ -38,8 +38,9 @@ monthly rate nobody had given, and the review passed it.
 
 Turning model reasoning off made reading posts about four times faster and seven times
 cheaper, for about one point of accuracy. The review step went the other way: on the same
-planted false claims it caught 22 of 22 with reasoning on and 19 of 22 with it off. So the
-setting is chosen per step, from measurements.
+planted false claims it caught 22 of 22 with reasoning on and 19 of 22 with it off, and
+after the instructions were tightened both caught 22, but reasoning off raised four false
+alarms on true statements against one. So the setting is chosen per step, from measurements.
 
 ### Values a vision model reads confidently and wrongly
 

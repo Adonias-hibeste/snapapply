@@ -48,6 +48,16 @@ describe("normalizeExtraction", () => {
   });
 });
 
+describe("names cut off in the screenshot", () => {
+  it("lose their confidence so the owner is asked", () => {
+    const job = normalizeExtraction(
+      testJob({ company: { value: "Kopi Digi Sy...", confidence: 0.9 } }),
+      { text: "x" },
+    );
+    expect(job.company.confidence).toBe(0.3);
+  });
+});
+
 describe("guesses in the hard-to-read notes", () => {
   it("are removed, keeping what is actually unclear", () => {
     const job = normalizeExtraction(
@@ -55,6 +65,7 @@ describe("guesses in the hard-to-read notes", () => {
         unreadable: [
           "company name cut off after 'Kopi Digi Sy...' (possibly 'Kopi Digi Sdn Bhd' or similar)",
           "phone number blurry — could be 011-555 0142",
+          "company cut off (best reading: Kopi Digi Systems)",
         ],
       }),
       { text: "x" },
@@ -62,6 +73,7 @@ describe("guesses in the hard-to-read notes", () => {
     expect(job.unreadable).toEqual([
       "company name cut off after 'Kopi Digi Sy...'",
       "phone number blurry",
+      "company cut off",
     ]);
   });
 });

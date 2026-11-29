@@ -31,6 +31,25 @@ describe("questionsFor", () => {
   });
 });
 
+describe("cut-off company names", () => {
+  const cut = testJob({ company: { value: "Kopi Digi Sy...", confidence: 0.4 } });
+
+  it("asks before the name can be used", () => {
+    expect(questionsFor(cut).map((q) => q.field)).toEqual(["company"]);
+  });
+
+  it("takes the full name, a confirmation, or a skip", () => {
+    const question = first(questionsFor(cut));
+    const company = (answer: string) => {
+      const result = applyAnswer(cut, question, answer);
+      return result.ok ? result.job.company : null;
+    };
+    expect(company("Kopi Digi Systems")).toEqual({ value: "Kopi Digi Systems", confidence: 1 });
+    expect(company("skip")).toEqual({ value: null, confidence: 0 });
+    expect(company("yes")?.value).toBe("Kopi Digi Sy...");
+  });
+});
+
 describe("applyAnswer", () => {
   const question = first(questionsFor(missingEmail));
 

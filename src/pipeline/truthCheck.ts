@@ -17,6 +17,7 @@ unsupported: statements about the applicant's past or present that the facts do 
 - details about how a project works, what it used or what constraints it had, beyond the words of the fact. A skill listed on its own does not mean any particular project used it.
 - generalisations such as "most of my work".
 - offers of things that do not exist, such as a demo.
+Items under Projects are the applicant's own projects. Saying they worked on or built one is supported. Items under Experience are jobs: keep to the wording of the fact.
 Quote the phrase and say why.
 A rate, price, salary, amount of availability, start date, notice period or delivery timeline is always a claim. List it unless the facts or the applicant gave it, even when it is worded as an offer.
 These are always fine and must not be listed: what the applicant proposes to do for this job, questions to the reader, statements about the post, wishes, offers to talk, and saying that the CV is attached.
@@ -31,6 +32,7 @@ export async function reviewDraft(
   input: {
     facts: string[];
     message: string;
+    post?: string;
     instructions: string[];
     applicantSaid?: string[];
     thinking?: boolean;
@@ -41,6 +43,7 @@ export async function reviewDraft(
     system: SYSTEM,
     text: [
       `Facts:\n${input.facts.join("\n")}`,
+      `The post being answered. Statements about it are fine if they match it:\n${input.post ?? "not given"}`,
       `The applicant also said, and this counts as fact:\n${input.applicantSaid?.join("\n") || "nothing"}`,
       `Application instructions from the post:\n${input.instructions.join("\n") || "none"}`,
       `Message:\n<message>\n${input.message}\n</message>`,

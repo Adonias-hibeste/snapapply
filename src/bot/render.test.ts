@@ -1,6 +1,44 @@
 import { describe, expect, it } from "vitest";
 import { testJob } from "../pipeline/testJob.js";
+import type { StoredDraft } from "../db/repository.js";
+import { renderDraft } from "./draftMessage.js";
 import { renderUnderstood } from "./render.js";
+
+describe("renderDraft", () => {
+  const draft: StoredDraft = {
+    kind: "application",
+    channel: "chat",
+    opening: "hi",
+    content: {
+      plan: { proof_ids: [], must_include: [], tone: "plain" },
+      subject: null,
+      body: "Hi Rowan,\n\nShort message.",
+      form_answers: [],
+      claims: [],
+      gaps: ["No Rust experience"],
+    },
+  };
+
+  it("sends the draft alone, then the notes", () => {
+    const [message, notes, ...rest] = renderDraft(
+      draft,
+      ["Attach your CV"],
+      ["Check one claim"],
+      200,
+    );
+    expect(rest).toEqual([]);
+    expect(message).toContain("<pre>Hi Rowan,\n\nShort message.</pre>");
+    expect(message).not.toContain("Attach your CV");
+    expect(notes).toContain("Before you send");
+    expect(notes).toContain("No Rust experience");
+    expect(notes).toContain("Still needs you");
+  });
+
+  it("sends only the draft when there are no notes", () => {
+    const noGaps = { ...draft, content: { ...draft.content, gaps: [] } };
+    expect(renderDraft(noGaps, [], [], 200)).toHaveLength(1);
+  });
+});
 
 describe("renderUnderstood", () => {
   it("escapes HTML from the post and shows codes in monospace", () => {

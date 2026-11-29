@@ -33,10 +33,16 @@ export const opening = (body: string): string =>
     .slice(0, 5)
     .join(" ");
 
+const ABBREVIATION = /\b(inc|ltd|llc|corp|co|etc|vs|e\.g|i\.e)\.\s*$/i;
+
 export function capitaliseSentences(text: string): string {
   return text.replace(
     /(^|[.?]["']?\s+)([a-z])(?=[a-z]*(?![\w/:.@-]*[A-Z])(?:\s|,|$))/g,
-    (_match, before: string, letter: string) => `${before}${letter.toUpperCase()}`,
+    (match, before: string, letter: string, offset: number, whole: string) =>
+      // "Inc. on a platform" continues the sentence, so it keeps its lower case.
+      ABBREVIATION.test(whole.slice(0, offset + before.length))
+        ? match
+        : `${before}${letter.toUpperCase()}`,
   );
 }
 
@@ -76,6 +82,7 @@ export const findNumbers = (text: string): string[] =>
   (text.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replaceAll(",", ""));
 
 const PRODUCT_NAMES = [
+  "CV",
   "WhatsApp",
   "GitHub",
   "LinkedIn",
@@ -118,4 +125,20 @@ export function restoreNames(text: string, extraNames: string[] = []): string {
           }, part),
     )
     .join("");
+}
+
+const LINK_LINE = /^[\p{L} ]{2,20}:\s*https?:\/\/\S+$/u;
+
+// Models often put links under the signature. The name belongs on the last line.
+export function signatureLast(body: string): string {
+  const blocks = body.split(/\n{2,}/);
+  const links = blocks.at(-1);
+  const signature = blocks.at(-2);
+  if (!links || !signature || blocks.length < 3) return body;
+  const isLinks = links.split("\n").every((line) => LINK_LINE.test(line.trim()));
+  const isSignature = signature
+    .split("\n")
+    .every((line) => line.trim().split(/\s+/).length <= 3 && !/[.?!:,]$/.test(line.trim()));
+  if (!isLinks || !isSignature) return body;
+  return [...blocks.slice(0, -2), links, signature].join("\n\n");
 }

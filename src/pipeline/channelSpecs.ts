@@ -62,7 +62,7 @@ export function channelSpec(
         instructions: options.shorter
           ? "A subject line and a body of 50 to 90 words."
           : "A subject line and a body of 90 to 130 words, including greeting and sign-off.",
-        minWords: options.shorter ? 40 : 80,
+        minWords: options.shorter ? 40 : 70,
         maxWords: options.shorter ? 100 : 150,
         subject: true,
       };
@@ -77,10 +77,11 @@ export function channelSpec(
     case "chat":
       return {
         label: "Recruiter chat message",
-        instructions: "Short and conversational, 2 to 4 lines.",
+        instructions:
+          "Short and conversational, 2 to 4 lines of text. Links, if needed, go after the text, one per line with a label.",
         minLines: 1,
-        maxLines: 5,
-        maxChars: 450,
+        maxLines: 8,
+        maxChars: 600,
         subject: false,
       };
     case "form":

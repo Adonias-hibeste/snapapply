@@ -58,12 +58,19 @@ export function renderDraft(
     items.length
       ? `<b>${title}</b>\n${items.map((i) => `• ${escapeHtml(i.slice(0, 300))}`).join("\n")}`
       : "";
-  parts.push(
-    list("Before you send", checklist),
-    list("Gaps, only for you", content.gaps.slice(0, 6)),
-    list("Still needs you", unresolved.slice(0, 6)),
-  );
 
+  // The draft is its own message, so one tap copies it without the notes.
+  return [
+    ...pack(parts),
+    ...pack([
+      list("Before you send", checklist),
+      list("Gaps, only for you", content.gaps.slice(0, 6)),
+      list("Still needs you", unresolved.slice(0, 6)),
+    ]),
+  ];
+}
+
+function pack(parts: string[]): string[] {
   const messages: string[] = [];
   for (const part of parts.filter(Boolean)) {
     const last = messages.at(-1);

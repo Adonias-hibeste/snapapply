@@ -5,6 +5,7 @@ import { testJob } from "../pipeline/testJob.js";
 import { runChecks, type CheckInput } from "./index.js";
 import {
   capitaliseSentences,
+  signatureLast,
   restoreNames,
   findContractions,
   findLinks,
@@ -83,7 +84,7 @@ describe("runChecks", () => {
     ["call +251 911 234 567", "phone"],
     ["i live at Bole road 12", "private"],
     ["Hi Hanna,\nhello", "contact name"],
-    ["a\nb\nc\nd\ne\nf", "lines"],
+    ["a\nb\nc\nd\ne\nf\ng\nh\ni", "lines"],
   ])("flags %s", (body, expected) => {
     expect(check(body).join(" ")).toContain(expected);
   });
@@ -152,6 +153,12 @@ describe("restoreNames", () => {
     ).toBe("i built a WhatsApp ai agent, shared on GitHub, in Node.js and Flutter");
   });
 
+  it("writes CV in capitals", () => {
+    expect(restoreNames("Cv and links here. my cv is attached")).toBe(
+      "CV and links here. my CV is attached",
+    );
+  });
+
   it("leaves links and email addresses exactly as written", () => {
     expect(
       restoreNames("see github at https://github.com/someone or whatsapp me@github.com", []),
@@ -164,12 +171,32 @@ describe("restoreNames", () => {
   });
 });
 
+describe("signatureLast", () => {
+  const links = "Portfolio: https://a.example\nGitHub: https://b.example";
+
+  it("moves links above the signature", () => {
+    expect(signatureLast(`Hi Meron,\n\nText here.\n\nBest\nAdonias\n\n${links}`)).toBe(
+      `Hi Meron,\n\nText here.\n\n${links}\n\nBest\nAdonias`,
+    );
+  });
+
+  it("leaves an already correct or unrelated body alone", () => {
+    const good = `Hi,\n\nText.\n\n${links}\n\nAdonias`;
+    expect(signatureLast(good)).toBe(good);
+    const sentence = "Hi,\n\nThanks for reading it all.\n\nPortfolio: https://a.example";
+    expect(signatureLast(sentence)).toBe(sentence);
+  });
+});
+
 describe("text helpers", () => {
   it("capitalises sentence starts without breaking product names or links", () => {
     expect(capitaliseSentences("i saw it. my work is here. iOS too. see me")).toBe(
       "I saw it. My work is here. iOS too. See me",
     );
     expect(capitaliseSentences("Done. github.com/x has it")).toBe("Done. github.com/x has it");
+    expect(capitaliseSentences("i worked at Hababond Inc. on a platform. then left")).toBe(
+      "I worked at Hababond Inc. on a platform. Then left",
+    );
   });
 
   it("lowercases I only in the middle of a sentence", () => {

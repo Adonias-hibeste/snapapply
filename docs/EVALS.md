@@ -33,9 +33,12 @@ runs each.
 
 | Review setting            | False claims caught | True statements flagged |
 | ------------------------- | ------------------- | ----------------------- |
-| Model reasoning on (used) | 22/22               | 0/12                    |
-| Model reasoning off       | 19/22               | 0/12                    |
+| Model reasoning on (used) | 22/22               | 1/12                    |
+| Model reasoning off       | 22/22               | 4/12                    |
 
+Both rows are after the instructions were tightened a second time. Before that, reasoning
+on caught 22/22 with no false alarms and reasoning off caught 19/22. Runs vary, so treat
+single digits as noise. A false alarm only adds a warning, a miss lets a claim through.
 This set was used while tuning the review instructions, so expect worse on claims unlike
 these.
 

@@ -45,7 +45,8 @@ function cleanField(field: ExtractedField): ExtractedField {
 }
 
 // The prompt forbids guesses in "unreadable", but models add them anyway, so they are cut here.
-const GUESS = /\s*[([—-]*\s*\b(possibly|probably|perhaps|maybe|likely|could be|might be)\b.*$/i;
+const GUESS =
+  /\s*[([—-]*\s*\b(possibly|probably|perhaps|maybe|likely|could be|might be|presumably|appears to be|best (reading|guess))\b.*$/i;
 const withoutGuess = (note: string): string => note.replace(GUESS, "").replace(/[\s,;:([—-]+$/, "");
 
 const cleanList = (list: string[]): string[] => list.map((s) => s.trim()).filter(Boolean);
@@ -71,6 +72,13 @@ export function normalizeExtraction(raw: JobExtraction, input: ExtractInput): Jo
     form_fields: cleanList(raw.form_fields),
     unreadable: cleanList(raw.unreadable.map(withoutGuess)),
   };
+
+  // A name ending in "..." was cut off in the screenshot. It must not be used as if it were whole.
+  for (const item of [result.company, result.contact_name, result.role]) {
+    if (item.value && /(\.\.\.|…)\s*$/.test(item.value)) {
+      item.confidence = Math.min(item.confidence, UNVERIFIED);
+    }
+  }
 
   const email = result.contact_email;
   if (email.value && !EMAIL_PATTERN.test(email.value)) {

@@ -9,6 +9,7 @@ export type Question =
   | { field: "channel"; prompt: string }
   | { field: "contact_email"; prompt: string }
   | { field: "contact_name"; prompt: string }
+  | { field: "company"; prompt: string }
   | { field: "code"; index: number; prompt: string };
 
 export function questionsFor(job: JobExtraction): Question[] {
@@ -34,6 +35,13 @@ export function questionsFor(job: JobExtraction): Question[] {
       prompt: email.value
         ? `I'm not sure about the email address. I read "${email.value}". Reply "yes" if that is right, or send the correct one.`
         : "This is an email application but I see no address. What is it?",
+    });
+  }
+  const company = job.company;
+  if (company.value && company.confidence < MIN_CONFIDENCE) {
+    questions.push({
+      field: "company",
+      prompt: `The company name looks cut off or unclear: I read "${company.value}". Send the full name, reply "yes" if it is right, or "skip" to leave the company out.`,
     });
   }
   const name = job.contact_name;
@@ -83,6 +91,11 @@ export function applyAnswer(job: JobExtraction, question: Question, answer: stri
       else if (keep && next.contact_email.value) next.contact_email.confidence = 1;
       else if (EMAIL_PATTERN.test(text)) next.contact_email = confirmed(text);
       else return { ok: false, retry: "That doesn't look like an email. Send it again, or skip." };
+      return { ok: true, job: next };
+    case "company":
+      if (skip) next.company = confirmed(null);
+      else if (keep) next.company.confidence = 1;
+      else next.company = confirmed(text);
       return { ok: true, job: next };
     case "contact_name":
       if (skip) next.contact_name = confirmed(null);

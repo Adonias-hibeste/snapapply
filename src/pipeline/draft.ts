@@ -6,11 +6,12 @@ import {
   normalizeLink,
   opening,
   restoreNames,
+  signatureLast,
 } from "../checks/text.js";
 import type { LoadedProfile } from "../profile/store.js";
 import type { SampleChannel } from "../profile/style.js";
 import { channelSpec, type DraftKind } from "./channelSpecs.js";
-import { buildDraftSystem, buildDraftText, factIds, factLines } from "./draftPrompt.js";
+import { buildDraftSystem, buildDraftText, factIds, factLines, postFacts } from "./draftPrompt.js";
 import { draftSchema, type DraftContent } from "./draftSchema.js";
 import type { Channel, JobExtraction } from "./schema.js";
 import { reviewDraft } from "./truthCheck.js";
@@ -66,7 +67,7 @@ function tidy(content: DraftContent, names: string[]): DraftContent {
   return {
     ...content,
     subject: content.subject?.trim() || null,
-    body: fix(content.body),
+    body: signatureLast(fix(content.body)),
     form_answers: content.form_answers.map((a) => ({ ...a, answer: fix(a.answer) })),
   };
 }
@@ -144,6 +145,7 @@ export async function generateDraft(deps: DraftDeps, input: DraftInput): Promise
 
     const review = await check(deps, {
       facts: factLines(profile),
+      post: JSON.stringify(postFacts(job)),
       message: draftText(content),
       applicantSaid: ownerSaid(input),
       instructions:
