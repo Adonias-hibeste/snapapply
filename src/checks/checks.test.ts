@@ -38,6 +38,8 @@ const check = (
     privateValues: ["Bole road 12"],
     allowEmoji: false,
     requireCodes: true,
+    numberSources: ["3 month contract", "Budget: $1,500"],
+    amountSources: [],
     ...extra,
   });
 
@@ -83,6 +85,23 @@ describe("runChecks", () => {
     ["a\nb\nc\nd\ne\nf", "lines"],
   ])("flags %s", (body, expected) => {
     expect(check(body).join(" ")).toContain(expected);
+  });
+
+  it.each([
+    "i would say 800 usd per month",
+    "my rate is $25",
+    "around 30 an hour",
+    "1,500 dollars",
+  ])("blocks a money amount the owner never gave: %s", (body) => {
+    expect(check(body).join(" ")).toContain("rate or price");
+  });
+
+  it("allows amounts the owner gave and numbers from the post", () => {
+    expect(check("my rate is $25", { amountSources: ["say $25"], numberSources: ["$25"] })).toEqual(
+      [],
+    );
+    expect(check("happy with the 3 month contract")).toEqual([]);
+    expect(check("i have 5 years of Flutter")[0]).toContain("numbers that are not");
   });
 
   it("allows profile links", () => {

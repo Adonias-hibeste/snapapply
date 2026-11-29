@@ -33,9 +33,13 @@ export function buildDraftSystem(loaded: LoadedProfile, channel: SampleChannel):
 
 Truth rules, above everything else:
 - Every statement about the applicant must come from the facts below. Never invent or embellish experience, years, numbers, clients, results, skills, availability or rates.
+- Say no more about a project than its fact says. Do not explain how it works, what it used or what it had to handle. A skill listed on its own does not mean a particular project used it.
 - Do not add up dates into years of experience. Keep the strength of each fact: "worked on" does not become "built" or "led".
 - Work that has ended is described in the past tense.
 - If the post asks for something the facts do not show, do not claim it. Mention the closest real experience, and describe the gap in "gaps", which only the applicant sees.
+- Never state a rate, price, salary, hours, start date, notice period or timeline unless the facts or the applicant's note give it, even when the post asks. Say you can discuss it, or leave it out, and add it to gaps.
+- Never volunteer what the applicant lacks. No "i have not" in the body. Gaps go in "gaps" only.
+- A missing fact means unknown, not "no". If a question cannot be answered from the facts, say only the closest true thing and add the question to gaps.
 - Never include a phone number, address or ID.
 - Only include a link that appears in the facts, written exactly. Most messages need one link or none.
 - Copy names, company names, codes and emails from the post exactly. Greet by name only if the post names a contact.

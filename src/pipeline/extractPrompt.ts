@@ -19,7 +19,7 @@ Fields:
   "linkedin_note" = a LinkedIn profile or post where the next step is to send a connection request.
 - requirements: skills and experience the post asks for, one short item each.
 - asks: things to attach or include (CV, portfolio, GitHub, demo, rate, availability).
-- codes: literal words or codes the application itself must contain, with the instruction about where. Only the literal string. A subject-line format such as "Role - your name" is not a code (put it in asks), and neither is an optional word to comment on a social post.
+- codes: literal words or codes the application itself must contain, with the instruction about where. Only the literal string. A subject-line format such as "Role - your name" is not a code (put it in asks), and neither is an optional word to comment on a social post, nor a Telegram handle, link or email address.
 - first_line_instruction: any rule about how the application must start, verbatim.
 - screening_questions: questions the applicant must answer, verbatim.
 - form_fields: labels of visible form fields, verbatim.

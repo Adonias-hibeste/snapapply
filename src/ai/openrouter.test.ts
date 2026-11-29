@@ -35,6 +35,14 @@ describe("buildRequestBody", () => {
     });
   });
 
+  it("turns model reasoning off unless asked, and prefers fast hosts", () => {
+    expect(buildRequestBody(request)).toMatchObject({
+      reasoning: { enabled: false },
+      provider: { sort: "throughput" },
+    });
+    expect(buildRequestBody({ ...request, thinking: true })).not.toHaveProperty("reasoning");
+  });
+
   it("sends images as data URLs", () => {
     const body = buildRequestBody({
       ...request,

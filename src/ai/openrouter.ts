@@ -64,7 +64,8 @@ export function buildRequestBody(request: StructuredRequest<unknown>): Record<st
     },
     max_tokens: request.maxTokens ?? 8000,
     // Job posts and profile facts are personal: only zero-retention hosts that don't train on them.
-    provider: { zdr: true, data_collection: "deny", require_parameters: true },
+    provider: { zdr: true, data_collection: "deny", require_parameters: true, sort: "throughput" },
+    ...(request.thinking ? {} : { reasoning: { enabled: false } }),
     usage: { include: true },
   };
 }

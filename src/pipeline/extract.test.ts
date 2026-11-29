@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { channelFromNote } from "./channel.js";
-import { hasLookalikes, normalizeExtraction } from "./extract.js";
+import { findAnnouncedCodes, hasLookalikes, normalizeExtraction } from "./extract.js";
 import { testJob } from "./testJob.js";
 
 const post = "Kifiya Ledger Labs is hiring. Email talent@kifiyaledger.example with code AB12.";
@@ -68,6 +68,33 @@ describe("lookalike characters in screenshots", () => {
   it("leaves ordinary addresses alone", () => {
     expect(hasLookalikes("talent@kifiyaledger.example")).toBe(false);
     expect(hasLookalikes("adonias1@example.com")).toBe(false);
+  });
+});
+
+describe("findAnnouncedCodes", () => {
+  it("finds codes and code words announced in the text", () => {
+    const text =
+      'Start with the code GBRD3445 please.\nInclude reference code ORL-0O1l7 in the subject.\nBegin with the word "VIEWING".';
+    expect(findAnnouncedCodes(text).map((c) => c.value)).toEqual([
+      "GBRD3445",
+      "ORL-0O1l7",
+      "VIEWING",
+    ]);
+  });
+
+  it("ignores ordinary uses of code and word", () => {
+    expect(
+      findAnnouncedCodes("We do code review. Word of mouth. Clean code in TypeScript."),
+    ).toEqual([]);
+  });
+
+  it("adds a code the model missed", () => {
+    const job = normalizeExtraction(testJob({ codes: [] }), {
+      text: "Use code AB12 at the start.",
+    });
+    expect(job.codes).toEqual([
+      { value: "AB12", instruction: "Use code AB12 at the start.", confidence: 1 },
+    ]);
   });
 });
 

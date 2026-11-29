@@ -16,6 +16,7 @@ const { values } = parseArgs({
     },
     modes: { type: "string", default: "text,image" },
     repeat: { type: "string", default: "1" },
+    thinking: { type: "boolean", default: false },
   },
 });
 
@@ -45,6 +46,7 @@ async function run(model: string, mode: string, fixture: Fixture): Promise<Row> 
       ? { images: [{ mediaType: "image/png" as const, data: renderScreenshot(fixture.text) }] }
       : { text: fixture.text }),
     ...(fixture.note ? { note: fixture.note } : {}),
+    thinking: values.thinking,
   };
   const base = { model, mode, fixture: fixture.id };
   try {

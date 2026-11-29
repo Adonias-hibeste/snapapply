@@ -1,4 +1,4 @@
-import type { AiProvider, Usage } from "../ai/provider.js";
+import { AiError, type AiProvider, type Usage } from "../ai/provider.js";
 import { draftText, runChecks } from "../checks/index.js";
 import { capitaliseSentences, lowerMidSentenceI, normalizeLink, opening } from "../checks/text.js";
 import type { LoadedProfile } from "../profile/store.js";
@@ -10,6 +10,7 @@ import type { Channel, JobExtraction } from "./schema.js";
 import { reviewDraft } from "./truthCheck.js";
 
 export const MAX_FIX_ROUNDS = 2;
+const UNCHECKED = "The truth check did not run. Check every claim yourself before sending.";
 
 export interface DraftDeps {
   provider: AiProvider;
@@ -44,6 +45,9 @@ export function questionsToAnswer(job: JobExtraction, channel: Channel): string[
   return [...new Set(all)];
 }
 
+const ownerSaid = (input: DraftInput): string[] =>
+  [input.note, input.instruction].filter((s): s is string => Boolean(s));
+
 const LINK = /https?:\/\/\S+/g;
 
 function profileLinks({ profile }: LoadedProfile): string[] {
@@ -59,6 +63,18 @@ function tidy(content: DraftContent): DraftContent {
     body: fix(content.body),
     form_answers: content.form_answers.map((a) => ({ ...a, answer: fix(a.answer) })),
   };
+}
+
+// A reasoning check can run out of tokens, so a plain one is tried before giving up.
+async function check(deps: DraftDeps, input: Omit<Parameters<typeof reviewDraft>[2], "thinking">) {
+  for (const thinking of [true, false]) {
+    try {
+      return await reviewDraft(deps.provider, deps.checkModel, { ...input, thinking });
+    } catch (error) {
+      if (!(error instanceof AiError)) throw error;
+    }
+  }
+  return null;
 }
 
 export async function generateDraft(deps: DraftDeps, input: DraftInput): Promise<DraftResult> {
@@ -109,11 +125,19 @@ export async function generateDraft(deps: DraftDeps, input: DraftInput): Promise
       allowEmoji: sampleHasEmoji,
       previousOpening: input.previousOpening,
       requireCodes: kind === "application",
+      numberSources: [
+        ...factLines(profile),
+        JSON.stringify(job),
+        ...ownerSaid(input),
+        input.incoming ?? "",
+      ],
+      amountSources: [...factLines(profile), ...ownerSaid(input)],
     });
 
-    const review = await reviewDraft(deps.provider, deps.checkModel, {
+    const review = await check(deps, {
       facts: factLines(profile),
       message: draftText(content),
+      applicantSaid: ownerSaid(input),
       instructions:
         kind === "application"
           ? [job.first_line_instruction ?? "", ...job.codes.map((c) => c.instruction)].filter(
@@ -121,17 +145,20 @@ export async function generateDraft(deps: DraftDeps, input: DraftInput): Promise
             )
           : [],
     });
-    count(review.usage);
-    failures.push(
-      ...review.data.unsupported.map((s) => `Not supported by the profile: ${s}`),
-      ...review.data.instruction_missed.map((s) => `Instruction not followed: ${s}`),
-      ...review.data.language_errors.map((s) => `Spelling or grammar: ${s}`),
-    );
+    const unchecked = review === null;
+    if (review) {
+      count(review.usage);
+      failures.push(
+        ...review.data.unsupported.map((s) => `Not supported by the profile: ${s}`),
+        ...review.data.instruction_missed.map((s) => `Instruction not followed: ${s}`),
+        ...review.data.language_errors.map((s) => `Spelling or grammar: ${s}`),
+      );
+    }
 
     if (failures.length === 0 || round >= MAX_FIX_ROUNDS) {
       return {
         content,
-        unresolved: failures,
+        unresolved: unchecked ? [UNCHECKED, ...failures] : failures,
         rounds: round,
         usage,
         opening: opening(content.body),

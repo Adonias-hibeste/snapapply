@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { AiProvider, StructuredRequest } from "../ai/provider.js";
+import { AiError, type AiProvider, type StructuredRequest } from "../ai/provider.js";
 import { parseBanned } from "../profile/banned.js";
 import { parseProfile } from "../profile/facts.js";
 import { parseStyle } from "../profile/style.js";
@@ -81,6 +81,19 @@ describe("generateDraft", () => {
     expect(result.rounds).toBe(MAX_FIX_ROUNDS);
     expect(result.unresolved[0]).toContain("contractions");
     expect(generate).toHaveBeenCalledTimes(6);
+  });
+
+  it("keeps the draft and warns when the truth check fails", async () => {
+    const { ai, generate } = provider(["i have built it"]);
+    const draftCall = generate.getMockImplementation();
+    generate.mockImplementation((request) =>
+      request.schemaName === "review"
+        ? Promise.reject(new AiError("truncated", "cut off"))
+        : (draftCall?.(request) ?? Promise.reject(new Error("no draft"))),
+    );
+    const result = await run(ai);
+    expect(result.content.body).toBe("I have built it");
+    expect(result.unresolved).toEqual([expect.stringContaining("did not run")]);
   });
 
   it("never puts private values in the prompt", async () => {

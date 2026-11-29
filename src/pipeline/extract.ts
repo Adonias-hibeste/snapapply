@@ -7,6 +7,7 @@ export interface ExtractInput {
   text?: string;
   images?: ImageInput[];
   note?: string;
+  thinking?: boolean;
 }
 
 export const EMAIL_PATTERN = /^[^\s@<>()]+@[^\s@<>()]+\.[A-Za-z]{2,}$/;
@@ -19,6 +20,20 @@ const LOOKALIKE_PAIR = /[01][OolI]|[OolI][01]/;
 export function hasLookalikes(value: string): boolean {
   const mixed = /\d/.test(value) && /[A-Za-z]/.test(value);
   return LOOKALIKE_PAIR.test(value) || (mixed && /[0O1lI]/.test(value) && !value.includes("@"));
+}
+
+const ANNOUNCED_CODE =
+  /\b(?:[Cc]ode|CODE|[Ww]ord|[Kk]eyword)\b[ \t:]*(?:is[ \t]+)?["'“]?([A-Z0-9][A-Za-z0-9-]{3,})/g;
+
+// A missed code word sinks an application, so pasted text is also searched without the model.
+export function findAnnouncedCodes(text: string): { value: string; instruction: string }[] {
+  return [...text.matchAll(ANNOUNCED_CODE)].flatMap((match) => {
+    const value = (match[1] ?? "").replace(/-+$/, "");
+    if (!/\d/.test(value) && value !== value.toUpperCase()) return [];
+    const start = text.lastIndexOf("\n", match.index) + 1;
+    const end = text.indexOf("\n", match.index);
+    return [{ value, instruction: text.slice(start, end === -1 ? undefined : end).trim() }];
+  });
 }
 
 const clamp = (n: number): number => Math.min(1, Math.max(0, n));
@@ -47,7 +62,8 @@ export function normalizeExtraction(raw: JobExtraction, input: ExtractInput): Jo
     asks: cleanList(raw.asks),
     codes: raw.codes
       .map((c) => ({ ...c, value: c.value.trim(), confidence: clamp(c.confidence) }))
-      .filter((c) => c.value !== ""),
+      // Handles, links and addresses say where to apply. They are not code words.
+      .filter((c) => c.value !== "" && !/^@|:\/\/|\S@\S/.test(c.value)),
     first_line_instruction: raw.first_line_instruction?.trim() || null,
     screening_questions: cleanList(raw.screening_questions),
     form_fields: cleanList(raw.form_fields),
@@ -77,6 +93,14 @@ export function normalizeExtraction(raw: JobExtraction, input: ExtractInput): Jo
     }
   }
 
+  if (input.text && result.input_kind === "job_post") {
+    for (const code of findAnnouncedCodes(input.text)) {
+      if (!result.codes.some((c) => c.value === code.value)) {
+        result.codes.push({ ...code, confidence: 1 });
+      }
+    }
+  }
+
   const override = channelFromNote(input.note);
   if (override) {
     result.channel = override;
@@ -96,6 +120,7 @@ export async function extractJob(
     system: EXTRACT_SYSTEM,
     text: buildExtractText(input.text, input.note),
     ...(input.images ? { images: input.images } : {}),
+    ...(input.thinking === undefined ? {} : { thinking: input.thinking }),
     schemaName: "job_extraction",
     schema: jobExtractionSchema,
   });

@@ -70,3 +70,11 @@ export const findEmails = (text: string): string[] =>
 
 export const findPhoneNumbers = (text: string): string[] =>
   (text.match(/\+?\d[\d ().-]{7,}\d/g) ?? []).filter((m) => m.replace(/\D/g, "").length >= 9);
+
+const MONEY =
+  /(?:[$€£]|\b(?:usd|etb|eur|gbp|birr)\b)\s?\d[\d,.]*k?|\d[\d,.]*k?\s?(?:[$€£]|\b(?:usd|etb|eur|gbp|birr|dollars?)\b|(?:\/|\bper |\ban? )(?:hour|hr|day|week|month|year)\b)/gi;
+
+export const findAmounts = (text: string): string[] => text.match(MONEY) ?? [];
+
+export const findNumbers = (text: string): string[] =>
+  (text.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replaceAll(",", ""));

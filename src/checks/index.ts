@@ -3,7 +3,9 @@ import type { Spec } from "../pipeline/channelSpecs.js";
 import type { DraftContent } from "../pipeline/draftSchema.js";
 import type { JobExtraction } from "../pipeline/schema.js";
 import {
+  findAmounts,
   findContractions,
+  findNumbers,
   findEmails,
   findLinks,
   findPhoneNumbers,
@@ -28,6 +30,10 @@ export interface CheckInput {
   allowEmoji: boolean;
   previousOpening?: string | undefined;
   requireCodes: boolean;
+  // Text that may supply numbers: profile facts, their post, and what the owner said.
+  numberSources: string[];
+  // Only these may supply money amounts. A budget in their post is not the owner's rate.
+  amountSources: string[];
 }
 
 export function draftText(draft: DraftContent): string {
@@ -99,6 +105,22 @@ export function runChecks(input: CheckInput): string[] {
       const answered = draft.form_answers.some((a) => a.number === i + 1 && a.answer.trim());
       if (!answered) failures.push(`Question ${i + 1} is not answered: "${question}".`);
     });
+  }
+
+  const plain = withoutProtected(all, [...protectedStrings, ...findLinks(all)]);
+  const owned = input.amountSources.join("\n").replaceAll(",", "");
+  const amounts = findAmounts(plain).filter(
+    (amount) => !findNumbers(amount).every((n) => findNumbers(owned).includes(n)),
+  );
+  if (amounts.length) {
+    failures.push(
+      `States a rate or price you were not given (${amounts.join(", ")}). Remove it and note it in gaps.`,
+    );
+  }
+  const known = new Set(findNumbers(input.numberSources.join("\n")));
+  const invented = findNumbers(plain).filter((n) => !known.has(n));
+  if (invented.length && !amounts.length) {
+    failures.push(`Contains numbers that are not in the profile or post: ${invented.join(", ")}.`);
   }
 
   const allowed = input.allowedLinks.map(normalizeLink);

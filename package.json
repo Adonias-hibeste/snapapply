@@ -20,7 +20,8 @@
     "db:migrate": "supabase db push --db-url \"$SUPABASE_DB_URL\"",
     "webhook:set": "tsx --env-file-if-exists=.env scripts/set-webhook.ts",
     "try:draft": "tsx --env-file-if-exists=.env evals/try-draft.ts",
-    "eval:extract": "tsx --env-file-if-exists=.env evals/compare.ts"
+    "eval:extract": "tsx --env-file-if-exists=.env evals/compare.ts",
+    "eval:truth": "tsx --env-file-if-exists=.env evals/review-cases.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
