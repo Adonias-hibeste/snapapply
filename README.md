@@ -57,7 +57,7 @@ And privately, to the owner only:
 
 > The facts do not show an Android release, so i did not claim one.
 
-The lower-case "i" is the owner's chosen style.
+Style is set by the owner: correct punctuation, friendly and professional, no em dashes.
 
 ## Features
 

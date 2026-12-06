@@ -52,7 +52,7 @@ describe("generateDraft", () => {
     const result = await run(ai);
     expect(result.rounds).toBe(0);
     expect(result.unresolved).toEqual([]);
-    expect(result.content.body).toBe("Hello, i have built RAG systems and i can help.");
+    expect(result.content.body).toBe("Hello, I have built RAG systems and I can help.");
     expect(result.content.subject).toBeNull();
     expect(generate).toHaveBeenCalledTimes(2);
     expect(result.usage.costUsd).toBeCloseTo(0.002);
@@ -61,12 +61,12 @@ describe("generateDraft", () => {
   });
 
   it("sends failures back and keeps the fixed draft", async () => {
-    const { ai, generate } = provider(["i've built it", "i have built it"]);
+    const { ai, generate } = provider(["I built it — fast", "I have built it"]);
     const result = await run(ai);
     expect(result.rounds).toBe(1);
     expect(result.unresolved).toEqual([]);
     const second = generate.mock.calls[1]?.[0];
-    expect(second?.text).toContain("contractions");
+    expect(second?.text).toContain("dash");
   });
 
   it("treats a truth review finding as a failure", async () => {
@@ -78,10 +78,10 @@ describe("generateDraft", () => {
   });
 
   it("gives up after two fix rounds and reports what is left", async () => {
-    const { ai, generate } = provider(["i've built it"]);
+    const { ai, generate } = provider(["I built it — fast"]);
     const result = await run(ai);
     expect(result.rounds).toBe(MAX_FIX_ROUNDS);
-    expect(result.unresolved[0]).toContain("contractions");
+    expect(result.unresolved[0]).toContain("dash");
     expect(generate).toHaveBeenCalledTimes(4);
   });
 

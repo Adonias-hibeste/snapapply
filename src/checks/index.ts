@@ -4,7 +4,6 @@ import type { DraftContent } from "../pipeline/draftSchema.js";
 import type { JobExtraction } from "../pipeline/schema.js";
 import {
   findAmounts,
-  findContractions,
   findNumbers,
   findEmails,
   findLinks,
@@ -52,18 +51,9 @@ export function runChecks(input: CheckInput): string[] {
   ];
   const prose = withoutProtected(all, protectedStrings);
 
-  const contractions = findContractions(prose);
-  if (contractions.length) {
-    failures.push(
-      `Contains contractions or apostrophes (${contractions.join(", ")}). Write the full words.`,
-    );
-  }
   const banned = findBanned(all, input.banned);
   if (banned.length) failures.push(`Uses banned phrases: ${banned.join(", ")}.`);
   if (/—|\s--\s/.test(prose)) failures.push("Contains a dash used as punctuation. Remove it.");
-  if (prose.includes(";")) failures.push("Contains a semicolon.");
-  if (prose.includes("!")) failures.push("Contains an exclamation mark.");
-  if (/[()[\]]/.test(prose)) failures.push("Contains brackets.");
   if (/\{[^}]*\}|\[[^\]]*\]|\bX{3,}\b/.test(prose)) failures.push("Contains a placeholder.");
   if (!input.allowEmoji && /\p{Extended_Pictographic}/u.test(all)) {
     failures.push("Contains an emoji.");

@@ -1,6 +1,6 @@
 ## My rules
 
 - Plain words and short sentences.
-- No contractions and no apostrophes.
+- Correct punctuation and capitalisation. Friendly and professional.
 
 ## Samples

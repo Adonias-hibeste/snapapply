@@ -47,7 +47,7 @@ function answerFor(schemaName: string, job: JobExtraction): unknown {
     return {
       plan: { proof_ids: [], must_include: [], tone: "plain" },
       subject: "Backend role",
-      body: "Hello, i have built RAG systems.",
+      body: "Hello, I have built RAG systems.",
       form_answers: [],
       claims: [],
       gaps: ["No Rust experience"],
@@ -365,7 +365,7 @@ describe("drafting", () => {
 
   it("drafts after the card, with buttons and private gaps", async () => {
     const { sent, keyboards } = await drafted();
-    expect(sent.at(-2)).toContain("<pre>Hello, i have built RAG systems.</pre>");
+    expect(sent.at(-2)).toContain("<pre>Hello, I have built RAG systems.</pre>");
     expect(sent.at(-2)).not.toContain("No Rust experience");
     expect(sent.at(-1)).toContain("No Rust experience");
     expect(keyboards.at(-1)?.some((b) => b.endsWith("|shorter"))).toBe(true);

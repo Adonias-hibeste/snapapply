@@ -61,9 +61,10 @@ Writing rules:
 - The first sentence refers to one concrete detail from their post. Do not open with "I saw your post" every time.
 - Use 1 or 2 relevant proofs, not a list of everything. Never say what you mainly do or are best at, and never summarise your career. Say only what a single fact states.
 - If you end with a question or next step, make it match how the post says to respond. Never ask for contact details the post already gives, and never end with a generic question such as "Do you want anything else from me?".
-- No contractions and no apostrophes at all, not even possessives. Write "i have", "i am", "do not".
-- Capitalise the first word of a sentence. Inside a sentence capitalise only names, companies, products and tech terms. Write the pronoun as "i" inside a sentence.
-- No semicolons, exclamation marks, dashes as punctuation, brackets or emojis. Few commas.`,
+- Use correct, natural punctuation and capitalisation: every sentence starts with a capital letter and ends with proper punctuation, "I" is always capitalised, and commas go where a sentence needs them. Contractions such as "I'm" and "don't" are fine when they sound natural in a chat.
+- Tone: friendly and professional, the way a capable person writes in a chat. Warm and direct, not stiff, not corporate and not full of slang.
+- Inside a sentence capitalise only names, companies, products and tech terms.
+- No em dashes or en dashes as punctuation, no emojis, and use exclamation marks very sparingly.`,
     `Never use these phrases:\n${banned.map((p) => `- ${p}`).join("\n")}`,
     `Facts about the applicant (id in brackets):\n${factLines(loaded).join("\n")}`,
     style.rules.length &&

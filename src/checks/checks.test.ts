@@ -7,9 +7,8 @@ import {
   capitaliseSentences,
   signatureLast,
   restoreNames,
-  findContractions,
   findLinks,
-  lowerMidSentenceI,
+  capitaliseI,
   opening,
 } from "./text.js";
 
@@ -45,26 +44,7 @@ const check = (
     ...extra,
   });
 
-const GOOD = "Hi, i saw your backend role.\nI have built RAG systems and can share details.";
-
-describe("contractions", () => {
-  it.each(["i've built it", "I’m here", "do not stop, it's fine", "the team's app", "dont worry"])(
-    "finds them in %s",
-    (text) => {
-      expect(findContractions(text)).not.toEqual([]);
-    },
-  );
-
-  it("accepts full words", () => {
-    expect(findContractions("i have built it and i am free, it is ready")).toEqual([]);
-  });
-
-  it("fails a draft but allows apostrophes inside a copied company name", () => {
-    expect(check("i've seen your post")).toEqual([expect.stringContaining("contractions")]);
-    const job = testJob({ company: { value: "Abebe's Bakery", confidence: 1 } });
-    expect(check("i saw the post from Abebe's Bakery", { job })).toEqual([]);
-  });
-});
+const GOOD = "Hi, I saw your backend role.\nI have built RAG systems and can share details.";
 
 describe("runChecks", () => {
   it("passes a clean draft", () => {
@@ -74,9 +54,6 @@ describe("runChecks", () => {
   it.each([
     ["We leverage it", "banned"],
     ["Good — fast", "dash"],
-    ["One; two", "semicolon"],
-    ["Great!", "exclamation"],
-    ["My work (mobile)", "brackets"],
     ["Hi [Name], hello", "placeholder"],
     ["Nice 🚀", "emoji"],
     ["see leaddesk-demo.vercel.app", "Links"],
@@ -199,9 +176,9 @@ describe("text helpers", () => {
     );
   });
 
-  it("lowercases I only in the middle of a sentence", () => {
-    expect(lowerMidSentenceI("I built it and I tested it.\nI can help, I think. I will.")).toBe(
-      "I built it and i tested it.\nI can help, i think. I will.",
+  it("capitalises the pronoun I but not letters inside other words", () => {
+    expect(capitaliseI("i built it and i'm sure i can help, i think.\nsee i.e. foo@i.com")).toBe(
+      "I built it and I'm sure I can help, I think.\nsee i.e. foo@i.com",
     );
   });
 

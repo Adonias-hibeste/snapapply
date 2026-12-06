@@ -7,15 +7,6 @@ export function withoutProtected(text: string, protectedStrings: string[]): stri
     .reduce((out, value) => out.replace(new RegExp(escapeRegExp(value), "g"), " "), text);
 }
 
-const SHORT_FORMS =
-  /\b(dont|doesnt|didnt|isnt|arent|wasnt|werent|havent|hasnt|hadnt|wouldnt|couldnt|shouldnt|cannt|ive|im|youre|youve|theyre|theyve|gonna|wanna|gotta)\b/gi;
-
-export function findContractions(text: string): string[] {
-  const apostrophes = text.match(/[\p{L}\p{N}]*['’‘ʼ][\p{L}]*/gu) ?? [];
-  const short = text.match(SHORT_FORMS) ?? [];
-  return [...new Set([...apostrophes, ...short])];
-}
-
 export const words = (text: string): number => text.split(/\s+/).filter(Boolean).length;
 
 export const nonEmptyLines = (text: string): number =>
@@ -46,8 +37,9 @@ export function capitaliseSentences(text: string): string {
   );
 }
 
-export function lowerMidSentenceI(text: string): string {
-  return text.replace(/(?<=[\p{L}\p{N},][ \t])I(?=[ \t]|$)/gmu, "i");
+// The pronoun is always "I". Handles "i", "i'm" and "i've", and leaves "i.e.", emails and paths alone.
+export function capitaliseI(text: string): string {
+  return text.replace(/(?<![\w@./:-])i(?=['’]\w|\s|[,?!]|$)/gmu, "I");
 }
 
 const URL_PATTERN =

@@ -2,7 +2,7 @@ import { AiError, type AiProvider, type Usage } from "../ai/provider.js";
 import { draftText, runChecks } from "../checks/index.js";
 import {
   capitaliseSentences,
-  lowerMidSentenceI,
+  capitaliseI,
   normalizeLink,
   opening,
   restoreNames,
@@ -63,7 +63,7 @@ function profileLinks({ profile }: LoadedProfile): string[] {
 
 function tidy(content: DraftContent, names: string[]): DraftContent {
   const fix = (s: string) =>
-    restoreNames(lowerMidSentenceI(capitaliseSentences(s.replace(/[’‘]/g, "'").trim())), names);
+    restoreNames(capitaliseI(capitaliseSentences(s.replace(/[’‘]/g, "'").trim())), names);
   return {
     ...content,
     subject: content.subject?.trim() || null,

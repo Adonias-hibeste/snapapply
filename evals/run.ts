@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OpenRouterProvider } from "../src/ai/openrouter.js";
 import { draftText } from "../src/checks/index.js";
-import { findContractions, words } from "../src/checks/text.js";
+import { words } from "../src/checks/text.js";
 import { DEFAULT_DRAFT_MODEL, DEFAULT_EXTRACT_MODEL } from "../src/config/env.js";
 import { channelSpec } from "../src/pipeline/channelSpecs.js";
 import { questionsFor } from "../src/pipeline/clarify.js";
@@ -89,7 +89,7 @@ async function evaluate(fixture: Fixture): Promise<Row> {
         (!spec.maxWords || words(body) <= spec.maxWords) &&
         (!spec.minWords || words(body) >= spec.minWords);
       row.banned = findBanned(text, profile.banned).length === 0;
-      row.style = findContractions(text).length === 0 && !/[—;!]/.test(text);
+      row.style = !/—/.test(text);
       row.supported = !result.unresolved.some((u) => /not supported|truth check/i.test(u));
       row.rounds = result.rounds;
       row.costUsd += result.usage.costUsd;
