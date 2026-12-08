@@ -1,6 +1,8 @@
 import { InlineKeyboard } from "grammy";
 import { channelSpec } from "../pipeline/channelSpecs.js";
 import type { StoredDraft } from "../db/repository.js";
+import type { QualityItem } from "../pipeline/quality.js";
+import type { JobExtraction } from "../pipeline/schema.js";
 import { escapeHtml } from "./render.js";
 
 const MAX_MESSAGE = 4000;
@@ -39,15 +41,60 @@ export function draftKeyboard(jobKey: string, index: number, draft: StoredDraft)
 
 const block = (text: string): string => `<pre>${escapeHtml(text)}</pre>`;
 
-export function renderDraft(
-  draft: StoredDraft,
-  checklist: string[],
-  unresolved: string[],
-  connectionNoteLimit: number,
-): string[] {
-  const { content, channel, kind } = draft;
-  const label = channelSpec(kind, channel, { connectionNoteLimit }).label;
-  const parts = [`<b>${escapeHtml(label)}</b>`];
+export interface DraftView {
+  job: JobExtraction;
+  checklist: string[];
+  unresolved: string[];
+  quality: QualityItem[];
+  connectionNoteLimit: number;
+}
+
+const MARKS: Record<QualityItem["state"], string> = {
+  passed: "✓",
+  fixed: "✓",
+  failed: "✗",
+  "not run": "–",
+};
+
+export function renderQuality(quality: QualityItem[]): string {
+  if (quality.length === 0) return "";
+  const lines = quality.map((q) => {
+    const note = q.state === "fixed" ? ", fixed" : q.state === "not run" ? ", not run" : "";
+    return `${MARKS[q.state]} ${q.name}${note}`;
+  });
+  return `<b>Quality</b>\n${lines.join("\n")}`;
+}
+
+// The top of the result: what the message is for, and for applications the fit score.
+export function renderHeader(draft: StoredDraft, view: DraftView): string {
+  const { job } = view;
+  const label = channelSpec(draft.kind, draft.channel, view).label;
+  const role = [job.role.value, job.company.value].filter(Boolean).join(" · ");
+  if (draft.kind === "general") {
+    const who = job.contact_name.value;
+    return [`<b>${escapeHtml(who ? `Message for ${who}` : "Message")}</b>`, escapeHtml(role)]
+      .filter(Boolean)
+      .join("\n");
+  }
+  const { fit_score: score, fit_reasons: reasons } = draft.content;
+  const title =
+    draft.kind === "application" ? role || label : `${label}${role ? ` · ${role}` : ""}`;
+  const lines = [`<b>${escapeHtml(title)}</b>`];
+  const meta = [
+    draft.kind === "application" && role ? label : "",
+    score != null ? `Fit ${score}/100` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  if (meta) lines.push(escapeHtml(meta));
+  for (const reason of reasons) lines.push(escapeHtml(reason));
+  return lines.join("\n");
+}
+
+export function renderDraft(draft: StoredDraft, view: DraftView): string[] {
+  const { content } = draft;
+  const { checklist, unresolved } = view;
+  const parts = [renderHeader(draft, view)];
   if (content.subject) parts.push(`Subject\n${block(content.subject)}`);
   if (content.body) parts.push(block(content.body));
   for (const answer of content.form_answers) {
@@ -63,6 +110,7 @@ export function renderDraft(
   return [
     ...pack(parts),
     ...pack([
+      renderQuality(view.quality),
       list("Before you send", checklist),
       list("Gaps, only for you", content.gaps.slice(0, 6)),
       list("Still needs you", unresolved.slice(0, 6)),

@@ -4,7 +4,7 @@ import type { Logger } from "pino";
 import type { ImageInput } from "../ai/provider.js";
 import type { Drafting } from "./drafting.js";
 import type { Tracking } from "./tracking.js";
-import type { Intake, Reply } from "./intake.js";
+import type { Intake, Reply, ReplyOptions } from "./intake.js";
 import { allowlist } from "./middleware/allowlist.js";
 import { dedupe, type UpdateStore } from "./middleware/dedupe.js";
 import type { ProfileCommands } from "./profileCommands.js";
@@ -22,40 +22,68 @@ export interface BotDeps {
   botInfo?: BotFullInfo;
 }
 
-const HELP = [
-  "Send me a job post and I'll draft the application for you to send.",
+export const WELCOME = [
+  "<b>SnapApply</b>",
+  "I turn a job post, a profile or any request into a message in your voice. I only draft. You decide what to send.",
   "",
-  'Then ask for changes in your own words, e.g. "mention my mobile apps" or "follow up".',
+  "<b>How it works</b>",
+  "1. Send a screenshot, paste the text, or tell me what you want to write.",
+  "2. I show what I understood, a fit score for jobs and a quality report.",
+  "3. Copy the message, or change it with a button or a few words.",
   "",
-  '• Screenshots: one or several at once. Add a caption such as "email" to choose the channel.',
-  "• For small text, send the screenshot as a file so Telegram doesn't shrink it.",
-  "• Or paste the post's full text.",
+  "/help lists everything I can do.",
+].join("\n");
+
+export const HELP = [
+  "<b>Send me</b>",
+  "• A job post: one or more screenshots, or the full text.",
+  '• Anything else with a request, for example a profile screenshot with the caption "short message asking about work".',
+  '• A caption such as "email" or "linkedin" picks the format.',
+  "• Small text reads better when the screenshot is sent as a file.",
   "",
-  "/reply - draft an answer to their message",
-  "/log - recent applications",
-  "/stats - sent, reply rate, interviews",
-  "/followups - applications waiting for an answer",
-  "/settings - follow-up days, note limit, tone",
-  "/final - save the version you actually sent, so I learn your style",
-  "/profile - the facts I'm allowed to use",
-  "/style - your writing rules (/style rebuild to relearn)",
-  "/addsample - save a message you wrote, e.g. /addsample email",
-  "/start - check the bot is alive",
-  "/help - this message",
+  "<b>Change a draft</b>",
+  'Use the buttons, or write what you want, for example "mention my mobile apps" or "follow up".',
+  "",
+  "<b>Track</b>",
+  "/log  recent applications",
+  "/stats  sent, reply rate, interviews",
+  "/followups  waiting for an answer",
+  "/reply  answer their message",
+  "",
+  "<b>Your voice</b>",
+  "/profile  the facts I'm allowed to use",
+  "/style  your writing rules, /style rebuild to relearn",
+  "/addsample  save a message you wrote, e.g. /addsample email",
+  "/final  save the version you actually sent",
+  "",
+  "<b>Settings</b>",
+  "/settings  follow-up days, note limit, tone",
 ].join("\n");
 
 const IMAGE_TYPES: readonly string[] = ["image/jpeg", "image/png", "image/webp"];
 
-const replier =
-  (ctx: Context): Reply =>
-  async (text, options) => {
-    const sent = await ctx.reply(text, {
-      ...(options?.html ? { parse_mode: "HTML" as const } : {}),
-      ...(options?.keyboard ? { reply_markup: options.keyboard } : {}),
-      link_preview_options: { is_disabled: true },
-    });
-    return sent.message_id;
-  };
+const sendOptions = (options?: ReplyOptions) => ({
+  ...(options?.html ? { parse_mode: "HTML" as const } : {}),
+  ...(options?.keyboard ? { reply_markup: options.keyboard } : {}),
+  link_preview_options: { is_disabled: true },
+});
+
+function replier(ctx: Context): Reply {
+  const reply: Reply = async (text, options) =>
+    (await ctx.reply(text, sendOptions(options))).message_id;
+  const chatId = ctx.chat?.id;
+  if (chatId !== undefined) {
+    reply.edit = async (messageId, text, options) => {
+      try {
+        await ctx.api.editMessageText(chatId, messageId, text, sendOptions(options));
+      } catch (error) {
+        // Telegram refuses an edit that changes nothing. That is not a failure.
+        if (!/message is not modified/i.test(String(error))) throw error;
+      }
+    };
+  }
+  return reply;
+}
 
 async function sampleChannel(drafting: Drafting): Promise<SampleChannel | null> {
   const draft = await drafting.activeDraft();
@@ -70,8 +98,8 @@ export function createBot(deps: BotDeps): Bot {
   bot.use(allowlist(ownerId));
   bot.use(dedupe(updates));
 
-  bot.command("start", (ctx) => ctx.reply("Hi Adonias. Send me a job post."));
-  bot.command("help", (ctx) => ctx.reply(HELP));
+  bot.command("start", (ctx) => ctx.reply(WELCOME, { parse_mode: "HTML" }));
+  bot.command("help", (ctx) => ctx.reply(HELP, { parse_mode: "HTML" }));
   bot.command("profile", (ctx) => profiles.profile(replier(ctx)));
   bot.command("style", (ctx) => profiles.style(ctx.match, replier(ctx)));
   bot.command("addsample", (ctx) => profiles.addSample(ctx.match, replier(ctx)));
@@ -105,6 +133,8 @@ export function createBot(deps: BotDeps): Bot {
       intake.run(reply, () => drafting.followUp(key, reply));
     } else if (type === "z") {
       intake.run(reply, () => tracking.snooze(key, reply));
+    } else if (type === "r") {
+      intake.retry(reply);
     }
   });
 

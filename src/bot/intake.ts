@@ -1,19 +1,25 @@
 import type { Logger } from "pino";
-import type { InlineKeyboard } from "grammy";
+import { InlineKeyboard } from "grammy";
 import { AiError, type AiProvider, type ImageInput, type Usage } from "../ai/provider.js";
 import { applyAnswer, questionsFor, type Question } from "../pipeline/clarify.js";
 import { extractJob, type ExtractInput } from "../pipeline/extract.js";
 import type { JobExtraction } from "../pipeline/schema.js";
 import { Collector } from "./collector.js";
 import { renderGeneral, renderUnderstood } from "./render.js";
+import { Status } from "./status.js";
 
 export const MIN_POST_LENGTH = 200;
 const MAX_IMAGES = 8;
 
-export type Reply = (
-  text: string,
-  options?: { html?: boolean; keyboard?: InlineKeyboard },
-) => Promise<unknown>;
+export interface ReplyOptions {
+  html?: boolean;
+  keyboard?: InlineKeyboard;
+}
+
+// Sends a message and resolves to its id. `edit` changes a message already sent, when the chat allows it.
+export type Reply = ((text: string, options?: ReplyOptions) => Promise<unknown>) & {
+  edit?: (messageId: number, text: string, options?: ReplyOptions) => Promise<unknown>;
+};
 
 export interface Followups {
   newJob(
@@ -21,9 +27,16 @@ export interface Followups {
     note: string | undefined,
     reply: Reply,
     extraction?: Usage,
+    status?: Status,
   ): Promise<void>;
-  newGeneral(job: JobExtraction, request: string, reply: Reply, extraction?: Usage): Promise<void>;
-  recruiterReply(job: JobExtraction, message: string, reply: Reply): Promise<void>;
+  newGeneral(
+    job: JobExtraction,
+    request: string,
+    reply: Reply,
+    extraction?: Usage,
+    status?: Status,
+  ): Promise<void>;
+  recruiterReply(job: JobExtraction, message: string, reply: Reply, status?: Status): Promise<void>;
   instruct(text: string, replyTo: number | undefined, reply: Reply): Promise<boolean>;
 }
 
@@ -57,6 +70,7 @@ export class Intake {
     usage: Usage;
   } | null = null;
   private queue: Promise<void> = Promise.resolve();
+  private failed: (() => Promise<unknown>) | null = null;
   private readonly albums: Collector<ImagePart>;
   private readonly texts: Collector<TextPart>;
 
@@ -98,16 +112,30 @@ export class Intake {
       } catch (error) {
         const kind = error instanceof AiError ? error.kind : "internal";
         this.deps.logger.error({ err: error, kind }, "intake failed");
-        await reply?.(failureMessage(kind, error)).catch(() => undefined);
+        this.failed = task;
+        await reply?.(failureMessage(kind, error), {
+          keyboard: new InlineKeyboard().text("Retry", "r|last"),
+        }).catch(() => undefined);
       }
     });
+  }
+
+  // Runs the last task that failed again, for the Retry button.
+  retry(reply: Reply): void {
+    const task = this.failed;
+    this.failed = null;
+    if (!task) {
+      this.run(reply, () => reply("There is nothing to retry. Send the post or request again."));
+      return;
+    }
+    this.run(reply, task);
   }
 
   private async handleImages(parts: ImagePart[]): Promise<void> {
     const reply = parts[0]?.reply;
     if (!reply) return;
     if (parts.length > MAX_IMAGES) {
-      await reply(`That's more than ${MAX_IMAGES} screenshots. Send fewer and I'll read them.`);
+      await reply(`That's more than ${MAX_IMAGES} screenshots. Send up to ${MAX_IMAGES} at once.`);
       return;
     }
     const images = await Promise.all(
@@ -146,25 +174,27 @@ export class Intake {
     await this.deliver(answer.job, pending.note, reply, pending.usage);
   }
 
-  // Shows what was understood, then drafts: a job application or a general message.
+  // Drafts a job application or a general message. The result card shows what was understood.
   private async deliver(
     job: JobExtraction,
     note: string | undefined,
     reply: Reply,
     usage: Usage,
+    status = new Status(reply),
   ): Promise<void> {
+    await status.stage("match");
     if (job.input_kind === "general") {
-      await reply(renderGeneral(job), { html: true });
-      await this.deps.next.newGeneral(job, note ?? "", reply, usage);
+      await this.deps.next.newGeneral(job, note ?? "", reply, usage, status);
       return;
     }
-    await reply(renderUnderstood(job), { html: true });
-    await this.deps.next.newJob(job, note, reply, usage);
+    await this.deps.next.newJob(job, note, reply, usage, status);
   }
 
   private async process(input: ExtractInput, reply: Reply): Promise<void> {
     this.pending = null;
-    await reply("Reading the post...");
+    const status = new Status(reply);
+    const isRequest = Boolean(input.text && input.text.length < MIN_POST_LENGTH);
+    await status.stage(isRequest ? "request" : "read");
     const result = await extractJob(this.deps.provider, this.deps.model, input);
     // A screenshot of anything with a caption is a request for a message, whatever it shows.
     const job: JobExtraction =
@@ -184,32 +214,33 @@ export class Intake {
     );
 
     if (job.input_kind === "other") {
-      await reply(
-        'I could not find a job post or a request in that. Tell me what message you need, for example "write a short message to this person asking about work". With a screenshot, put that in the caption.',
+      await status.finish(
+        'I couldn\'t find a job post or a request in that. Tell me what you want to write, for example "a short message to this person asking about work". With a screenshot, put it in the caption.',
       );
       return;
     }
     if (job.input_kind === "recruiter_reply") {
       const message = input.text ?? job.message_text;
       if (!message) {
-        await reply("I couldn't read their message. Paste it after /reply.");
+        await status.finish("I couldn't read their message. Paste it after /reply.");
         return;
       }
-      await this.deps.next.recruiterReply(job, message, reply);
+      await this.deps.next.recruiterReply(job, message, reply, status);
       return;
     }
     // For a general request the owner's own words are the request.
     const note = job.input_kind === "general" ? (input.note ?? input.text) : input.note;
     const questions = questionsFor(job);
     if (questions[0]) {
-      await reply(job.input_kind === "general" ? renderGeneral(job) : renderUnderstood(job), {
-        html: true,
-      });
+      await status.finish(
+        job.input_kind === "general" ? renderGeneral(job) : renderUnderstood(job),
+        { html: true },
+      );
       this.pending = { job, questions, note, usage: result.usage };
       await reply(`${questions[0].prompt}\n(or reply "skip")`);
       return;
     }
-    await this.deliver(job, note, reply, result.usage);
+    await this.deliver(job, note, reply, result.usage, status);
   }
 }
 
@@ -222,7 +253,11 @@ function reason(error: unknown): string {
 }
 
 function failureMessage(kind: string, error: unknown): string {
-  if (kind === "refusal") return "The model declined to read that. Try pasting the text instead.";
-  if (kind === "internal") return `Something went wrong on my side. Try again.\n(${reason(error)})`;
-  return `I couldn't read that just now. Send it again in a moment.\n(${kind}: ${reason(error)})`;
+  if (kind === "refusal") {
+    return "The model wouldn't read that. Try pasting the text instead, or tap Retry.";
+  }
+  if (kind === "internal") {
+    return `Something went wrong on my side. Tap Retry, or send it again.\n(${reason(error)})`;
+  }
+  return `The AI service didn't answer properly. Nothing is lost, tap Retry in a moment.\n(${kind}: ${reason(error)})`;
 }

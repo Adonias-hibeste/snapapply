@@ -51,6 +51,8 @@ function answerFor(schemaName: string, job: JobExtraction): unknown {
       form_answers: [],
       claims: [],
       gaps: ["No Rust experience"],
+      fit_score: 72,
+      fit_reasons: ["+ RAG systems", "- No Rust"],
     };
   }
   return job;
@@ -115,6 +117,17 @@ function setup(job: JobExtraction | Error = testJob(), profileDir = "profile.exa
       const buttons = message.reply_markup?.inline_keyboard.flat();
       if (buttons) keyboards.push(buttons.map((x) => x.callback_data ?? x.text));
       return Promise.resolve({ ok: true, result: { message_id: sent.length } } as never);
+    }
+    if (method === "editMessageText") {
+      // An edit shows up as the newest text, the way the chat looks to the owner.
+      const message = payload as {
+        text: string;
+        reply_markup?: { inline_keyboard: { text: string; callback_data?: string }[][] };
+      };
+      sent.push(message.text);
+      const buttons = message.reply_markup?.inline_keyboard.flat();
+      if (buttons) keyboards.push(buttons.map((x) => x.callback_data ?? x.text));
+      return Promise.resolve({ ok: true, result: true } as never);
     }
     return Promise.resolve({ ok: true, result: true } as never);
   });
@@ -190,7 +203,12 @@ describe("job intake", () => {
     await intake.idle();
     expect(extractions(generate)).toBe(1);
     expect(download.mock.calls.map((c) => c[0])).toEqual(["one", "two"]);
-    expect(sent.at(-2)).toContain("<b>Understood</b>");
+    // One status message, edited in place, then the outcome.
+    expect(sent).toEqual([
+      "Reading the job post…",
+      "Matching your experience…",
+      expect.stringContaining("no confirmed facts"),
+    ]);
   });
 
   it("joins a paste that Telegram split into two messages", async () => {
@@ -201,8 +219,10 @@ describe("job intake", () => {
     expect(extractions(generate)).toBe(1);
   });
 
-  it("asks for a missing email, then shows the updated card", async () => {
-    const { bot, intake, sent } = setup(testJob({ contact_email: { value: null, confidence: 0 } }));
+  it("asks for a missing email, then uses the answer", async () => {
+    const { bot, intake, sent, repo } = setup(
+      testJob({ contact_email: { value: null, confidence: 0 } }),
+    );
     await bot.handleUpdate(update(OWNER, { text: POST }));
     await intake.idle();
     expect(sent.at(-1)).toContain("I see no address");
@@ -211,22 +231,23 @@ describe("job intake", () => {
     await bot.handleUpdate(update(OWNER, { text: "hr@acme.example" }));
     await intake.idle();
     expect(sent.join("\n")).toContain("doesn't look like an email");
-    expect(sent.at(-2)).toContain("<code>hr@acme.example</code>");
     expect(sent.at(-1)).toContain("no confirmed facts");
+    const [job] = await repo.recentJobs(1);
+    expect(job?.job.contact_email.value).toBe("hr@acme.example");
   });
 
   it("explains what to send when the text is neither a post nor a request", async () => {
     const { bot, intake, sent } = setup(testJob({ input_kind: "other" }));
     await bot.handleUpdate(update(OWNER, { text: "hello" }));
     await intake.idle();
-    expect(sent.at(-1)).toContain("I could not find a job post or a request");
+    expect(sent.at(-1)).toContain("find a job post or a request");
   });
 
   it("tells the owner when the model call fails", async () => {
     const { bot, intake, sent } = setup(new AiError("network", "down", true));
     await bot.handleUpdate(update(OWNER, { text: POST }));
     await intake.idle();
-    expect(sent.at(-1)).toContain("Send it again");
+    expect(sent.at(-1)).toContain("tap Retry");
     expect(sent.at(-1)).toContain("(network: down)");
   });
 
@@ -305,7 +326,7 @@ describe("drafting", () => {
       const { bot, intake, sent, generate } = setup(person(), dir);
       await bot.handleUpdate(update(OWNER, { text: REQUEST }));
       await intake.idle();
-      expect(sent.join("\n")).toContain("Message for: Nebiyat Teklu");
+      expect(sent.join("\n")).toContain("<b>Message for Nebiyat Teklu</b>");
       const call = generate.mock.calls.find(([r]) => r.schemaName === "draft")?.[0];
       expect(call?.text).toContain("Nebiyat Teklu");
       expect(call?.text).toContain(REQUEST);
@@ -354,6 +375,17 @@ describe("drafting", () => {
         chat: { id: fromId, type: "private", first_name: "Test" },
       },
     },
+  });
+
+  it("offers Retry after a failure and runs the same input again", async () => {
+    const { bot, intake, sent, keyboards, generate } = setup(new AiError("network", "down", true));
+    await bot.handleUpdate(update(OWNER, { text: POST }));
+    await intake.idle();
+    expect(keyboards.at(-1)).toContain("r|last");
+    await bot.handleUpdate(press("r|last"));
+    await intake.idle();
+    expect(extractions(generate)).toBe(2);
+    expect(sent.at(-1)).toContain("tap Retry");
   });
 
   it("refuses to draft without confirmed facts", async () => {

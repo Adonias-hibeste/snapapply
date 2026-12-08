@@ -11,6 +11,7 @@ import type { ProfileStore } from "../profile/store.js";
 import { ACTIONS, draftKeyboard, renderDraft, type Action } from "./draftMessage.js";
 import { jobLabel } from "./format.js";
 import type { Reply } from "./intake.js";
+import { Status } from "./status.js";
 
 export interface DraftingDeps {
   ai: Omit<DraftDeps, "connectionNoteLimit">;
@@ -56,11 +57,12 @@ export class Drafting {
     note: string | undefined,
     reply: Reply,
     extraction?: Usage,
+    status?: Status,
   ): Promise<void> {
     const record = await this.deps.repo.createJob(job, note);
     this.activeId = record.id;
     if (extraction) await this.cost(record.id, "extract", this.deps.extractModel, extraction);
-    await this.draft(record, await this.application(record), reply);
+    await this.draft(record, await this.application(record), reply, status);
   }
 
   async newGeneral(
@@ -68,14 +70,20 @@ export class Drafting {
     request: string,
     reply: Reply,
     extraction?: Usage,
+    status?: Status,
   ): Promise<void> {
     const record = await this.deps.repo.createJob(job, request);
     this.activeId = record.id;
     if (extraction) await this.cost(record.id, "extract", this.deps.extractModel, extraction);
-    await this.draft(record, { kind: "general", channel: job.channel }, reply);
+    await this.draft(record, { kind: "general", channel: job.channel }, reply, status);
   }
 
-  async recruiterReply(job: JobExtraction, message: string, reply: Reply): Promise<void> {
+  async recruiterReply(
+    job: JobExtraction,
+    message: string,
+    reply: Reply,
+    status = new Status(reply),
+  ): Promise<void> {
     const known = await this.deps.repo.recentJobs(5);
     if (known.length > 1) {
       this.incoming = message;
@@ -83,10 +91,10 @@ export class Drafting {
       for (const record of known) {
         keyboard.text(jobLabel(record).slice(0, 60), `p|${record.id}`).row();
       }
-      await reply("Which job is this reply about?", { keyboard });
+      await status.finish("Which job is this reply about?", { keyboard });
       return;
     }
-    await this.answer(known[0] ?? (await this.deps.repo.createJob(job)), message, reply);
+    await this.answer(known[0] ?? (await this.deps.repo.createJob(job)), message, reply, status);
   }
 
   async pickJob(id: string, reply: Reply): Promise<void> {
@@ -197,14 +205,19 @@ export class Drafting {
     };
   }
 
-  private async answer(record: JobRecord, message: string, reply: Reply): Promise<void> {
+  private async answer(
+    record: JobRecord,
+    message: string,
+    reply: Reply,
+    status?: Status,
+  ): Promise<void> {
     this.activeId = record.id;
     if (record.status === "sent") {
       await this.deps.repo.updateJob(record.id, { status: "replied", followupDueAt: null });
       await reply(`I marked ${jobLabel(record)} as replied.`);
     }
     const channel = record.drafts.at(-1)?.channel ?? record.job.channel;
-    await this.draft(record, { kind: "reply", channel, incoming: message }, reply);
+    await this.draft(record, { kind: "reply", channel, incoming: message }, reply, status);
   }
 
   private async cost(
@@ -220,18 +233,27 @@ export class Drafting {
     }
   }
 
-  private async draft(record: JobRecord, request: Request, reply: Reply): Promise<void> {
+  private async draft(
+    record: JobRecord,
+    request: Request,
+    reply: Reply,
+    status = new Status(reply),
+  ): Promise<void> {
     const { store, repo, ai, logger } = this.deps;
     const profile = await store.load();
     if (profile.profile.facts.length === 0) {
-      await reply("I have no confirmed facts about you yet. Check /profile.");
+      await status.finish("I have no confirmed facts about you yet. Check /profile.");
       return;
     }
-    await reply("Writing...");
+    await status.stage("write");
     const settings = await repo.getSettings();
     const tone = settings.defaultTone === "neutral" ? "" : `Use a ${settings.defaultTone} tone.`;
     const result = await generateDraft(
-      { ...ai, connectionNoteLimit: settings.connectionNoteLimit },
+      {
+        ...ai,
+        connectionNoteLimit: settings.connectionNoteLimit,
+        onCheck: () => status.stage("check"),
+      },
       {
         job: record.job,
         kind: request.kind,
@@ -267,18 +289,20 @@ export class Drafting {
       "drafted",
     );
 
-    const messages = renderDraft(
-      stored,
-      buildChecklist(record.job, request.channel, request.kind, profile),
-      result.unresolved,
-      settings.connectionNoteLimit,
-    );
+    const messages = renderDraft(stored, {
+      job: record.job,
+      checklist: buildChecklist(record.job, request.channel, request.kind, profile),
+      unresolved: result.unresolved,
+      quality: result.quality,
+      connectionNoteLimit: settings.connectionNoteLimit,
+    });
+    // The first message replaces the status, so the chat shows one result and no progress noise.
     for (const [i, message] of messages.entries()) {
-      const isLast = i === messages.length - 1;
-      const sent = await reply(message, {
+      const options = {
         html: true,
-        ...(isLast ? { keyboard: draftKeyboard(record.id, index, stored) } : {}),
-      });
+        ...(i === messages.length - 1 ? { keyboard: draftKeyboard(record.id, index, stored) } : {}),
+      };
+      const sent = i === 0 ? await status.finish(message, options) : await reply(message, options);
       if (typeof sent === "number") await repo.linkMessage(sent, record.id);
     }
   }
