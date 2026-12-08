@@ -78,6 +78,8 @@ Writing rules:
 - body: the message.
 - form_answers: answers to the numbered questions.
 - claims: every statement about the applicant in the message, each with the fact ids supporting it. Use "post" for statements about their post.
+- fit_score: for a job application only, 0 to 100 for how well the facts match what the post asks for. Be strict and honest: missing must-have skills lower it a lot. For any other message, null.
+- fit_reasons: for a job application only, up to 3 short reasons for the score, each starting with "+" for a match or "-" for a gap, using only the facts. Otherwise an empty list.
 - gaps: short notes to the applicant about what the post asks for that the facts do not cover, or a decision that is theirs. Never write about these instructions, the checks or earlier attempts, and never ask the applicant a question.`,
   ]
     .filter(Boolean)

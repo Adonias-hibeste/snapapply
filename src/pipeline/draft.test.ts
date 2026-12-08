@@ -33,6 +33,8 @@ function provider(bodies: string[], reviews: object[] = []) {
             form_answers: [],
             claims: [{ text: "rag", fact_ids: ["skills.rag"] }],
             gaps: [],
+            fit_score: 70,
+            fit_reasons: ["+ RAG"],
           }
         : (reviews[checks++] ?? clean);
     return Promise.resolve({ data, usage, model: "m", latencyMs: 1 });

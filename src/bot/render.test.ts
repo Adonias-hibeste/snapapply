@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { testJob } from "../pipeline/testJob.js";
 import type { StoredDraft } from "../db/repository.js";
-import { renderDraft } from "./draftMessage.js";
+import { renderDraft, type DraftView } from "./draftMessage.js";
 import { renderUnderstood } from "./render.js";
 
 describe("renderDraft", () => {
@@ -16,15 +16,15 @@ describe("renderDraft", () => {
       form_answers: [],
       claims: [],
       gaps: ["No Rust experience"],
+      fit_score: null,
+      fit_reasons: [],
     },
   };
 
   it("sends the draft alone, then the notes", () => {
     const [message, notes, ...rest] = renderDraft(
       draft,
-      ["Attach your CV"],
-      ["Check one claim"],
-      200,
+      view({ checklist: ["Attach your CV"], unresolved: ["Check one claim"] }),
     );
     expect(rest).toEqual([]);
     expect(message).toContain("<pre>Hi Rowan,\n\nShort message.</pre>");
@@ -36,9 +36,57 @@ describe("renderDraft", () => {
 
   it("sends only the draft when there are no notes", () => {
     const noGaps = { ...draft, content: { ...draft.content, gaps: [] } };
-    expect(renderDraft(noGaps, [], [], 200)).toHaveLength(1);
+    expect(renderDraft(noGaps, view())).toHaveLength(1);
+  });
+
+  it("puts the role, fit score and reasons on top and the quality report in the notes", () => {
+    const scored = {
+      ...draft,
+      content: {
+        ...draft.content,
+        fit_score: 78,
+        fit_reasons: ["+ Flutter apps", "- No Firebase"],
+      },
+    };
+    const [message, notes] = renderDraft(
+      scored,
+      view({
+        quality: [
+          { name: "Truth check", state: "passed" },
+          { name: "Length", state: "fixed" },
+        ],
+      }),
+    );
+    expect(message).toMatch(
+      /^<b>Backend Engineer · Kifiya Ledger Labs<\/b>\nRecruiter chat message · Fit 78\/100\n\+ Flutter apps\n- No Firebase/,
+    );
+    expect(notes).toContain("✓ Truth check\n✓ Length, fixed");
+  });
+
+  it("names the person for a general message and shows no fit score", () => {
+    const general = { ...draft, kind: "general" as const };
+    const job = testJob({
+      input_kind: "general",
+      role: { value: null, confidence: 0 },
+      company: { value: null, confidence: 0 },
+      contact_name: { value: "Sam Okello", confidence: 1 },
+    });
+    expect(renderDraft(general, view({ job }))[0]).toMatch(
+      /^<b>Message for Sam Okello<\/b>\n\n<pre>/,
+    );
   });
 });
+
+function view(extra: Partial<DraftView> = {}): DraftView {
+  return {
+    job: testJob(),
+    checklist: [],
+    unresolved: [],
+    quality: [],
+    connectionNoteLimit: 200,
+    ...extra,
+  };
+}
 
 describe("renderUnderstood", () => {
   it("escapes HTML from the post and shows codes in monospace", () => {

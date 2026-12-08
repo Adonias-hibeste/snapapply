@@ -18,6 +18,8 @@ const draft = (body: string, extra: Partial<DraftContent> = {}): DraftContent =>
   body,
   form_answers: [],
   claims: [],
+  fit_score: null,
+  fit_reasons: [],
   gaps: [],
   ...extra,
 });

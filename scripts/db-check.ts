@@ -32,6 +32,8 @@ try {
       form_answers: [],
       claims: [],
       gaps: [],
+      fit_score: null,
+      fit_reasons: [],
     },
     opening: "check body",
     unresolved: ["note"],

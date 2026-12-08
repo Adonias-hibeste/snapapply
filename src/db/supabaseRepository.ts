@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { draftSchema } from "../pipeline/draftSchema.js";
+import { storedDraftSchema } from "../pipeline/draftSchema.js";
 import { CHANNELS, jobExtractionSchema, type JobExtraction } from "../pipeline/schema.js";
 import type { Db } from "./client.js";
 import {
@@ -22,7 +22,7 @@ const draftRow = z.object({
   version: z.number(),
   kind: z.enum(["application", "followup", "reply", "general"]),
   channel: z.enum(CHANNELS),
-  content: draftSchema,
+  content: storedDraftSchema,
   opening: z.string().nullable(),
   incoming: z.string().nullable(),
   instruction: z.string().nullable(),

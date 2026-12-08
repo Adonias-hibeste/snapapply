@@ -14,6 +14,7 @@ import { channelSpec, type DraftKind } from "./channelSpecs.js";
 import { buildDraftSystem, buildDraftText, factIds, factLines, postFacts } from "./draftPrompt.js";
 import { draftSchema, type DraftContent } from "./draftSchema.js";
 import type { Channel, JobExtraction } from "./schema.js";
+import { qualityReport, type QualityItem } from "./quality.js";
 import { reviewDraft } from "./truthCheck.js";
 
 export const MAX_FIX_ROUNDS = 2;
@@ -24,6 +25,8 @@ export interface DraftDeps {
   draftModel: string;
   checkModel: string;
   connectionNoteLimit: number;
+  // Called when the draft moves from writing to the quality checks, to update the status message.
+  onCheck?: (() => Promise<void>) | undefined;
 }
 
 export interface DraftInput {
@@ -44,6 +47,7 @@ export interface DraftResult {
   rounds: number;
   usage: Usage;
   opening: string;
+  quality: QualityItem[];
 }
 
 export function questionsToAnswer(job: JobExtraction, channel: Channel): string[] {
@@ -69,6 +73,14 @@ function tidy(content: DraftContent, names: string[]): DraftContent {
     subject: content.subject?.trim() || null,
     body: signatureLast(fix(content.body)),
     form_answers: content.form_answers.map((a) => ({ ...a, answer: fix(a.answer) })),
+    fit_score:
+      typeof content.fit_score === "number"
+        ? Math.round(Math.min(100, Math.max(0, content.fit_score)))
+        : null,
+    fit_reasons: content.fit_reasons
+      .map((r) => r.trim())
+      .filter(Boolean)
+      .slice(0, 3),
   };
 }
 
@@ -107,6 +119,7 @@ export async function generateDraft(deps: DraftDeps, input: DraftInput): Promise
   );
 
   let fix: { draft: DraftContent; failures: string[] } | undefined;
+  const history: string[][] = [];
   for (let round = 0; ; round++) {
     const generated = await deps.provider.generateStructured({
       model: deps.draftModel,
@@ -122,6 +135,11 @@ export async function generateDraft(deps: DraftDeps, input: DraftInput): Promise
       job.contact_name.value ?? "",
     ]);
     if (!spec.subject) content.subject = null;
+    if (kind !== "application") {
+      content.fit_score = null;
+      content.fit_reasons = [];
+    }
+    if (round === 0) await deps.onCheck?.();
 
     const failures = runChecks({
       draft: content,
@@ -179,8 +197,10 @@ export async function generateDraft(deps: DraftDeps, input: DraftInput): Promise
         rounds: round,
         usage,
         opening: opening(content.body),
+        quality: qualityReport(history, failures, review != null),
       };
     }
+    history.push(failures);
     fix = { draft: content, failures };
   }
 }
