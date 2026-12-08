@@ -18,20 +18,20 @@ what exists, what is missing and what it would take.
 
 ## Bot experience
 
-| Area | Today | Gap |
-|---|---|---|
-| /start | One line: "Hi Adonias. Send me a job post." | No onboarding, no guide, no app button. It also still says "job post" although any request works. |
-| Progress | Separate messages: "Reading the post...", "Writing...", then the result. | One status message edited in place through each stage. |
-| Result | Understood card, then the draft, then notes. | One result card: title, company, platform, fit score with reasons, message, quality report. |
-| Quality report | Only failures that are left are shown. | Show each check as passed or fixed, so the work is visible. |
-| Fit score | None. | New: score and reasons from the post's requirements against confirmed facts. Needs a model call or a rule-based match (cheaper). |
-| Buttons | No Cover letter, Gmail draft or Open in app. | Add those three once the features behind them exist. |
-| Copy | Telegram limits the copy button to 256 characters, so long drafts rely on the copyable block. | Keep the block, and add "Open in app" for one-tap copy of long drafts. |
-| Errors | Plain text with the reason in brackets. | Friendly wording plus a Retry button that reruns the last input. |
-| Links | A job link (URL only) is treated as text. | Fetch the page and read it. Many job boards block bots or need a login, so this works for some sites only. |
-| /help, /log, /stats, /followups, /settings | Work, mostly text. | Consistent layout and buttons on every list. |
-| Interview reminders | None. | Needs an interview date on a job and a reminder like the follow-up one. |
-| Wording | Some messages still use contractions from the old style. | Review every bot message once for tone. |
+| Area                                       | Today                                                                                         | Gap                                                                                                                              |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| /start                                     | One line: "Hi Adonias. Send me a job post."                                                   | No onboarding, no guide, no app button. It also still says "job post" although any request works.                                |
+| Progress                                   | Separate messages: "Reading the post...", "Writing...", then the result.                      | One status message edited in place through each stage.                                                                           |
+| Result                                     | Understood card, then the draft, then notes.                                                  | One result card: title, company, platform, fit score with reasons, message, quality report.                                      |
+| Quality report                             | Only failures that are left are shown.                                                        | Show each check as passed or fixed, so the work is visible.                                                                      |
+| Fit score                                  | None.                                                                                         | New: score and reasons from the post's requirements against confirmed facts. Needs a model call or a rule-based match (cheaper). |
+| Buttons                                    | No Cover letter, Gmail draft or Open in app.                                                  | Add those three once the features behind them exist.                                                                             |
+| Copy                                       | Telegram limits the copy button to 256 characters, so long drafts rely on the copyable block. | Keep the block, and add "Open in app" for one-tap copy of long drafts.                                                           |
+| Errors                                     | Plain text with the reason in brackets.                                                       | Friendly wording plus a Retry button that reruns the last input.                                                                 |
+| Links                                      | A job link (URL only) is treated as text.                                                     | Fetch the page and read it. Many job boards block bots or need a login, so this works for some sites only.                       |
+| /help, /log, /stats, /followups, /settings | Work, mostly text.                                                                            | Consistent layout and buttons on every list.                                                                                     |
+| Interview reminders                        | None.                                                                                         | Needs an interview date on a job and a reminder like the follow-up one.                                                          |
+| Wording                                    | Some messages still use contractions from the old style.                                      | Review every bot message once for tone.                                                                                          |
 
 ## Companion app
 
@@ -40,22 +40,22 @@ interviews, profile and style editor, settings, export.
 
 ## Client-facing proof
 
-| Area | Today | Gap |
-|---|---|---|
-| Evals | `pnpm eval` by hand, report in a file, numbers in docs/EVALS.md. | A dashboard page, and a cheap CI step. Running live model evals on every push costs real money, so CI should score recorded outputs, with the live run kept manual or weekly. |
-| Cost | Recorded per call. /stats shows nothing about money. | Cost per application, week and month, a monthly budget with a Telegram alert, routing visible in settings. |
-| Reliability | Retries on model calls, duplicate-update guard, /healthz, one-task queue in memory. | Rate limiting, a durable queue (jobs survive a restart), error monitoring, a status page. |
-| Security | Owner-only bot, RLS on every table, redacted logs, secrets in env vars. | Data export and delete, a `user_id` on every table for multi-user isolation (a schema change, needs your approval). |
-| Multilingual | Extraction reads Amharic. Drafts are English. | Draft in the post's language when asked, UI strings in one file. |
+| Area         | Today                                                                               | Gap                                                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Evals        | `pnpm eval` by hand, report in a file, numbers in docs/EVALS.md.                    | A dashboard page, and a cheap CI step. Running live model evals on every push costs real money, so CI should score recorded outputs, with the live run kept manual or weekly. |
+| Cost         | Recorded per call. /stats shows nothing about money.                                | Cost per application, week and month, a monthly budget with a Telegram alert, routing visible in settings.                                                                    |
+| Reliability  | Retries on model calls, duplicate-update guard, /healthz, one-task queue in memory. | Rate limiting, a durable queue (jobs survive a restart), error monitoring, a status page.                                                                                     |
+| Security     | Owner-only bot, RLS on every table, redacted logs, secrets in env vars.             | Data export and delete, a `user_id` on every table for multi-user isolation (a schema change, needs your approval).                                                           |
+| Multilingual | Extraction reads Amharic. Drafts are English.                                       | Draft in the post's language when asked, UI strings in one file.                                                                                                              |
 
 ## Integrations
 
-| Integration | Today | Gap |
-|---|---|---|
-| Gmail drafts | Not built. Milestone 6 was skipped. | Google Cloud project, OAuth consent, `gmail.compose` scope only, CV from the private bucket. |
-| Google Calendar | None. | Same Google sign-in, events for interviews. |
-| Google Sheets | None. | Export to a sheet. CSV export needs no Google at all. |
-| Outgoing webhooks | None. | Signed POST on status changes, works with n8n, Zapier and Make. |
+| Integration       | Today                               | Gap                                                                                          |
+| ----------------- | ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| Gmail drafts      | Not built. Milestone 6 was skipped. | Google Cloud project, OAuth consent, `gmail.compose` scope only, CV from the private bucket. |
+| Google Calendar   | None.                               | Same Google sign-in, events for interviews.                                                  |
+| Google Sheets     | None.                               | Export to a sheet. CSV export needs no Google at all.                                        |
+| Outgoing webhooks | None.                               | Signed POST on status changes, works with n8n, Zapier and Make.                              |
 
 ## Demo, landing and docs
 

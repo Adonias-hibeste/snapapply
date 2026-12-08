@@ -5,19 +5,19 @@ for reviewing, tracking and settings. The app runs as a Telegram Mini App and as
 
 ## Proposed stack for the app
 
-| Part | Choice | Why |
-|---|---|---|
-| App | React 19, TypeScript strict, Vite | Fast builds, static output that the existing server can serve. |
-| Styling | Tailwind CSS v4 on the CSS variable tokens in DESIGN_SYSTEM.md | Tokens in one place, light, dark and Telegram themes by swapping variables. |
-| Components | Own small set on Radix primitives (Dialog, Tabs, Select, Tooltip) | Accessible behaviour without a generic template look. |
-| Motion, icons | Framer Motion, Lucide | As set in the design system. |
-| Data | TanStack Query | Caching, retries, optimistic status changes. |
-| Kanban | dnd-kit | Keyboard-accessible drag and drop. |
-| Charts | Recharts | Small, themeable, enough for weekly bars and rates. |
-| Telegram | `@telegram-apps/sdk` | Theme params, back button, haptics, safe areas. |
-| API | Hono on the existing Node server, under `/api` | Same Render service, same Zod schemas and repository code. |
-| Auth | Mini App: verify Telegram `initData` (HMAC with the bot token). Web: Telegram Login Widget, same check. Both must match `OWNER_TELEGRAM_ID`, then a signed HttpOnly session cookie for 7 days. | No passwords, no public sign-up. |
-| Tests | Vitest for logic, Playwright for tracker, detail, follow-ups and settings | As in the plan. |
+| Part          | Choice                                                                                                                                                                                         | Why                                                                         |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| App           | React 19, TypeScript strict, Vite                                                                                                                                                              | Fast builds, static output that the existing server can serve.              |
+| Styling       | Tailwind CSS v4 on the CSS variable tokens in DESIGN_SYSTEM.md                                                                                                                                 | Tokens in one place, light, dark and Telegram themes by swapping variables. |
+| Components    | Own small set on Radix primitives (Dialog, Tabs, Select, Tooltip)                                                                                                                              | Accessible behaviour without a generic template look.                       |
+| Motion, icons | Framer Motion, Lucide                                                                                                                                                                          | As set in the design system.                                                |
+| Data          | TanStack Query                                                                                                                                                                                 | Caching, retries, optimistic status changes.                                |
+| Kanban        | dnd-kit                                                                                                                                                                                        | Keyboard-accessible drag and drop.                                          |
+| Charts        | Recharts                                                                                                                                                                                       | Small, themeable, enough for weekly bars and rates.                         |
+| Telegram      | `@telegram-apps/sdk`                                                                                                                                                                           | Theme params, back button, haptics, safe areas.                             |
+| API           | Hono on the existing Node server, under `/api`                                                                                                                                                 | Same Render service, same Zod schemas and repository code.                  |
+| Auth          | Mini App: verify Telegram `initData` (HMAC with the bot token). Web: Telegram Login Widget, same check. Both must match `OWNER_TELEGRAM_ID`, then a signed HttpOnly session cookie for 7 days. | No passwords, no public sign-up.                                            |
+| Tests         | Vitest for logic, Playwright for tracker, detail, follow-ups and settings                                                                                                                      | As in the plan.                                                             |
 
 Everything is served from the existing Render service: `/telegram/webhook`, `/api/*`, `/app/*` (the
 built app), `/` (landing), `/case-study`, `/healthz`.
@@ -73,12 +73,12 @@ For general requests (not a job), the header shows who the message is for, with 
 
 ### Errors
 
-| Case | Message | Buttons |
-|---|---|---|
-| Unreadable image | "I couldn't read that screenshot. Try a sharper one, or send it as a file." | Retry |
-| Not a job and no request | "I couldn't find a job post or a request. Tell me what you want to write." | Example |
-| Model or network problem | "The writing service didn't answer. Your post is saved." | Retry |
-| Budget reached | "This month's AI budget is used up. Raise it in Settings." | Open settings |
+| Case                     | Message                                                                     | Buttons       |
+| ------------------------ | --------------------------------------------------------------------------- | ------------- |
+| Unreadable image         | "I couldn't read that screenshot. Try a sharper one, or send it as a file." | Retry         |
+| Not a job and no request | "I couldn't find a job post or a request. Tell me what you want to write."  | Example       |
+| Model or network problem | "The writing service didn't answer. Your post is saved."                    | Retry         |
+| Budget reached           | "This month's AI budget is used up. Raise it in Settings."                  | Open settings |
 
 ### Reminders
 

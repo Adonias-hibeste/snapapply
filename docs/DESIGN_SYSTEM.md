@@ -16,20 +16,20 @@ for daily use, with one warm accent that is its own.
 Tokens are CSS variables. Inside Telegram the neutrals map to Telegram's theme parameters
 (`--tg-theme-bg-color` and others), so the app matches the user's Telegram theme. The accent stays SnapApply amber.
 
-| Token | Dark | Light | Use |
-|---|---|---|---|
-| `--bg` | `#0E0F11` | `#FAFAF9` | Page |
-| `--surface` | `#16181B` | `#FFFFFF` | Cards, columns |
-| `--surface-2` | `#1E2024` | `#F4F4F2` | Hover, inputs |
-| `--border` | `#2A2D32` | `#E4E4E0` | Hairlines, 1 px |
-| `--text` | `#EDEDEC` | `#1A1B1E` | Body |
-| `--text-muted` | `#9A9DA3` | `#61646B` | Labels, meta |
-| `--accent` | `#F5A524` | `#C77D0A` | Primary action, focus ring, active tab |
-| `--accent-fg` | `#1A1205` | `#FFFFFF` | Text on accent |
-| `--success` | `#3FB27F` | `#1F8A5B` | Offer, passed checks |
-| `--info` | `#5B9BF0` | `#2F6FD0` | Sent, replied |
-| `--warning` | `#E3B341` | `#A86F00` | Follow-up due, fixed checks |
-| `--danger` | `#E5534B` | `#C2372F` | Rejected, failed checks, errors |
+| Token          | Dark      | Light     | Use                                    |
+| -------------- | --------- | --------- | -------------------------------------- |
+| `--bg`         | `#0E0F11` | `#FAFAF9` | Page                                   |
+| `--surface`    | `#16181B` | `#FFFFFF` | Cards, columns                         |
+| `--surface-2`  | `#1E2024` | `#F4F4F2` | Hover, inputs                          |
+| `--border`     | `#2A2D32` | `#E4E4E0` | Hairlines, 1 px                        |
+| `--text`       | `#EDEDEC` | `#1A1B1E` | Body                                   |
+| `--text-muted` | `#9A9DA3` | `#61646B` | Labels, meta                           |
+| `--accent`     | `#F5A524` | `#C77D0A` | Primary action, focus ring, active tab |
+| `--accent-fg`  | `#1A1205` | `#FFFFFF` | Text on accent                         |
+| `--success`    | `#3FB27F` | `#1F8A5B` | Offer, passed checks                   |
+| `--info`       | `#5B9BF0` | `#2F6FD0` | Sent, replied                          |
+| `--warning`    | `#E3B341` | `#A86F00` | Follow-up due, fixed checks            |
+| `--danger`     | `#E5534B` | `#C2372F` | Rejected, failed checks, errors        |
 
 Status mapping: drafted uses muted, sent and replied use info, interview uses accent, offer uses success,
 rejected uses danger. Every text and background pair meets WCAG AA (4.5:1 for body, 3:1 for large
@@ -40,14 +40,14 @@ text and icons). Status is never shown by colour alone. A label or icon goes wit
 - UI: Inter, with `font-feature-settings: "cv11", "ss01"`.
 - Numbers, dates, costs and IDs: JetBrains Mono with tabular numerals.
 
-| Step | Size / line height | Weight | Use |
-|---|---|---|---|
-| Display | 28 / 34 | 600 | Page titles on desktop |
-| Title | 20 / 28 | 600 | Page titles on mobile, sheet titles |
-| Heading | 16 / 24 | 600 | Card and section headings |
-| Body | 14 / 22 | 400 | Default |
-| Small | 13 / 20 | 400 | Meta, table cells |
-| Caption | 12 / 16 | 500 | Labels, badges, uppercase with 0.04em tracking |
+| Step    | Size / line height | Weight | Use                                            |
+| ------- | ------------------ | ------ | ---------------------------------------------- |
+| Display | 28 / 34            | 600    | Page titles on desktop                         |
+| Title   | 20 / 28            | 600    | Page titles on mobile, sheet titles            |
+| Heading | 16 / 24            | 600    | Card and section headings                      |
+| Body    | 14 / 22            | 400    | Default                                        |
+| Small   | 13 / 20            | 400    | Meta, table cells                              |
+| Caption | 12 / 16            | 500    | Labels, badges, uppercase with 0.04em tracking |
 
 ## Space, radius, elevation
 
