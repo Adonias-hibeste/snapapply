@@ -275,6 +275,7 @@ export class Drafting {
       incoming: request.incoming,
       instruction: request.instruction,
       unresolved: result.unresolved,
+      quality: result.quality,
     };
     const index = await repo.addDraft(record.id, stored);
     await this.cost(record.id, "draft", ai.draftModel, result.usage);

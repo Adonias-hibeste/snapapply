@@ -81,6 +81,19 @@ export function normalizeExtraction(raw: JobExtraction, input: ExtractInput): Jo
     }
   }
 
+  // Models sometimes copy the owner's caption into a field, for example "Write me the message"
+  // as the company. A value that is a whole line of the caption did not come from the post.
+  const captionLines = new Set(
+    (input.note ?? "")
+      .split("\n")
+      .map((line) => line.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  for (const key of ["company", "role", "contact_name"] as const) {
+    const value = result[key].value?.trim().toLowerCase();
+    if (value && captionLines.has(value)) result[key] = { value: null, confidence: 0 };
+  }
+
   const email = result.contact_email;
   if (email.value && !EMAIL_PATTERN.test(email.value)) {
     email.confidence = Math.min(email.confidence, UNVERIFIED);

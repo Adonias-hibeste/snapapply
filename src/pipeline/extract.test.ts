@@ -46,6 +46,18 @@ describe("normalizeExtraction", () => {
     expect(job.channel).toBe("email");
     expect(job.channel_confidence).toBe(1);
   });
+
+  it("never takes the owner's caption as the company", () => {
+    const job = normalizeExtraction(
+      testJob({ company: { value: "Write me the message", confidence: 0.9 } }),
+      {
+        images: [{ mediaType: "image/png", data: Buffer.from("x") }],
+        note: "Write me the message",
+      },
+    );
+    expect(job.company.value).toBeNull();
+    expect(job.role.value).toBe("Backend Engineer");
+  });
 });
 
 describe("names cut off in the screenshot", () => {

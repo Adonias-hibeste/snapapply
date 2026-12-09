@@ -27,6 +27,11 @@ const draftRow = z.object({
   incoming: z.string().nullable(),
   instruction: z.string().nullable(),
   unresolved_notes: z.array(z.string()),
+  checks: z
+    .array(z.object({ name: z.string(), state: z.enum(["passed", "fixed", "failed", "not run"]) }))
+    .nullable()
+    .optional(),
+  created_at: z.string().optional(),
 });
 
 const jobRow = z.object({
@@ -50,7 +55,7 @@ const settingsRow = z.object({
 });
 
 const JOB_COLUMNS =
-  "id, extraction, notes, status, created_at, sent_at, followup_due_at, followup_prompted_at, drafts(version, kind, channel, content, opening, incoming, instruction, unresolved_notes)";
+  "id, extraction, notes, status, created_at, sent_at, followup_due_at, followup_prompted_at, drafts(version, kind, channel, content, opening, incoming, instruction, unresolved_notes, checks, created_at)";
 
 function check(what: string, error: { message: string } | null): void {
   if (error) throw new Error(`${what} failed: ${error.message}`);
@@ -72,6 +77,8 @@ function toRecord(row: unknown): JobRecord {
         incoming: d.incoming ?? undefined,
         instruction: d.instruction ?? undefined,
         unresolved: d.unresolved_notes,
+        quality: d.checks ?? undefined,
+        createdAt: d.created_at ? new Date(d.created_at) : undefined,
       })),
     status: job.status,
     createdAt: new Date(job.created_at),
@@ -166,6 +173,7 @@ export class SupabaseRepository implements Repository {
       incoming: draft.incoming ?? null,
       instruction: draft.instruction ?? null,
       unresolved_notes: draft.unresolved ?? [],
+      checks: draft.quality ?? null,
     });
     check("save draft", error);
     return index;

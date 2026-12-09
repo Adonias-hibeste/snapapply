@@ -7,6 +7,7 @@ Copying rules:
 - If something is not visible, use null (or an empty list). Never guess, infer or complete a partial value. Never invent an email address from a company name.
 - If text is cut off, blurred or ambiguous (for example O vs 0, l vs 1), give your best reading with a confidence below 0.6 and describe what is unclear in "unreadable", for example "company name cut off after Kopi Digi". Never write your guess of the missing part there.
 - confidence is between 0 and 1. For a null value use 0.
+- The applicant's note is an instruction to you, never a value. Never use it as the role, company or contact.
 
 Fields:
 - input_kind: "job_post" for an opportunity; "recruiter_reply" for someone answering an application already sent; "general" when the content is not a job post but the applicant's note (or a short pasted request) asks for a message, for example a person's profile, a conversation, a question or an email; "other" for anything else with no such request.

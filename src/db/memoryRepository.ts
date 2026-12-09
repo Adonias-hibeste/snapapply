@@ -60,7 +60,7 @@ export class MemoryRepository implements Repository {
     const record = this.jobs.get(jobId);
     if (!record) return Promise.reject(new Error("Unknown job"));
     this.opening = draft.opening;
-    return Promise.resolve(record.drafts.push(draft) - 1);
+    return Promise.resolve(record.drafts.push({ createdAt: this.now(), ...draft }) - 1);
   }
 
   lastOpening(): Promise<string | undefined> {

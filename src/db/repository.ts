@@ -1,5 +1,6 @@
 import type { DraftKind } from "../pipeline/channelSpecs.js";
 import type { DraftContent } from "../pipeline/draftSchema.js";
+import type { QualityItem } from "../pipeline/quality.js";
 import type { Channel, JobExtraction } from "../pipeline/schema.js";
 
 export const STATUSES = [
@@ -24,6 +25,8 @@ export interface StoredDraft {
   incoming?: string | undefined;
   instruction?: string | undefined;
   unresolved?: string[] | undefined;
+  quality?: QualityItem[] | undefined;
+  createdAt?: Date | undefined;
 }
 
 export interface JobRecord {
