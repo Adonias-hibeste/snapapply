@@ -1,4 +1,4 @@
-import { Bot, type Context } from "grammy";
+import { Bot, InlineKeyboard, type Context } from "grammy";
 import type { BotFullInfo } from "grammy/types";
 import type { Logger } from "pino";
 import type { ImageInput } from "../ai/provider.js";
@@ -20,6 +20,7 @@ export interface BotDeps {
   profiles: ProfileCommands;
   logger: Logger;
   botInfo?: BotFullInfo;
+  appUrl?: string | undefined;
 }
 
 export const WELCOME = [
@@ -58,6 +59,7 @@ export const HELP = [
   "",
   "<b>Settings</b>",
   "/settings  follow-up days, note limit, tone",
+  "/app  open the companion app",
 ].join("\n");
 
 const IMAGE_TYPES: readonly string[] = ["image/jpeg", "image/png", "image/webp"];
@@ -92,13 +94,22 @@ async function sampleChannel(drafting: Drafting): Promise<SampleChannel | null> 
 }
 
 export function createBot(deps: BotDeps): Bot {
-  const { token, ownerId, updates, intake, drafting, tracking, profiles, logger, botInfo } = deps;
+  const { token, ownerId, updates, intake, drafting, tracking, profiles, logger, botInfo, appUrl } =
+    deps;
+  const appButton = appUrl ? new InlineKeyboard().webApp("Open app", appUrl) : undefined;
   const bot = new Bot(token, botInfo ? { botInfo } : {});
 
   bot.use(allowlist(ownerId));
   bot.use(dedupe(updates));
 
-  bot.command("start", (ctx) => ctx.reply(WELCOME, { parse_mode: "HTML" }));
+  bot.command("start", (ctx) =>
+    ctx.reply(WELCOME, { parse_mode: "HTML", ...(appButton ? { reply_markup: appButton } : {}) }),
+  );
+  bot.command("app", (ctx) =>
+    appButton
+      ? ctx.reply("Your applications, follow-ups and stats.", { reply_markup: appButton })
+      : ctx.reply("The app is only available on the live server."),
+  );
   bot.command("help", (ctx) => ctx.reply(HELP, { parse_mode: "HTML" }));
   bot.command("profile", (ctx) => profiles.profile(replier(ctx)));
   bot.command("style", (ctx) => profiles.style(ctx.match, replier(ctx)));
