@@ -1,6 +1,9 @@
 import { Hono, type Context } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
-import type { JobRecord, Repository } from "../db/repository.js";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Repository } from "../db/repository.js";
+import { applyStatus, isStatus, snoozeFollowup } from "../bot/tracking.js";
 import {
   createSession,
   readSession,
@@ -10,6 +13,7 @@ import {
   verifyLoginWidget,
   type TelegramUser,
 } from "./auth.js";
+import { applicationDetail, applicationSummary, computeStats } from "./views.js";
 
 export interface ApiDeps {
   botToken: string;
@@ -17,29 +21,19 @@ export interface ApiDeps {
   ownerId: number;
   repo: Repository;
   production: boolean;
+  // Demo mode shows fictional data and says so on screen.
+  demo?: boolean;
+  // Drafts a follow-up and sends it to the owner's Telegram chat. Missing where there is no bot.
+  draftFollowUp?: (id: string) => Promise<void>;
+  now?: () => Date;
 }
 
 type Env = { Variables: { userId: number } };
 
 const PRIVATE = { error: "This app is private." } as const;
 const APPLICATION_LIMIT = 200;
-
-export function applicationSummary(record: JobRecord) {
-  const { job } = record;
-  return {
-    id: record.id,
-    role: job.role.value,
-    company: job.company.value,
-    contact: job.contact_name.value,
-    kind: job.input_kind === "general" ? "message" : "application",
-    channel: record.drafts.at(-1)?.channel ?? job.channel,
-    status: record.status,
-    versions: record.drafts.length,
-    createdAt: record.createdAt.toISOString(),
-    sentAt: record.sentAt?.toISOString() ?? null,
-    followupDueAt: record.followupDueAt?.toISOString() ?? null,
-  };
-}
+// Written by hand from the latest evaluation runs, see docs/EVALS.md.
+const EVALS_FILE = join(process.cwd(), "evals", "results.json");
 
 const cookie = (header: string | undefined): string | undefined =>
   header
@@ -65,7 +59,9 @@ export function createApi(deps: ApiDeps) {
   // Only the owner gets in. Telegram proves who the person is, this decides whether they may enter.
   const owner = (user: TelegramUser | null): user is TelegramUser => user?.id === ownerId;
 
-  api.get("/config", (c) => c.json({ botUsername: deps.botUsername }));
+  const now = deps.now ?? (() => new Date());
+
+  api.get("/config", (c) => c.json({ botUsername: deps.botUsername, demo: deps.demo ?? false }));
 
   api.post("/auth/telegram", async (c) => {
     const body: { initData?: unknown; widget?: unknown } = await c.req
@@ -111,6 +107,72 @@ export function createApi(deps: ApiDeps) {
   api.get("/applications", async (c) => {
     const records = await repo.recentJobs(APPLICATION_LIMIT);
     return c.json({ applications: records.map(applicationSummary) });
+  });
+
+  api.get("/applications/:id", async (c) => {
+    const record = await repo.getJob(c.req.param("id"));
+    if (!record) return c.json({ error: "This application no longer exists." }, 404);
+    const [events, settings] = await Promise.all([repo.statusEvents(), repo.getSettings()]);
+    return c.json(applicationDetail(record, events, settings.connectionNoteLimit));
+  });
+
+  api.patch("/applications/:id", async (c) => {
+    const body: { status?: unknown } = await c.req.json<{ status?: unknown }>().catch(() => ({}));
+    if (typeof body.status !== "string" || !isStatus(body.status)) {
+      return c.json({ error: "Unknown status." }, 400);
+    }
+    const record = await repo.getJob(c.req.param("id"));
+    if (!record) return c.json({ error: "This application no longer exists." }, 404);
+    const message = await applyStatus(repo, record, body.status, now());
+    const updated = await repo.getJob(record.id);
+    return c.json({ message, application: updated ? applicationSummary(updated) : null });
+  });
+
+  api.post("/applications/:id/snooze", async (c) => {
+    const record = await repo.getJob(c.req.param("id"));
+    if (record?.status !== "sent") {
+      return c.json({ error: "This application is not waiting for an answer." }, 409);
+    }
+    const due = await snoozeFollowup(repo, record.id, now());
+    return c.json({ followupDueAt: due.toISOString() });
+  });
+
+  api.post("/applications/:id/follow-up", async (c) => {
+    if (!deps.draftFollowUp) {
+      return c.json(
+        { error: "Follow-ups are drafted by the bot, which is not running here." },
+        503,
+      );
+    }
+    const record = await repo.getJob(c.req.param("id"));
+    if (!record) return c.json({ error: "This application no longer exists." }, 404);
+    // The draft takes a while and arrives in Telegram, so the app does not wait for it.
+    void deps.draftFollowUp(record.id);
+    return c.json({ ok: true }, 202);
+  });
+
+  api.get("/follow-ups", async (c) => {
+    const records = await repo.sentJobs();
+    return c.json({ followUps: records.map(applicationSummary) });
+  });
+
+  api.get("/stats", async (c) => {
+    const today = now();
+    const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
+    const [records, events, cost] = await Promise.all([
+      repo.recentJobs(1000),
+      repo.statusEvents(),
+      repo.costSince(monthStart),
+    ]);
+    return c.json(computeStats(records, events, today, cost));
+  });
+
+  api.get("/evals", (c) => {
+    try {
+      return c.json(JSON.parse(readFileSync(EVALS_FILE, "utf8")) as unknown);
+    } catch {
+      return c.json({ error: "No evaluation results yet." }, 404);
+    }
   });
 
   api.notFound((c) => c.json({ error: "Not found." }, 404));

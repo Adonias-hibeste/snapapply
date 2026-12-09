@@ -2,6 +2,7 @@ import { createHash, createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { MemoryRepository } from "../db/memoryRepository.js";
 import { testJob } from "../pipeline/testJob.js";
+import { demoRepository } from "../demo/seed.js";
 import { createWeb } from "./web.js";
 
 const TOKEN = "123456:TEST-token-that-is-long-enough-xyz";
@@ -21,8 +22,7 @@ function login(id: number): Record<string, string> {
   return { ...fields, hash: createHmac("sha256", secret).update(check).digest("hex") };
 }
 
-function setup(production = true) {
-  const repo = new MemoryRepository();
+function setup(production = true, repo = new MemoryRepository()) {
   const web = createWeb({
     botToken: TOKEN,
     botUsername: "snapapply_test_bot",
@@ -30,6 +30,7 @@ function setup(production = true) {
     repo,
     production,
     appDir: "/nonexistent",
+    now: () => new Date("2026-12-09T12:00:00Z"),
   });
   const call = (path: string, init?: RequestInit) =>
     web.fetch(new Request(`http://localhost${path}`, init));
@@ -77,5 +78,75 @@ describe("app api", () => {
   it("offers the development sign-in only outside production", async () => {
     expect((await setup(true).call("/api/auth/dev", post({}))).status).toBe(401);
     expect((await setup(false).call("/api/auth/dev", post({}))).status).toBe(200);
+  });
+
+  async function signedIn(repo?: MemoryRepository) {
+    const ctx = setup(true, repo);
+    const res = await ctx.call("/api/auth/telegram", post({ widget: login(OWNER) }));
+    const cookie = (res.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
+    const as = (path: string, init: RequestInit = {}) => {
+      const headers = new Headers(init.headers);
+      headers.set("cookie", cookie);
+      return ctx.call(path, { ...init, headers });
+    };
+    return { ...ctx, as };
+  }
+
+  it("shows one application with its versions and timeline", async () => {
+    const repo = await demoRepository(new Date("2026-12-09T12:00:00Z"));
+    const { as } = await signedIn(repo);
+    const list = (await (await as("/api/applications")).json()) as {
+      applications: { id: string; company: string }[];
+    };
+    const kestrel = list.applications.find((a) => a.company === "Kestrel Pay");
+    const detail = (await (await as(`/api/applications/${kestrel?.id ?? ""}`)).json()) as {
+      versions: { number: number; instruction: string | null }[];
+      timeline: { label: string }[];
+    };
+    expect(detail.versions.map((v) => v.number)).toEqual([1, 2]);
+    expect(detail.versions[1]?.instruction).toContain("shorter");
+    expect(detail.timeline.map((t) => t.label)).toEqual(
+      expect.arrayContaining(["Post read", "First draft", "Marked sent", "Marked interview"]),
+    );
+  });
+
+  it("changes a status and sets the follow-up date when sent", async () => {
+    const { as, repo } = await signedIn();
+    const record = await repo.createJob(testJob());
+    const res = await as(`/api/applications/${record.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ status: "sent" }),
+    });
+    const body = (await res.json()) as { application: { status: string; followupDueAt: string } };
+    expect(body.application.status).toBe("sent");
+    expect(body.application.followupDueAt).toBe("2026-12-14T12:00:00.000Z");
+    const bad = await as(`/api/applications/${record.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: "lost" }),
+    });
+    expect(bad.status).toBe(400);
+  });
+
+  it("explains that follow-ups need the bot when it is not running", async () => {
+    const { as, repo } = await signedIn();
+    const record = await repo.createJob(testJob());
+    const res = await as(`/api/applications/${record.id}/follow-up`, { method: "POST" });
+    expect(res.status).toBe(503);
+  });
+
+  it("returns stats and evaluation results", async () => {
+    const repo = await demoRepository(new Date("2026-12-09T12:00:00Z"));
+    const { as } = await signedIn(repo);
+    const stats = (await (await as("/api/stats")).json()) as {
+      totals: { applications: number; sent: number; replied: number; offers: number };
+      perWeek: unknown[];
+    };
+    expect(stats.totals).toEqual(
+      expect.objectContaining({ applications: 12, sent: 11, replied: 6, offers: 1 }),
+    );
+    expect(stats.perWeek).toHaveLength(8);
+    const evals = (await (await as("/api/evals")).json()) as { endToEnd: { posts: number } };
+    expect(evals.endToEnd.posts).toBe(16);
   });
 });

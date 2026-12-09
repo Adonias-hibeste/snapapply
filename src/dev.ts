@@ -8,7 +8,7 @@ import { createWeb } from "./http/web.js";
 
 const env = loadEnv();
 const logger = createLogger({ level: env.LOG_LEVEL, pretty: true });
-const { bot, repo } = buildApp(env, logger);
+const { bot, repo, draftFollowUp } = buildApp(env, logger);
 
 await assertDatabaseReady(repo);
 const { url: liveWebhook } = await bot.api.getWebhookInfo();
@@ -29,6 +29,7 @@ const web = createWeb({
   repo,
   production: false,
   appDir: join(process.cwd(), "dist", "web"),
+  draftFollowUp,
 });
 createServer(web.handle).listen(env.PORT, () => {
   logger.info({ port: env.PORT }, "app api listening");

@@ -3,7 +3,7 @@ import type { Logger } from "pino";
 import { OpenRouterProvider } from "./ai/openrouter.js";
 import { createBot } from "./bot/bot.js";
 import { telegramDownloader } from "./bot/download.js";
-import { Intake } from "./bot/intake.js";
+import { Intake, type Reply } from "./bot/intake.js";
 import { MemoryUpdateStore, type UpdateStore } from "./bot/middleware/dedupe.js";
 import type { Env } from "./config/env.js";
 import { createDb } from "./db/client.js";
@@ -22,6 +22,8 @@ export interface App {
   intake: Intake;
   repo: Repository;
   appUrl: string | undefined;
+  // Drafts a follow-up from the app. The result arrives in the owner's Telegram chat.
+  draftFollowUp: (id: string) => Promise<void>;
 }
 
 // The companion app needs a public https address, because Telegram only opens Mini Apps over https.
@@ -98,5 +100,26 @@ export function buildApp(env: Env, logger: Logger): App {
     logger,
     appUrl: appUrlFor(env),
   });
-  return { bot, intake, repo, appUrl: appUrlFor(env) };
+  const chat = env.OWNER_TELEGRAM_ID;
+  const toOwner: Reply = async (text, options) =>
+    (
+      await bot.api.sendMessage(chat, text, {
+        ...(options?.html ? { parse_mode: "HTML" as const } : {}),
+        ...(options?.keyboard ? { reply_markup: options.keyboard } : {}),
+        link_preview_options: { is_disabled: true },
+      })
+    ).message_id;
+  toOwner.edit = async (messageId, text, options) => {
+    await bot.api.editMessageText(chat, messageId, text, {
+      ...(options?.html ? { parse_mode: "HTML" as const } : {}),
+      ...(options?.keyboard ? { reply_markup: options.keyboard } : {}),
+      link_preview_options: { is_disabled: true },
+    });
+  };
+  const draftFollowUp = (id: string): Promise<void> => {
+    intake.run(toOwner, () => drafting.followUp(id, toOwner));
+    return Promise.resolve();
+  };
+
+  return { bot, intake, repo, appUrl: appUrlFor(env), draftFollowUp };
 }

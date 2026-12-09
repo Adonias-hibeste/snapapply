@@ -14,9 +14,6 @@ const LOG_SIZE = 10;
 const SNOOZE_DAYS = 3;
 const TONES = ["neutral", "warm", "formal", "confident"];
 
-const isStatus = (value: string): value is JobStatus =>
-  (STATUSES as readonly string[]).includes(value);
-
 export function statusKeyboard(record: JobRecord): InlineKeyboard {
   const keyboard = new InlineKeyboard();
   const options = STATUSES.filter((s) => s !== "drafted" && s !== record.status);
@@ -35,6 +32,40 @@ export const reminderKeyboard = (id: string): InlineKeyboard =>
     .text("Mark no reply", `s|${id}|no_reply`)
     .text(`Snooze ${SNOOZE_DAYS} days`, `z|${id}`);
 
+export const isStatus = (value: string): value is JobStatus =>
+  (STATUSES as readonly string[]).includes(value);
+
+// Changes a job's status and its follow-up date. Used by the bot buttons and by the app.
+export async function applyStatus(
+  repo: Repository,
+  record: JobRecord,
+  status: JobStatus,
+  now: Date,
+): Promise<string> {
+  if (status !== "sent") {
+    await repo.updateJob(record.id, { status, followupDueAt: null });
+    return `${jobLabel(record)}: ${STATUS_LABELS[status]}.`;
+  }
+  if (record.status === "sent") {
+    await repo.updateJob(record.id, { followupDueAt: null });
+    return `Noted. I won't remind you about ${jobLabel(record)} again.`;
+  }
+  const { followupDays } = await repo.getSettings();
+  await repo.updateJob(record.id, {
+    status: "sent",
+    sentAt: now,
+    followupDueAt: new Date(now.getTime() + followupDays * DAY_MS),
+    followupPromptedAt: null,
+  });
+  return `Marked as sent: ${jobLabel(record)}. I'll check with you in ${followupDays} days.`;
+}
+
+export async function snoozeFollowup(repo: Repository, id: string, now: Date): Promise<Date> {
+  const due = new Date(now.getTime() + SNOOZE_DAYS * DAY_MS);
+  await repo.updateJob(id, { followupDueAt: due, followupPromptedAt: null });
+  return due;
+}
+
 export class Tracking {
   constructor(
     private readonly repo: Repository,
@@ -47,28 +78,7 @@ export class Tracking {
       await reply("I can't find that job any more.");
       return;
     }
-    if (status !== "sent") {
-      await this.repo.updateJob(id, { status, followupDueAt: null });
-      await reply(`${jobLabel(record)}: ${STATUS_LABELS[status]}.`);
-      return;
-    }
-
-    const now = this.now();
-    if (record.status === "sent") {
-      await this.repo.updateJob(id, { followupDueAt: null });
-      await reply(`Noted. I won't remind you about ${jobLabel(record)} again.`);
-      return;
-    }
-    const { followupDays } = await this.repo.getSettings();
-    await this.repo.updateJob(id, {
-      status: "sent",
-      sentAt: now,
-      followupDueAt: new Date(now.getTime() + followupDays * DAY_MS),
-      followupPromptedAt: null,
-    });
-    await reply(
-      `Marked as sent: ${jobLabel(record)}. I'll check with you in ${followupDays} days.`,
-    );
+    await reply(await applyStatus(this.repo, record, status, this.now()));
   }
 
   async snooze(id: string, reply: Reply): Promise<void> {
@@ -77,10 +87,7 @@ export class Tracking {
       await reply("That job is not waiting for an answer.");
       return;
     }
-    await this.repo.updateJob(id, {
-      followupDueAt: new Date(this.now().getTime() + SNOOZE_DAYS * DAY_MS),
-      followupPromptedAt: null,
-    });
+    await snoozeFollowup(this.repo, id, this.now());
     await reply(`I'll ask again about ${jobLabel(record)} in ${SNOOZE_DAYS} days.`);
   }
 

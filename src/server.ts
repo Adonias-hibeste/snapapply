@@ -13,7 +13,7 @@ if (!env.TELEGRAM_WEBHOOK_SECRET) {
   throw new Error("TELEGRAM_WEBHOOK_SECRET is required for webhook mode");
 }
 
-const { bot, intake, repo, appUrl } = buildApp(env, logger);
+const { bot, intake, repo, appUrl, draftFollowUp } = buildApp(env, logger);
 await assertDatabaseReady(repo);
 await bot.init();
 
@@ -24,6 +24,7 @@ const web = createWeb({
   repo,
   production: env.NODE_ENV === "production",
   appDir: join(process.cwd(), "dist", "web"),
+  draftFollowUp,
 });
 
 const { server, drain } = createWebhookServer({

@@ -1,0 +1,68 @@
+{
+  "updated": "2026-11-29",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "note": "Fictional posts and a made-up profile, so anyone can rerun them. See docs/EVALS.md.",
+  "endToEnd": {
+    "posts": 16,
+    "drafted": 12,
+    "medianSeconds": 26.8,
+    "costUsd": 0.11,
+    "measures": [
+      { "name": "Extracted fields correct", "passed": 114, "total": 116 },
+      { "name": "Required codes and answers present", "passed": 12, "total": 12 },
+      { "name": "Within the channel length limit", "passed": 11, "total": 12 },
+      { "name": "No banned phrases", "passed": 12, "total": 12 },
+      { "name": "Style rules kept", "passed": 12, "total": 12 },
+      { "name": "No unsupported claim left after review", "passed": 10, "total": 12 }
+    ]
+  },
+  "truthReview": {
+    "description": "Eleven false claims and seven true statements hidden in ordinary messages, two runs each.",
+    "rows": [
+      {
+        "setting": "Reasoning on (used)",
+        "caught": 22,
+        "claims": 22,
+        "falseAlarms": 1,
+        "trueStatements": 12
+      },
+      {
+        "setting": "Reasoning off",
+        "caught": 22,
+        "claims": 22,
+        "falseAlarms": 4,
+        "trueStatements": 12
+      }
+    ]
+  },
+  "extraction": {
+    "description": "Each post as text and as a rendered screenshot, 32 runs.",
+    "rows": [
+      {
+        "setting": "Reasoning off (used)",
+        "accuracy": 0.974,
+        "medianSeconds": 1.4,
+        "costPerPost": 0.0005
+      },
+      { "setting": "Reasoning on", "accuracy": 0.987, "medianSeconds": 6.5, "costPerPost": 0.0036 }
+    ]
+  },
+  "changes": [
+    {
+      "observed": "A draft offered a monthly rate nobody had given, and the review passed it",
+      "change": "Money amounts must come from the profile or the user, checked in code"
+    },
+    {
+      "observed": "Drafts described how a project worked with no such fact",
+      "change": "Stricter drafting and review instructions"
+    },
+    {
+      "observed": "A fast run dropped a required code word",
+      "change": "Announced codes are also found by pattern"
+    },
+    {
+      "observed": "A review ran out of output tokens and the draft was lost",
+      "change": "Fallback setting, then the draft is kept with a warning"
+    }
+  ]
+}
