@@ -1,0 +1,28 @@
+{
+  "name": "applyvue-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "shots": "tsx capture.ts",
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts ApplyvueDemo out/applyvue-demo.mp4"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@remotion/cli": "4.0.549",
+    "lucide-react": "^1.89.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@remotion/bundler": "4.0.549",
+    "@remotion/renderer": "4.0.549",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "playwright-core": "1.65.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
