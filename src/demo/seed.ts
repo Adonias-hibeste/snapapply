@@ -376,6 +376,7 @@ export async function demoRepository(now = new Date()): Promise<MemoryRepository
     }
   }
   clock = now;
+  await repo.updateSettings({ timezone: "Africa/Nairobi" });
   await repo.recordAiCall({
     jobId: null,
     stage: "draft",
