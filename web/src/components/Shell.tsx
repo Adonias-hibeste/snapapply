@@ -1,6 +1,5 @@
 import {
   BellRing,
-  CalendarClock,
   ChartColumn,
   Ellipsis,
   Gauge,
@@ -10,7 +9,6 @@ import {
   Settings,
   SquareKanban,
   Sun,
-  UserRound,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -18,6 +16,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "../lib/auth";
+import { useConfig } from "../lib/queries";
 import { haptic, inTelegram } from "../lib/telegram";
 import { applyThemeChoice, savedTheme, type ThemeChoice } from "../lib/theme";
 
@@ -32,10 +31,8 @@ export interface Screen {
 export const SCREENS: Screen[] = [
   { path: "/", label: "Tracker", icon: SquareKanban, tab: true },
   { path: "/follow-ups", label: "Follow-ups", icon: BellRing, tab: true },
-  { path: "/interviews", label: "Interviews", icon: CalendarClock },
   { path: "/stats", label: "Stats", icon: ChartColumn, tab: true },
   { path: "/evals", label: "Evals", icon: Gauge },
-  { path: "/profile", label: "Profile", icon: UserRound },
   { path: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -49,7 +46,9 @@ const cx = (...parts: (string | false)[]) => parts.filter(Boolean).join(" ");
 
 function NavLink({ screen, compact = false }: { screen: Screen; compact?: boolean }) {
   const [location] = useLocation();
-  const active = location === screen.path;
+  // An application's page belongs to the tracker.
+  const active =
+    location === screen.path || (screen.path === "/" && location.startsWith("/applications/"));
   const Icon = screen.icon;
   return (
     <Link
@@ -183,7 +182,17 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-export function Shell({ title, children }: { title: string; children: ReactNode }) {
+function DemoBanner() {
+  const config = useConfig();
+  if (!config.data?.demo) return null;
+  return (
+    <p className="border-b border-border bg-accent/10 px-4 py-1.5 text-center text-caption text-text sm:px-6 lg:px-8">
+      Demo data. Sam Okello and every company here are fictional.
+    </p>
+  );
+}
+
+export function Shell({ title, children }: { title: string | null; children: ReactNode }) {
   const { signOut } = useAuth();
   const [more, setMore] = useState(false);
 
@@ -215,10 +224,13 @@ export function Shell({ title, children }: { title: string; children: ReactNode 
       </aside>
 
       <div className="flex min-w-0 flex-col pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-0">
-        <header className="px-4 pt-6 pb-4 sm:px-6 lg:px-8 lg:pt-10">
-          <h1 className="text-title font-semibold lg:text-display">{title}</h1>
-        </header>
-        <main className="w-full max-w-[1200px] flex-1 px-4 pb-8 sm:px-6 lg:px-8">{children}</main>
+        <DemoBanner />
+        {title && (
+          <header className="px-4 pt-6 pb-4 sm:px-6 lg:px-8 lg:pt-10">
+            <h1 className="text-title font-semibold lg:text-display">{title}</h1>
+          </header>
+        )}
+        <main className="w-full max-w-[1280px] flex-1 px-4 pb-8 sm:px-6 lg:px-8">{children}</main>
       </div>
 
       <nav

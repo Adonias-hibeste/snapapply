@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { ToastProvider } from "./components/kit";
 import { ApiError } from "./lib/api";
 import { startTelegram } from "./lib/telegram";
 import { applyThemeChoice, savedTheme } from "./lib/theme";
@@ -25,7 +26,9 @@ if (root) {
   createRoot(root).render(
     <StrictMode>
       <QueryClientProvider client={queries}>
-        <App />
+        <ToastProvider>
+          <App />
+        </ToastProvider>
       </QueryClientProvider>
     </StrictMode>,
   );

@@ -60,7 +60,7 @@ export function StatusBadge({ status }: { status: Status }) {
   return (
     <span
       className={cx(
-        "inline-flex h-6 items-center gap-1.5 rounded-input border border-border px-2 text-caption font-medium",
+        "inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-input border border-border px-2 text-caption font-medium",
         STATUS_TONES[status],
       )}
     >
