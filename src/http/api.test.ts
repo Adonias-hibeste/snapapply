@@ -143,7 +143,7 @@ describe("app api", () => {
       perWeek: unknown[];
     };
     expect(stats.totals).toEqual(
-      expect.objectContaining({ applications: 12, sent: 11, replied: 6, offers: 1 }),
+      expect.objectContaining({ applications: 21, sent: 20, replied: 11, offers: 1 }),
     );
     expect(stats.perWeek).toHaveLength(8);
     const evals = (await (await as("/api/evals")).json()) as { endToEnd: { posts: number } };

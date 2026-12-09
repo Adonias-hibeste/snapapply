@@ -306,6 +306,178 @@ const JOBS: DemoJob[] = [
       { to: "no_reply", daysAgo: 35 },
     ],
   },
+  {
+    role: "Flutter Developer",
+    company: "Bluebird Health",
+    contact: "Ruth Abebe",
+    channel: "upwork",
+    daysAgo: 1,
+    versions: [
+      {
+        body: "Hi Ruth,\n\nI saw the Flutter Developer role at Bluebird Health. I build Flutter products end to end, including the Node.js API behind Tidewater's booking app.\n\nWould a short call this week work?\n\nSam",
+        fit: 74,
+        reasons: ["+ Flutter booking app at Tidewater Apps", "- No health product in profile"],
+        daysAgo: 1,
+      },
+    ],
+    path: [{ to: "sent", daysAgo: 1 }],
+  },
+  {
+    role: "Senior TypeScript Engineer",
+    company: "Quartz Analytics",
+    contact: "Marco Rossi",
+    email: "jobs@quartz.example",
+    channel: "email",
+    daysAgo: 3,
+    versions: [
+      {
+        subject: "Senior TypeScript Engineer: Sam Okello",
+        body: "Hi Marco,\n\nI saw the Senior TypeScript Engineer role at Quartz Analytics. I build TypeScript products end to end, including the Node.js API behind Tidewater's booking app.\n\nWould a short call this week work?\n\nSam",
+        fit: 82,
+        reasons: ["+ TypeScript and Postgres", "+ RAG features"],
+        daysAgo: 3,
+      },
+    ],
+    path: [
+      { to: "sent", daysAgo: 3 },
+      { to: "replied", daysAgo: 1 },
+    ],
+  },
+  {
+    role: "Mobile Lead",
+    company: "Ember Fitness",
+    contact: "Hana Kim",
+    channel: "linkedin_message",
+    daysAgo: 5,
+    versions: [
+      {
+        body: "Hi Hana,\n\nI saw the Mobile Lead role at Ember Fitness. I build Flutter products end to end, including the Node.js API behind Tidewater's booking app.\n\nWould a short call this week work?\n\nSam",
+        fit: 68,
+        reasons: ["+ Flutter and React Native", "- No lead role in profile"],
+        daysAgo: 5,
+      },
+    ],
+    path: [{ to: "sent", daysAgo: 5 }],
+  },
+  {
+    role: "AI Engineer",
+    company: "Ridgeline Legal",
+    contact: "Peter Walsh",
+    email: "jobs@ridgeline.example",
+    channel: "email",
+    daysAgo: 6,
+    versions: [
+      {
+        subject: "AI Engineer: Sam Okello",
+        body: "Hi Peter,\n\nI saw the AI Engineer role at Ridgeline Legal. I build TypeScript products end to end, including the Node.js API behind Tidewater's booking app.\n\nWould a short call this week work?\n\nSam",
+        fit: 80,
+        reasons: ["+ RAG with tool calling", "- No legal work in profile"],
+        daysAgo: 6,
+      },
+    ],
+    path: [
+      { to: "sent", daysAgo: 6 },
+      { to: "rejected", daysAgo: 2 },
+    ],
+  },
+  {
+    role: "Full-stack Engineer",
+    company: "Tandem Travel",
+    contact: "Leila Haddad",
+    channel: "upwork",
+    daysAgo: 8,
+    versions: [
+      {
+        body: "Hi Leila,\n\nI saw the Full-stack Engineer role at Tandem Travel. I build TypeScript products end to end, including the Node.js API behind Tidewater's booking app.\n\nWould a short call this week work?\n\nSam",
+        fit: 78,
+        reasons: ["+ Next.js and Postgres", "+ Booking flows"],
+        daysAgo: 8,
+      },
+    ],
+    path: [
+      { to: "sent", daysAgo: 8 },
+      { to: "replied", daysAgo: 4 },
+    ],
+  },
+  {
+    role: "React Native Engineer",
+    company: "Mosaic Learning",
+    contact: "Ben Carter",
+    channel: "chat",
+    daysAgo: 10,
+    versions: [
+      {
+        body: "Hi Ben,\n\nI saw the React Native Engineer role at Mosaic Learning. I build TypeScript products end to end, including the Node.js API behind Tidewater's booking app.\n\nWould a short call this week work?\n\nSam",
+        fit: 73,
+        reasons: ["+ React Native"],
+        daysAgo: 10,
+      },
+    ],
+    path: [
+      { to: "sent", daysAgo: 10 },
+      { to: "no_reply", daysAgo: 2 },
+    ],
+  },
+  {
+    role: "Node.js Engineer",
+    company: "Granite Freight",
+    contact: "Aisha Bello",
+    email: "jobs@granite.example",
+    channel: "email",
+    daysAgo: 13,
+    versions: [
+      {
+        subject: "Node.js Engineer: Sam Okello",
+        body: "Hi Aisha,\n\nI saw the Node.js Engineer role at Granite Freight. I build TypeScript products end to end, including the Node.js API behind Tidewater's booking app.\n\nWould a short call this week work?\n\nSam",
+        fit: 76,
+        reasons: ["+ Node.js APIs on Postgres"],
+        daysAgo: 13,
+      },
+    ],
+    path: [
+      { to: "sent", daysAgo: 13 },
+      { to: "replied", daysAgo: 9 },
+      { to: "interview", daysAgo: 6 },
+    ],
+  },
+  {
+    role: "Flutter Engineer",
+    company: "Lighthouse Bank",
+    contact: "Yusuf Ali",
+    channel: "linkedin_message",
+    daysAgo: 15,
+    versions: [
+      {
+        body: "Hi Yusuf,\n\nI saw the Flutter Engineer role at Lighthouse Bank. I build Flutter products end to end, including the Node.js API behind Tidewater's booking app.\n\nWould a short call this week work?\n\nSam",
+        fit: 70,
+        reasons: ["+ Flutter", "- No banking work in profile"],
+        daysAgo: 15,
+      },
+    ],
+    path: [
+      { to: "sent", daysAgo: 15 },
+      { to: "no_reply", daysAgo: 3 },
+    ],
+  },
+  {
+    role: "AI Product Developer",
+    company: "Nimbus CRM",
+    contact: "Sara Lind",
+    channel: "upwork",
+    daysAgo: 18,
+    versions: [
+      {
+        body: "Hi Sara,\n\nI saw the AI Product Developer role at Nimbus CRM. I build TypeScript products end to end, including the Node.js API behind Tidewater's booking app.\n\nWould a short call this week work?\n\nSam",
+        fit: 83,
+        reasons: ["+ LLM features in TypeScript", "+ Evaluation sets"],
+        daysAgo: 18,
+      },
+    ],
+    path: [
+      { to: "sent", daysAgo: 18 },
+      { to: "replied", daysAgo: 15 },
+    ],
+  },
 ];
 
 function extraction(demo: DemoJob): JobExtraction {
