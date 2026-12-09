@@ -2,7 +2,7 @@ import { inTelegram } from "./telegram";
 
 export type ThemeChoice = "system" | "light" | "dark";
 
-const KEY = "snapapply.theme";
+const KEY = "applyvue.theme";
 
 // Storage can be blocked, for example in a private window, so every access is guarded.
 export function savedTheme(): ThemeChoice {

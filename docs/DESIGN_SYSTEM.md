@@ -1,6 +1,6 @@
 # Design system
 
-SnapApply is a personal productivity tool. It should feel calm, sharp and quick: dense enough
+Applyvue is a personal productivity tool. It should feel calm, sharp and quick: dense enough
 for daily use, with one warm accent that is its own.
 
 ## Principles
@@ -14,7 +14,7 @@ for daily use, with one warm accent that is its own.
 ## Colour
 
 Tokens are CSS variables. Inside Telegram the neutrals map to Telegram's theme parameters
-(`--tg-theme-bg-color` and others), so the app matches the user's Telegram theme. The accent stays SnapApply amber.
+(`--tg-theme-bg-color` and others), so the app matches the user's Telegram theme. The accent stays Applyvue amber.
 
 | Token          | Dark      | Light     | Use                                    |
 | -------------- | --------- | --------- | -------------------------------------- |

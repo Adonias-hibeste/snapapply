@@ -25,7 +25,7 @@ function login(id: number): Record<string, string> {
 function setup(production = true, repo = new MemoryRepository()) {
   const web = createWeb({
     botToken: TOKEN,
-    botUsername: "snapapply_test_bot",
+    botUsername: "applyvue_test_bot",
     ownerId: OWNER,
     repo,
     production,

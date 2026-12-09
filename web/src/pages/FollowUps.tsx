@@ -56,7 +56,7 @@ export function FollowUps() {
   if (items.length === 0) {
     return (
       <StateMessage icon={BellRing} title="Nothing is waiting for an answer">
-        Mark a draft as sent and SnapApply reminds you to follow up if nobody replies.
+        Mark a draft as sent and Applyvue reminds you to follow up if nobody replies.
       </StateMessage>
     );
   }

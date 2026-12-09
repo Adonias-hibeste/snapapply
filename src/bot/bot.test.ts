@@ -23,8 +23,8 @@ const POST = `We are hiring a Backend Engineer at Kifiya Ledger Labs. Email tale
 const botInfo: BotFullInfo = {
   id: 999,
   is_bot: true,
-  first_name: "SnapApply",
-  username: "snapapply_test_bot",
+  first_name: "Applyvue",
+  username: "applyvue_test_bot",
   can_join_groups: false,
   can_read_all_group_messages: false,
   supports_inline_queries: false,

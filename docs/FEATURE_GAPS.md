@@ -1,6 +1,6 @@
 # Feature gaps
 
-An audit of SnapApply as it runs today, against the plan for a finished product. Each gap says
+An audit of Applyvue as it runs today, against the plan for a finished product. Each gap says
 what exists, what is missing and what it would take.
 
 ## What works today

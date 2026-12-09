@@ -125,7 +125,7 @@ export function Settings() {
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-muted">Sending</dt>
-              <dd>Never. SnapApply only drafts.</dd>
+              <dd>Never. Applyvue only drafts.</dd>
             </div>
           </dl>
         </Card>

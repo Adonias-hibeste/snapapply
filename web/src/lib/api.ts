@@ -20,7 +20,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     res = await fetch(`/api${path}`, { ...init, headers, credentials: "same-origin" });
   } catch {
-    throw new ApiError(0, "Can't reach SnapApply. Check your connection and try again.");
+    throw new ApiError(0, "Can't reach Applyvue. Check your connection and try again.");
   }
   const body = (await res.json().catch(() => ({}))) as { error?: string };
   if (!res.ok) throw new ApiError(res.status, body.error ?? "Something went wrong. Try again.");

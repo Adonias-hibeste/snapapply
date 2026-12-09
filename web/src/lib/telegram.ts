@@ -31,7 +31,7 @@ export const telegram = (): WebApp | undefined => window.Telegram?.WebApp;
 export const inTelegram = (): boolean => Boolean(telegram()?.initData);
 
 // Telegram's neutral colours replace ours, so the app looks native in the user's Telegram theme.
-// The accent stays SnapApply amber.
+// The accent stays Applyvue amber.
 function applyTheme(app: WebApp): void {
   const style = document.documentElement.style;
   const p = app.themeParams;

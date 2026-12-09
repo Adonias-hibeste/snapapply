@@ -27,7 +27,7 @@ built app), `/` (landing), `/case-study`, `/healthz`.
 ### First contact (/start)
 
 ```
-SnapApply turns a job post, a profile or any message into a reply in your voice.
+Applyvue turns a job post, a profile or any message into a reply in your voice.
 
 1. Send a screenshot, pasted text or a job link.
 2. Check what I understood and the quality report.

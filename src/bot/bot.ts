@@ -24,7 +24,7 @@ export interface BotDeps {
 }
 
 export const WELCOME = [
-  "<b>SnapApply</b>",
+  "<b>Applyvue</b>",
   "I turn a job post, a profile or any request into a message in your voice. I only draft. You decide what to send.",
   "",
   "<b>How it works</b>",

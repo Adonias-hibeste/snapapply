@@ -1,4 +1,4 @@
-# SnapApply
+# Applyvue
 
 **An AI agent that turns a job-post screenshot into a checked, ready-to-send application.**
 

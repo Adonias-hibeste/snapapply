@@ -9,7 +9,7 @@ import { appSubtitle, appTitle, shortDate } from "../lib/format";
 import { useApplications, useSetStatus } from "../lib/queries";
 
 type View = "board" | "list";
-const VIEW_KEY = "snapapply.view";
+const VIEW_KEY = "applyvue.view";
 
 function savedView(): View {
   try {
@@ -118,7 +118,7 @@ export function Tracker() {
         </StateMessage>
       ) : query.data.applications.length === 0 ? (
         <StateMessage icon={Inbox} title="No applications yet">
-          Send a job post or a request to the SnapApply bot. Every draft shows up here.
+          Send a job post or a request to the Applyvue bot. Every draft shows up here.
         </StateMessage>
       ) : apps.length === 0 ? (
         <StateMessage icon={Search} title="Nothing matches">
@@ -178,7 +178,7 @@ function Board({ apps }: { apps: Application[] }) {
   const drop = (column: (typeof COLUMNS)[number]) => (e: DragEvent) => {
     e.preventDefault();
     setOver(null);
-    const id = e.dataTransfer.getData("text/snapapply-id");
+    const id = e.dataTransfer.getData("text/applyvue-id");
     const app = apps.find((a) => a.id === id);
     if (!app || column.statuses.includes(app.status)) return;
     if (column.statuses.length > 1) setClosing(id);
@@ -285,7 +285,7 @@ function BoardCard({ app, index }: { app: Application; index: number }) {
         href={`/applications/${app.id}`}
         draggable
         onDragStart={(e: DragEvent) => {
-          e.dataTransfer.setData("text/snapapply-id", app.id);
+          e.dataTransfer.setData("text/applyvue-id", app.id);
           e.dataTransfer.effectAllowed = "move";
         }}
         className="group block cursor-grab rounded-card border border-border bg-surface p-3 shadow-sm shadow-black/5 transition-[border-color,transform] duration-150 hover:-translate-y-px hover:border-muted/50 active:cursor-grabbing"

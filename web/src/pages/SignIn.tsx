@@ -1,4 +1,4 @@
-import { LockKeyhole } from "lucide-react";
+import { LogoMark } from "../components/Logo";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../components/ui";
 import { api } from "../lib/api";
@@ -46,10 +46,8 @@ export function SignIn() {
   return (
     <main className="grid min-h-dvh place-items-center px-4">
       <div className="w-full max-w-sm rounded-sheet border border-border bg-surface p-8 text-center">
-        <span className="mx-auto grid size-10 place-items-center rounded-card bg-accent text-accent-fg">
-          <LockKeyhole size={20} strokeWidth={1.75} aria-hidden />
-        </span>
-        <h1 className="mt-4 text-title font-semibold">SnapApply</h1>
+        <LogoMark size={48} className="mx-auto" />
+        <h1 className="mt-4 text-title font-semibold tracking-[-0.02em]">Applyvue</h1>
         <p className="mt-1 text-small text-muted">
           A private workspace. Sign in with the Telegram account that owns it.
         </p>

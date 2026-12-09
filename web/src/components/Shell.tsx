@@ -16,7 +16,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "../lib/auth";
-import { useConfig } from "../lib/queries";
+import { Logo } from "./Logo";
 import { haptic, inTelegram } from "../lib/telegram";
 import { applyThemeChoice, savedTheme, type ThemeChoice } from "../lib/theme";
 
@@ -182,16 +182,6 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-function DemoBanner() {
-  const config = useConfig();
-  if (!config.data?.demo) return null;
-  return (
-    <p className="border-b border-border bg-accent/10 px-4 py-1.5 text-center text-caption text-text sm:px-6 lg:px-8">
-      Demo data. Sam Okello and every company here are fictional.
-    </p>
-  );
-}
-
 export function Shell({ title, children }: { title: string | null; children: ReactNode }) {
   const { signOut } = useAuth();
   const [more, setMore] = useState(false);
@@ -199,9 +189,8 @@ export function Shell({ title, children }: { title: string | null; children: Rea
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[232px_1fr]">
       <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-border p-4 lg:flex">
-        <div className="flex items-center gap-2 px-3 pt-1">
-          <span className="size-5 rounded-input bg-accent" aria-hidden />
-          <span className="text-heading font-semibold">SnapApply</span>
+        <div className="px-3 pt-1 text-text">
+          <Logo size={24} />
         </div>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-1">
           {SCREENS.map((screen) => (
@@ -224,7 +213,6 @@ export function Shell({ title, children }: { title: string | null; children: Rea
       </aside>
 
       <div className="flex min-w-0 flex-col pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-0">
-        <DemoBanner />
         {title && (
           <header className="px-4 pt-6 pb-4 sm:px-6 lg:px-8 lg:pt-10">
             <h1 className="text-title font-semibold lg:text-display">{title}</h1>

@@ -1,4 +1,4 @@
-# Case study: SnapApply
+# Case study: Applyvue
 
 **A Telegram assistant that turns a screenshot of a job post into a checked, ready-to-send
 application, without inventing anything.**

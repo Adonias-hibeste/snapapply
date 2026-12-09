@@ -74,6 +74,7 @@ export function verifyLoginWidget(
 // A session is "<user id>.<expiry>.<signature>", signed with a key derived from the bot token,
 // so revoking the token also ends every session.
 const sessionKey = (botToken: string): Buffer =>
+  // Label kept from the old name, so existing sessions stay valid.
   createHmac("sha256", "snapapply-session").update(botToken).digest();
 
 const sign = (payload: string, botToken: string): string =>
