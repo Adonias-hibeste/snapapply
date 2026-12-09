@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { Hono, type Context } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
 import { readFileSync } from "node:fs";
@@ -165,6 +166,32 @@ export function createApi(deps: ApiDeps) {
       repo.costSince(monthStart),
     ]);
     return c.json(computeStats(records, events, today, cost));
+  });
+
+  api.get("/settings", async (c) => {
+    const { followupDays, connectionNoteLimit, defaultTone, timezone } = await repo.getSettings();
+    return c.json({ followupDays, connectionNoteLimit, defaultTone, timezone });
+  });
+
+  // Same limits as the bot's /settings command.
+  const settingsPatch = z
+    .object({
+      followupDays: z.number().int().min(1).max(60),
+      connectionNoteLimit: z.number().int().min(50).max(300),
+      defaultTone: z.enum(["neutral", "warm", "formal", "confident"]),
+    })
+    .partial()
+    .strict();
+
+  api.patch("/settings", async (c) => {
+    const parsed = settingsPatch.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: "Those settings are out of range." }, 400);
+    // Only the keys that were sent, so nothing is overwritten with undefined.
+    await repo.updateSettings(
+      Object.fromEntries(Object.entries(parsed.data).filter(([, v]) => v !== undefined)),
+    );
+    const { followupDays, connectionNoteLimit, defaultTone, timezone } = await repo.getSettings();
+    return c.json({ followupDays, connectionNoteLimit, defaultTone, timezone });
   });
 
   api.get("/evals", (c) => {

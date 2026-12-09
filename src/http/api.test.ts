@@ -149,4 +149,14 @@ describe("app api", () => {
     const evals = (await (await as("/api/evals")).json()) as { endToEnd: { posts: number } };
     expect(evals.endToEnd.posts).toBe(16);
   });
+
+  it("reads and changes settings within the bot's limits", async () => {
+    const { as } = await signedIn();
+    const patch = (body: unknown) =>
+      as("/api/settings", { method: "PATCH", body: JSON.stringify(body) });
+    expect((await patch({ followupDays: 7, defaultTone: "warm" })).status).toBe(200);
+    expect((await patch({ followupDays: 90 })).status).toBe(400);
+    const settings = (await (await as("/api/settings")).json()) as { followupDays: number };
+    expect(settings.followupDays).toBe(7);
+  });
 });
