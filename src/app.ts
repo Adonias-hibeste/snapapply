@@ -21,6 +21,13 @@ export interface App {
   bot: Bot;
   intake: Intake;
   repo: Repository;
+  appUrl: string | undefined;
+}
+
+// The companion app needs a public https address, because Telegram only opens Mini Apps over https.
+export function appUrlFor(env: Env): string | undefined {
+  const base = env.PUBLIC_URL ?? env.RENDER_EXTERNAL_URL;
+  return base?.startsWith("https://") ? new URL("/app/", base).toString() : undefined;
 }
 
 export async function assertDatabaseReady(repo: Repository): Promise<void> {
@@ -89,6 +96,7 @@ export function buildApp(env: Env, logger: Logger): App {
     tracking: new Tracking(repo),
     profiles,
     logger,
+    appUrl: appUrlFor(env),
   });
-  return { bot, intake, repo };
+  return { bot, intake, repo, appUrl: appUrlFor(env) };
 }

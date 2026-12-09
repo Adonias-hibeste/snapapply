@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { timingSafeEqual } from "node:crypto";
 import type { Update } from "grammy/types";
 import type { Logger } from "pino";
+import { isWebPath, type WebHandler } from "./web.js";
 
 export const WEBHOOK_PATH = "/telegram/webhook";
 const SECRET_HEADER = "x-telegram-bot-api-secret-token";
@@ -11,6 +12,8 @@ export interface WebhookServerDeps {
   secret: string;
   onUpdate: (update: Update) => Promise<void>;
   logger: Logger;
+  // The companion app and its API, served by the same process.
+  web?: WebHandler;
 }
 
 export interface WebhookServer {
@@ -54,6 +57,7 @@ export function createWebhookServer({
   secret,
   onUpdate,
   logger,
+  web,
 }: WebhookServerDeps): WebhookServer {
   const inFlight = new Set<Promise<void>>();
 
@@ -62,6 +66,10 @@ export function createWebhookServer({
 
     if ((req.method === "GET" || req.method === "HEAD") && (path === "/healthz" || path === "/")) {
       send(res, 200, "ok");
+      return;
+    }
+    if (web && isWebPath(path)) {
+      web(req, res);
       return;
     }
     if (path !== WEBHOOK_PATH) {

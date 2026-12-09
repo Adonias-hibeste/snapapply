@@ -2,6 +2,9 @@ import { assertDatabaseReady, buildApp } from "./app.js";
 import { loadEnv } from "./config/env.js";
 import { createLogger } from "./logger.js";
 import { startFollowupScheduler } from "./scheduler/followups.js";
+import { createServer } from "node:http";
+import { join } from "node:path";
+import { createWeb } from "./http/web.js";
 
 const env = loadEnv();
 const logger = createLogger({ level: env.LOG_LEVEL, pretty: true });
@@ -16,6 +19,20 @@ if (liveWebhook && process.env.TAKE_OVER_LIVE_BOT !== "1") {
   process.exit(1);
 }
 await bot.api.deleteWebhook();
+
+// The companion app's API, for `pnpm dev:web` to talk to.
+await bot.init();
+const web = createWeb({
+  botToken: env.TELEGRAM_BOT_TOKEN,
+  botUsername: bot.botInfo.username ?? "",
+  ownerId: env.OWNER_TELEGRAM_ID,
+  repo,
+  production: false,
+  appDir: join(process.cwd(), "dist", "web"),
+});
+createServer(web.handle).listen(env.PORT, () => {
+  logger.info({ port: env.PORT }, "app api listening");
+});
 
 process.once("SIGINT", () => void bot.stop());
 process.once("SIGTERM", () => void bot.stop());

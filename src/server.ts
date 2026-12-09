@@ -1,6 +1,8 @@
 import { assertDatabaseReady, buildApp } from "./app.js";
 import { loadEnv } from "./config/env.js";
+import { join } from "node:path";
 import { createWebhookServer, WEBHOOK_PATH } from "./http/webhookServer.js";
+import { createWeb } from "./http/web.js";
 import { createLogger } from "./logger.js";
 import { startFollowupScheduler } from "./scheduler/followups.js";
 
@@ -11,14 +13,24 @@ if (!env.TELEGRAM_WEBHOOK_SECRET) {
   throw new Error("TELEGRAM_WEBHOOK_SECRET is required for webhook mode");
 }
 
-const { bot, intake, repo } = buildApp(env, logger);
+const { bot, intake, repo, appUrl } = buildApp(env, logger);
 await assertDatabaseReady(repo);
 await bot.init();
+
+const web = createWeb({
+  botToken: env.TELEGRAM_BOT_TOKEN,
+  botUsername: bot.botInfo.username ?? "",
+  ownerId: env.OWNER_TELEGRAM_ID,
+  repo,
+  production: env.NODE_ENV === "production",
+  appDir: join(process.cwd(), "dist", "web"),
+});
 
 const { server, drain } = createWebhookServer({
   secret: env.TELEGRAM_WEBHOOK_SECRET,
   onUpdate: (update) => bot.handleUpdate(update),
   logger,
+  web: web.handle,
 });
 
 server.listen(env.PORT, () => {
@@ -33,6 +45,15 @@ if (publicUrl) {
     max_connections: 5,
   });
   logger.info("telegram webhook registered");
+}
+if (appUrl) {
+  await bot.api
+    .setChatMenuButton({
+      menu_button: { type: "web_app", text: "Open app", web_app: { url: appUrl } },
+    })
+    .catch((err: unknown) => {
+      logger.warn({ err }, "could not set the app menu button");
+    });
 }
 
 startFollowupScheduler(

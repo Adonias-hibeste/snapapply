@@ -9,12 +9,14 @@
   "packageManager": "pnpm@10.34.9",
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/dev.ts",
-    "build": "tsc -p tsconfig.build.json",
+    "dev:web": "vite --config web/vite.config.ts",
+    "dev:api": "tsx watch --env-file-if-exists=.env src/devApi.ts",
+    "build": "tsc -p tsconfig.build.json && vite build --config web/vite.config.ts",
     "start": "node dist/server.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint . && tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p web --noEmit",
+    "lint": "eslint . && tsc --noEmit && tsc -p web --noEmit",
     "format": "prettier --write . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude",
     "format:check": "prettier --check . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude",
     "db:migrate": "supabase db push --db-url \"$SUPABASE_DB_URL\"",
@@ -28,23 +30,39 @@
     "eval": "tsx --env-file-if-exists=.env evals/run.ts"
   },
   "dependencies": {
+    "@hono/node-server": "^2.1.11",
     "@supabase/supabase-js": "^2.119.2",
     "grammy": "^1.48.0",
+    "hono": "^5.0.0",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@resvg/resvg-js": "^2.6.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-query": "^5.108.7",
     "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "eslint": "^10.16.0",
+    "lucide-react": "^1.89.0",
+    "motion": "^15.0.2",
     "pino-pretty": "^13.2.0",
     "prettier": "^3.10.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "supabase": "^3.4.0",
+    "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
-    "vitest": "^5.1.2"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "wouter": "^3.13.0"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
