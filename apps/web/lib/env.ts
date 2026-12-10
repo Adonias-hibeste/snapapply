@@ -23,5 +23,18 @@ export const env = {
   openRouterKey: () => required("OPENROUTER_API_KEY"),
   /** Signs proof page links and hashes visitors. Changing it breaks every link already sent. */
   shareSecret: () => required("SHARE_LINK_SECRET"),
+  /**
+   * Email to clients goes through Resend in production or with MAIL_MODE=live; everywhere else
+   * it goes to the local Mailpit, so testing never reaches a real inbox.
+   */
+  mailLive: () =>
+    process.env.MAIL_MODE === "live" ||
+    (process.env.NODE_ENV === "production" && process.env.MAIL_MODE !== "local"),
+  resendKey: () => required("RESEND_API_KEY"),
+  /** The sending address on a domain verified in Resend; the user's name is shown with it. */
+  mailFrom: () =>
+    process.env.MAIL_FROM ??
+    (process.env.NODE_ENV === "production" ? required("MAIL_FROM") : "proposals@applyvue.test"),
+  mailpitUrl: () => process.env.MAILPIT_URL ?? "http://127.0.0.1:54424",
   quickModel: () => process.env.MODEL_QUICK ?? "deepseek/deepseek-v4.1-flash",
 };

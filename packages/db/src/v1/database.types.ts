@@ -357,6 +357,73 @@ export type Database = {
           },
         ];
       };
+      email_sends: {
+        Row: {
+          application_id: string;
+          created_at: string;
+          document_id: string;
+          document_version: number;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          provider: string;
+          provider_id: string | null;
+          sent_by: string | null;
+          status: string;
+          subject: string;
+          to_email: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          created_at?: string;
+          document_id: string;
+          document_version: number;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          provider: string;
+          provider_id?: string | null;
+          sent_by?: string | null;
+          status?: string;
+          subject: string;
+          to_email: string;
+          workspace_id: string;
+        };
+        Update: {
+          application_id?: string;
+          created_at?: string;
+          document_id?: string;
+          document_version?: number;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          provider?: string;
+          provider_id?: string | null;
+          sent_by?: string | null;
+          status?: string;
+          subject?: string;
+          to_email?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "email_sends_document_id_fkey";
+            columns: ["document_id"];
+            isOneToOne: false;
+            referencedRelation: "documents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "email_sends_workspace_id_application_id_fkey";
+            columns: ["workspace_id", "application_id"];
+            isOneToOne: false;
+            referencedRelation: "applications";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
       fit_checks: {
         Row: {
           created_at: string;
@@ -1426,6 +1493,10 @@ export type Database = {
         Returns: string;
       };
       create_telegram_link_token: { Args: { token_hash: string }; Returns: string };
+      finish_email_send: {
+        Args: { p_error?: string; p_provider_id: string; p_send_id: string };
+        Returns: undefined;
+      };
       list_my_sessions: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1487,6 +1558,16 @@ export type Database = {
         Returns: undefined;
       };
       snooze_followup: { Args: { days?: number; followup_id: string }; Returns: string };
+      start_email_send: {
+        Args: {
+          p_document_id: string;
+          p_provider: string;
+          p_subject: string;
+          p_to: string;
+          p_version: number;
+        };
+        Returns: string;
+      };
       start_proposal: {
         Args: {
           p_application_id: string;

@@ -344,7 +344,13 @@ export const ProposalEditor = forwardRef<
           <AiTools editor={editor} box={box} onAccepted={saveAi} />
           <EditorContent editor={editor} />
         </div>
-        <SendBar send={send} channel={channel} subject={showSubject ? subject : null} />
+        <SendBar
+          send={send}
+          channel={channel}
+          subject={showSubject ? subject : null}
+          documentId={doc.id}
+          flush={run}
+        />
         {children}
       </div>
     </section>
