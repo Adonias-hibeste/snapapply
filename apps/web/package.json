@@ -9,7 +9,8 @@
     "start": "next start --port 3100",
     "typecheck": "tsc --noEmit",
     "seed:demo": "tsx --conditions=@applyvue/source scripts/seed-demo.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev:cloud": "tsx scripts/dev-cloud.ts"
   },
   "dependencies": {
     "@applyvue/core": "workspace:*",
@@ -35,5 +36,8 @@
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }
