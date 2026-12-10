@@ -13,7 +13,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "latency": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env scripts/latency.ts"
   },
   "dependencies": {
     "@applyvue/core": "workspace:*",
@@ -22,6 +23,7 @@
   "devDependencies": {
     "@applyvue/config": "workspace:*",
     "@types/node": "^24.19.4",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }

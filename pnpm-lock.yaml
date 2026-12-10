@@ -123,6 +123,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@applyvue/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@applyvue/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -243,6 +246,9 @@ importers:
       '@types/node':
         specifier: ^24.19.4
         version: 24.19.4
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
       typescript:
         specifier: ^6.0.3
         version: 6.0.3

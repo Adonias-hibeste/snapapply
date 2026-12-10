@@ -39,7 +39,8 @@
     "dev:v1:cloud": "pnpm --filter @applyvue/web dev:cloud",
     "storybook": "pnpm --filter @applyvue/ui storybook",
     "build:storybook": "pnpm --filter @applyvue/ui build-storybook",
-    "eval:v1": "pnpm --filter @applyvue/worker eval"
+    "eval:v1": "pnpm --filter @applyvue/worker eval",
+    "latency:v1": "pnpm --filter @applyvue/ai latency"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

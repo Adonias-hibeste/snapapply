@@ -46,6 +46,15 @@ const boundaries = [
       "ui holds presentation only.",
     ),
   },
+  {
+    // The secret-key client skips row-level security. Only the AI routes use it, to write ai_runs.
+    files: ["apps/web/**"],
+    ignores: ["apps/web/lib/ai/**", "apps/web/lib/supabase/admin.ts"],
+    rules: restrict(
+      ["**/supabase/admin", "@/lib/supabase/admin"],
+      "only apps/web/lib/ai may use the secret-key client.",
+    ),
+  },
 ];
 
 export default tseslint.config(

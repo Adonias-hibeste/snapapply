@@ -561,6 +561,29 @@ profile the files' style is used, as before.
 - Locally the free stand-in writes a plain draft from the first matched project and the name;
   it cannot judge claims, so its truth check always passes and the draft says it is a stand-in.
 
+## Quick edits, streamed (M3 step 2)
+
+- `StreamingProvider.streamText` streams plain text. OpenRouter implements it with
+  `stream: true`, the same zero-retention hosts, and hosts sorted by latency. It records the time
+  to the first piece of text. No retries once text has started, and a stop from the user ends
+  the request and is reported as `cancelled`, not as a failure.
+- `quickEdit` (`packages/ai/src/edit`) runs Shorter, Clearer, More confident, Friendlier, More
+  technical, Simpler English, Fix grammar, Translate and Ask on a passage of up to 4000
+  characters. The passage is wrapped and labelled as data. The rules: keep every fact, add none,
+  and write `[ADD: …]` where a fact is missing.
+- `editWarnings` (core) compares the result with the original. It flags new numbers, amounts,
+  emails, links, avoided phrases, dashes and emojis for the user to confirm, and lists the
+  `[ADD: …]` marks (they will block sending).
+- `POST /api/ai/edit` in the web app streams server-sent events (`delta`, then `done` or
+  `error`). It checks the session and two-factor itself, answering with a status instead of a
+  redirect. It allows 120 quick edits per workspace per hour.
+- Every run, including stopped and failed ones, gets an `ai_runs` row with `first_token_ms`.
+  Users can only read `ai_runs`. The route writes it with the secret-key client
+  (`lib/supabase/admin.ts`), and a lint rule allows that client only in `apps/web/lib/ai`.
+- The real model runs only in production or with `AI_MODE=live`; otherwise the free stand-in
+  edits. The root `.env` holds the real key, and `pnpm dev:v1` would otherwise pick it up.
+- `pnpm latency:v1 [--live]` measures p50 and p90 for first words and the whole edit.
+
 ## Documents and PDF
 
 - Six themes in `packages/documents`, each a set of CSS variables over one print stylesheet,

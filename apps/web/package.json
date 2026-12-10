@@ -13,6 +13,7 @@
     "dev:cloud": "tsx scripts/dev-cloud.ts"
   },
   "dependencies": {
+    "@applyvue/ai": "workspace:*",
     "@applyvue/core": "workspace:*",
     "@applyvue/db": "workspace:*",
     "@applyvue/ui": "workspace:*",
