@@ -210,7 +210,7 @@ interface Money {
 } // minor units
 ```
 
-Stored as `bigint` plus `char(3)`. Percentages are basis points (integers). Rounding happens once,
+Stored as `bigint` plus `char(3)`. Code: `packages/core/src/deal` (`money.ts`, `pricing.ts`, `timeline.ts`, `checker.ts`). Percentages are basis points (integers). Rounding happens once,
 in `core`, with the remainder assigned to the last instalment so schedules always sum exactly.
 
 ### Jobs, applications and stages

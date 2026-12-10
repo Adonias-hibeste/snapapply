@@ -1,3 +1,4 @@
+import { CURRENCIES as DEAL_CURRENCIES } from "./deal/money.js";
 /**
  * Turns the pay or budget text copied from a post ("$30–45/hr", "Budget: 1,500 USD",
  * "€4k per month") into numbers. The model only copies the text; the amounts come from here, so
@@ -16,7 +17,8 @@ export interface Budget {
 }
 
 /** The currencies jobs.budget_currency accepts. */
-export const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "ETB", "NGN", "KES", "INR", "PKR"];
+// The currencies the jobs table accepts (domain currency_code), shared with deal packs.
+export const CURRENCIES: readonly string[] = DEAL_CURRENCIES;
 
 const SYMBOLS: [RegExp, string][] = [
   [/\b(?:CA\$|C\$|CAD)/i, "CAD"],
