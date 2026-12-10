@@ -1,8 +1,8 @@
 import { createHash, createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { MemoryRepository } from "../db/memoryRepository.js";
-import { testJob } from "../pipeline/testJob.js";
-import { demoRepository } from "../demo/seed.js";
+import { MemoryRepository } from "@applyvue/db/memoryRepository";
+import { testJob } from "@applyvue/core/pipeline/testJob";
+import { demoRepository } from "@applyvue/db/seed";
 import { createWeb } from "./web.js";
 
 const TOKEN = "123456:TEST-token-that-is-long-enough-xyz";

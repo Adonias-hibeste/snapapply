@@ -5,7 +5,7 @@ import {
   type JobRecord,
   type JobStatus,
   type Repository,
-} from "../db/repository.js";
+} from "@applyvue/core/repository";
 import { CHANNEL_LABELS, escapeHtml } from "./render.js";
 import { DAY_MS, jobLabel, shortDate, STATUS_LABELS } from "./format.js";
 import type { Reply } from "./intake.js";

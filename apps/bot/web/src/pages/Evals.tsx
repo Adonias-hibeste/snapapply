@@ -1,8 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CircleAlert, Gauge } from "lucide-react";
 import { motion } from "motion/react";
-import { Card, cx, rise } from "../components/kit";
-import { Button, Skeleton, StateMessage } from "../components/ui";
+import { Card } from "@applyvue/ui/Card";
+import { cx } from "@applyvue/ui/cx";
+import { rise } from "@applyvue/ui/motion";
+import { Button } from "@applyvue/ui/Button";
+import { Skeleton, StateMessage } from "@applyvue/ui/feedback";
 import { api, ApiError, type Evals as EvalsData } from "../lib/api";
 
 export function Evals() {

@@ -97,7 +97,18 @@ docs/           AUDIT, ARCHITECTURE, ROADMAP, SECURITY, adr/
 | `web/src/pages/*`                                                                         | `apps/web/app/(app)/*`                                           |
 | `evals/*`                                                                                 | `packages/ai/evals`                                              |
 
-### Dependency rules (enforced by ESLint `import/no-restricted-paths`)
+### How packages are built and used
+
+- `core`, `ai` and `db` compile to `dist/` with `tsc`; production Node imports only `dist`.
+- Their `exports` also carry an `@applyvue/source` condition pointing at `src/*.ts`. Typechecking
+  (`customConditions`), tests (Vitest) and `tsx` dev scripts use it, so nothing needs building
+  first and edits show up at once.
+- Imports name the module, not an index: `@applyvue/core/pipeline/schema`.
+- `ui` ships source only (`.tsx` and `tokens.css`); the app's bundler compiles it, and Tailwind
+  scans it through an `@source` line.
+- Shared compiler settings live in `packages/config/tsconfig.base.json`.
+
+### Dependency rules (enforced by `no-restricted-imports` rules in `eslint.config.js`)
 
 - `core` imports nothing from other workspace packages except types it defines itself.
 - `ai`, `documents`, `editor`, `db`, `integrations` may import `core`, never each other. Shared

@@ -1,8 +1,8 @@
 import { InlineKeyboard } from "grammy";
-import { channelSpec } from "../pipeline/channelSpecs.js";
-import type { StoredDraft } from "../db/repository.js";
-import type { QualityItem } from "../pipeline/quality.js";
-import type { JobExtraction } from "../pipeline/schema.js";
+import { channelSpec } from "@applyvue/core/pipeline/channelSpecs";
+import type { StoredDraft } from "@applyvue/core/repository";
+import type { QualityItem } from "@applyvue/core/pipeline/quality";
+import type { JobExtraction } from "@applyvue/core/pipeline/schema";
 import { escapeHtml } from "./render.js";
 
 const MAX_MESSAGE = 4000;

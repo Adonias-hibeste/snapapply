@@ -1,6 +1,6 @@
-import { LogoMark } from "../components/Logo";
+import { LogoMark } from "@applyvue/ui/Logo";
+import { Button } from "@applyvue/ui/Button";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 

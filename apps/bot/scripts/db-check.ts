@@ -1,8 +1,8 @@
 import { loadEnv } from "../src/config/env.js";
-import { createDb } from "../src/db/client.js";
-import { SupabaseRepository } from "../src/db/supabaseRepository.js";
-import { SupabaseUpdateStore } from "../src/db/updateStore.js";
-import { testJob } from "../src/pipeline/testJob.js";
+import { createDb } from "@applyvue/db/client";
+import { SupabaseRepository } from "@applyvue/db/supabaseRepository";
+import { SupabaseUpdateStore } from "@applyvue/db/updateStore";
+import { testJob } from "@applyvue/core/pipeline/testJob";
 
 const env = loadEnv();
 if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Supabase is not set up");

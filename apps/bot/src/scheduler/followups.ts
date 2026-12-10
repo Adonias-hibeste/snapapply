@@ -1,6 +1,6 @@
 import type { InlineKeyboard } from "grammy";
 import type { Logger } from "pino";
-import type { Repository } from "../db/repository.js";
+import type { Repository } from "@applyvue/core/repository";
 import { DAY_MS, jobLabel } from "../bot/format.js";
 import { reminderKeyboard } from "../bot/tracking.js";
 

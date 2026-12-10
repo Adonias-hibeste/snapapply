@@ -1,8 +1,7 @@
+import type { UpdateStore } from "@applyvue/core/updates";
 import type { MiddlewareFn } from "grammy";
 
-export interface UpdateStore {
-  claim(updateId: number): Promise<boolean>;
-}
+export type { UpdateStore };
 
 export class MemoryUpdateStore implements UpdateStore {
   private readonly seen = new Set<number>();

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { MemoryRepository } from "../db/memoryRepository.js";
-import { testJob } from "../pipeline/testJob.js";
+import { MemoryRepository } from "@applyvue/db/memoryRepository";
+import { testJob } from "@applyvue/core/pipeline/testJob";
 import { localDateAndHour, runFollowups } from "../scheduler/followups.js";
 import { DAY_MS } from "./format.js";
 import type { Reply } from "./intake.js";

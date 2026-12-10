@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "../components/kit";
-import { STATUS_LABELS } from "../components/ui";
+import { useToast } from "@applyvue/ui/toast";
+import { STATUS_LABELS } from "../components/status";
 import { haptic } from "./telegram";
 import { api, type Application, type ApplicationDetail, type Settings, type Status } from "./api";
 

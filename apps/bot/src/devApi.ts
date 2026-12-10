@@ -2,12 +2,12 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { Api } from "grammy";
 import { loadEnv } from "./config/env.js";
-import { createDb } from "./db/client.js";
-import { MemoryRepository } from "./db/memoryRepository.js";
-import type { Repository } from "./db/repository.js";
-import { SupabaseRepository } from "./db/supabaseRepository.js";
+import { createDb } from "@applyvue/db/client";
+import { MemoryRepository } from "@applyvue/db/memoryRepository";
+import type { Repository } from "@applyvue/core/repository";
+import { SupabaseRepository } from "@applyvue/db/supabaseRepository";
 import { createWeb } from "./http/web.js";
-import { demoFollowUp, demoRepository } from "./demo/seed.js";
+import { demoFollowUp, demoRepository } from "@applyvue/db/seed";
 import { createLogger } from "./logger.js";
 import { PACKAGE_ROOT } from "./paths.js";
 

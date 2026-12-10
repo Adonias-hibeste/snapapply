@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { testJob } from "../pipeline/testJob.js";
-import type { StoredDraft } from "../db/repository.js";
+import { testJob } from "@applyvue/core/pipeline/testJob";
+import type { StoredDraft } from "@applyvue/core/repository";
 import { renderDraft, type DraftView } from "./draftMessage.js";
 import { renderUnderstood } from "./render.js";
 

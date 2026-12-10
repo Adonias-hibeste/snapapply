@@ -16,7 +16,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "../lib/auth";
-import { Logo } from "./Logo";
+import { Logo } from "@applyvue/ui/Logo";
 import { haptic, inTelegram } from "../lib/telegram";
 import { applyThemeChoice, savedTheme, type ThemeChoice } from "../lib/theme";
 

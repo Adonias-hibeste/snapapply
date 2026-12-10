@@ -1,8 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { OpenRouterProvider } from "../src/ai/openrouter.js";
-import { extractJob, type ExtractInput } from "../src/pipeline/extract.js";
+import { OpenRouterProvider } from "@applyvue/ai/openrouter";
+import { extractJob, type ExtractInput } from "@applyvue/ai/pipeline/extract";
 import { loadFixtures, type Fixture } from "./fixtures.js";
 import { scoreExtraction } from "./score.js";
 import { renderScreenshot } from "./screenshot.js";

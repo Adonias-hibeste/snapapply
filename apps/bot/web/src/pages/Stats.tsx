@@ -2,8 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { CircleAlert } from "lucide-react";
 import { animate, motion, useInView, useMotionValue, useTransform } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { Card, rise } from "../components/kit";
-import { Button, Skeleton, StateMessage } from "../components/ui";
+import { Card } from "@applyvue/ui/Card";
+import { rise } from "@applyvue/ui/motion";
+import { Button } from "@applyvue/ui/Button";
+import { Skeleton, StateMessage } from "@applyvue/ui/feedback";
 import { api, type Stats as StatsData } from "../lib/api";
 import { CHANNELS, percent, shortDate } from "../lib/format";
 

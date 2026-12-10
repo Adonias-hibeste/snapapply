@@ -1,5 +1,5 @@
-import { ANSWERED, type JobRecord, type StatusEvent } from "../db/repository.js";
-import { channelSpec } from "../pipeline/channelSpecs.js";
+import { ANSWERED, type JobRecord, type StatusEvent } from "@applyvue/core/repository";
+import { channelSpec } from "@applyvue/core/pipeline/channelSpecs";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;

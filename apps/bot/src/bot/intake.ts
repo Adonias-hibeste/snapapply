@@ -1,9 +1,9 @@
 import type { Logger } from "pino";
 import { InlineKeyboard } from "grammy";
-import { AiError, type AiProvider, type ImageInput, type Usage } from "../ai/provider.js";
-import { applyAnswer, questionsFor, type Question } from "../pipeline/clarify.js";
-import { extractJob, type ExtractInput } from "../pipeline/extract.js";
-import type { JobExtraction } from "../pipeline/schema.js";
+import { AiError, type AiProvider, type ImageInput, type Usage } from "@applyvue/ai/provider";
+import { applyAnswer, questionsFor, type Question } from "@applyvue/ai/pipeline/clarify";
+import { extractJob, type ExtractInput } from "@applyvue/ai/pipeline/extract";
+import type { JobExtraction } from "@applyvue/core/pipeline/schema";
 import { Collector } from "./collector.js";
 import { renderGeneral, renderUnderstood } from "./render.js";
 import { Status } from "./status.js";

@@ -1,15 +1,16 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { OpenRouterProvider } from "../src/ai/openrouter.js";
-import { draftText } from "../src/checks/index.js";
-import { words } from "../src/checks/text.js";
+import { OpenRouterProvider } from "@applyvue/ai/openrouter";
+import { draftText } from "@applyvue/core/checks/index";
+import { words } from "@applyvue/core/checks/text";
 import { DEFAULT_DRAFT_MODEL, DEFAULT_EXTRACT_MODEL } from "../src/config/env.js";
-import { channelSpec } from "../src/pipeline/channelSpecs.js";
-import { questionsFor } from "../src/pipeline/clarify.js";
-import { generateDraft, questionsToAnswer } from "../src/pipeline/draft.js";
-import { extractJob } from "../src/pipeline/extract.js";
-import { findBanned } from "../src/profile/banned.js";
-import { ProfileStore } from "../src/profile/store.js";
+import { channelSpec } from "@applyvue/core/pipeline/channelSpecs";
+import { questionsFor } from "@applyvue/ai/pipeline/clarify";
+import { generateDraft, questionsToAnswer } from "@applyvue/ai/pipeline/draft";
+import { extractJob } from "@applyvue/ai/pipeline/extract";
+import { findBanned } from "@applyvue/core/profile/banned";
+import { ProfileStore } from "@applyvue/core/profile/store";
+import { FileDocs } from "@applyvue/db/fileDocs";
 import { loadFixtures, type Fixture } from "./fixtures.js";
 import { scoreExtraction } from "./score.js";
 
@@ -19,7 +20,7 @@ const provider = new OpenRouterProvider({ apiKey });
 const extractModel = process.env.MODEL_EXTRACT || DEFAULT_EXTRACT_MODEL;
 const draftModel = process.env.MODEL_DRAFT || DEFAULT_DRAFT_MODEL;
 const checkModel = process.env.MODEL_CHECK || draftModel;
-const profile = await new ProfileStore(join(import.meta.dirname, "profile")).load();
+const profile = await new ProfileStore(new FileDocs(join(import.meta.dirname, "profile"))).load();
 const CONNECTION_NOTE_LIMIT = 200;
 
 type Mark = boolean | null;

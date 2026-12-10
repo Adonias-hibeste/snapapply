@@ -1,14 +1,14 @@
 import { Bot, InlineKeyboard, type Context } from "grammy";
 import type { BotFullInfo } from "grammy/types";
 import type { Logger } from "pino";
-import type { ImageInput } from "../ai/provider.js";
+import type { ImageInput } from "@applyvue/ai/provider";
 import type { Drafting } from "./drafting.js";
 import type { Tracking } from "./tracking.js";
 import type { Intake, Reply, ReplyOptions } from "./intake.js";
 import { allowlist } from "./middleware/allowlist.js";
 import { dedupe, type UpdateStore } from "./middleware/dedupe.js";
 import type { ProfileCommands } from "./profileCommands.js";
-import type { SampleChannel } from "../profile/style.js";
+import type { SampleChannel } from "@applyvue/core/profile/style";
 
 export interface BotDeps {
   token: string;

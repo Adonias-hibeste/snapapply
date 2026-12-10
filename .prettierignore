@@ -2,5 +2,5 @@ dist
 coverage
 .turbo
 pnpm-lock.yaml
-supabase/.temp
+packages/db/supabase/.temp
 video

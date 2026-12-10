@@ -1,7 +1,8 @@
 import { loadEnv } from "../src/config/env.js";
-import { createDb } from "../src/db/client.js";
-import { DatabaseDocs, FileDocs } from "../src/profile/docs.js";
-import { pull, push } from "../src/profile/sync.js";
+import { createDb } from "@applyvue/db/client";
+import { DatabaseDocs } from "@applyvue/db/databaseDocs";
+import { FileDocs } from "@applyvue/db/fileDocs";
+import { pull, push } from "@applyvue/core/profile/sync";
 
 const args = process.argv.slice(2).filter((a) => a !== "--");
 const env = loadEnv();

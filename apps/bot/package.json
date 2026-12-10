@@ -4,34 +4,35 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --env-file-if-exists=../../.env src/dev.ts",
+    "dev": "tsx watch --conditions=@applyvue/source --env-file-if-exists=../../.env src/dev.ts",
     "dev:web": "vite --config web/vite.config.ts",
-    "dev:api": "tsx watch --env-file-if-exists=../../.env src/devApi.ts",
+    "dev:api": "tsx watch --conditions=@applyvue/source --env-file-if-exists=../../.env src/devApi.ts",
     "build": "tsc -p tsconfig.build.json && vite build --config web/vite.config.ts",
     "start": "node dist/server.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit && tsc -p web --noEmit",
-    "try:draft": "tsx --env-file-if-exists=../../.env evals/try-draft.ts",
-    "eval:extract": "tsx --env-file-if-exists=../../.env evals/compare.ts",
-    "eval:truth": "tsx --env-file-if-exists=../../.env evals/review-cases.ts",
-    "eval": "tsx --env-file-if-exists=../../.env evals/run.ts",
-    "db:check": "tsx --env-file-if-exists=../../.env scripts/db-check.ts",
-    "profile:push": "tsx --env-file-if-exists=../../.env scripts/profile-sync.ts push",
-    "profile:pull": "tsx --env-file-if-exists=../../.env scripts/profile-sync.ts pull",
-    "webhook:set": "tsx --env-file-if-exists=../../.env scripts/set-webhook.ts"
+    "try:draft": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env evals/try-draft.ts",
+    "eval:extract": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env evals/compare.ts",
+    "eval:truth": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env evals/review-cases.ts",
+    "eval": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env evals/run.ts",
+    "db:check": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env scripts/db-check.ts",
+    "profile:push": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env scripts/profile-sync.ts push",
+    "profile:pull": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env scripts/profile-sync.ts pull",
+    "webhook:set": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env scripts/set-webhook.ts"
   },
   "dependencies": {
+    "@applyvue/core": "workspace:*",
+    "@applyvue/ai": "workspace:*",
+    "@applyvue/db": "workspace:*",
     "@hono/node-server": "^2.1.11",
-    "@supabase/supabase-js": "^2.119.2",
     "grammy": "^1.48.0",
     "hono": "^5.0.0",
     "pino": "^10.4.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@applyvue/ui": "workspace:*"
   },
   "devDependencies": {
-    "@fontsource-variable/inter": "^5.3.1",
-    "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.7",
@@ -49,6 +50,7 @@
     "typescript": "^6.0.3",
     "vite": "^8.4.2",
     "vitest": "^5.1.2",
-    "wouter": "^3.13.0"
+    "wouter": "^3.13.0",
+    "@applyvue/config": "workspace:*"
   }
 }

@@ -2,8 +2,12 @@ import { CircleAlert, Columns3, GitBranch, Inbox, List, Search } from "lucide-re
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useMemo, useState, type DragEvent } from "react";
 import { Link } from "wouter";
-import { cx, FitRing, rise, StatusMenu } from "../components/kit";
-import { Button, Skeleton, StateMessage, STATUS_LABELS, StatusBadge } from "../components/ui";
+import { cx } from "@applyvue/ui/cx";
+import { FitRing } from "@applyvue/ui/FitRing";
+import { rise } from "@applyvue/ui/motion";
+import { STATUS_LABELS, StatusBadge, StatusMenu } from "../components/status";
+import { Button } from "@applyvue/ui/Button";
+import { Skeleton, StateMessage } from "@applyvue/ui/feedback";
 import { type Application, type Status } from "../lib/api";
 import { appSubtitle, appTitle, shortDate } from "../lib/format";
 import { useApplications, useSetStatus } from "../lib/queries";

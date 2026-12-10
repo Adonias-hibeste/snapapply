@@ -1,8 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, Minus, Plus } from "lucide-react";
 import { motion } from "motion/react";
-import { Card, cx, rise, useToast } from "../components/kit";
-import { Button, Skeleton, StateMessage } from "../components/ui";
+import { Card } from "@applyvue/ui/Card";
+import { cx } from "@applyvue/ui/cx";
+import { rise } from "@applyvue/ui/motion";
+import { useToast } from "@applyvue/ui/toast";
+import { Button } from "@applyvue/ui/Button";
+import { Skeleton, StateMessage } from "@applyvue/ui/feedback";
 import { api, type Settings as SettingsData } from "../lib/api";
 import { useConfig, useSettings } from "../lib/queries";
 

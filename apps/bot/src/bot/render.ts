@@ -1,4 +1,4 @@
-import type { Channel, JobExtraction } from "../pipeline/schema.js";
+import type { Channel, JobExtraction } from "@applyvue/core/pipeline/schema";
 
 export const CHANNEL_LABELS: Record<Channel, string> = {
   linkedin_note: "LinkedIn connection note",

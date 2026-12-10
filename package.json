@@ -18,7 +18,7 @@
     "lint": "eslint . && turbo run typecheck",
     "format": "prettier --write . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude",
     "format:check": "prettier --check . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude",
-    "db:migrate": "supabase db push --db-url \"$SUPABASE_DB_URL\"",
+    "db:migrate": "supabase db push --workdir packages/db --db-url \"$SUPABASE_DB_URL\"",
     "try:draft": "pnpm --filter @applyvue/bot try:draft",
     "eval": "pnpm --filter @applyvue/bot eval",
     "eval:extract": "pnpm --filter @applyvue/bot eval:extract",

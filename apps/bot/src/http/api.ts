@@ -3,7 +3,7 @@ import { Hono, type Context } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Repository } from "../db/repository.js";
+import type { Repository } from "@applyvue/core/repository";
 import { applyStatus, isStatus, snoozeFollowup } from "../bot/tracking.js";
 import {
   createSession,

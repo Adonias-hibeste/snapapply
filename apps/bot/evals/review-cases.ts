@@ -1,8 +1,9 @@
-import { OpenRouterProvider } from "../src/ai/openrouter.js";
+import { OpenRouterProvider } from "@applyvue/ai/openrouter";
 import { DEFAULT_DRAFT_MODEL } from "../src/config/env.js";
-import { factLines } from "../src/pipeline/draftPrompt.js";
-import { reviewDraft } from "../src/pipeline/truthCheck.js";
-import { ProfileStore } from "../src/profile/store.js";
+import { factLines } from "@applyvue/ai/pipeline/draftPrompt";
+import { reviewDraft } from "@applyvue/ai/pipeline/truthCheck";
+import { ProfileStore } from "@applyvue/core/profile/store";
+import { FileDocs } from "@applyvue/db/fileDocs";
 
 const CASES: { invented: boolean; message: string }[] = [
   {
@@ -51,7 +52,7 @@ const apiKey = process.env.OPENROUTER_API_KEY;
 if (!apiKey) throw new Error("OPENROUTER_API_KEY is not set");
 const provider = new OpenRouterProvider({ apiKey });
 const model = process.env.MODEL_CHECK || DEFAULT_DRAFT_MODEL;
-const facts = factLines(await new ProfileStore("profile").load());
+const facts = factLines(await new ProfileStore(new FileDocs("profile")).load());
 const repeat = 2;
 
 for (const thinking of [false, true]) {

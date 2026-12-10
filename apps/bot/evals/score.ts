@@ -1,4 +1,4 @@
-import type { JobExtraction } from "../src/pipeline/schema.js";
+import type { JobExtraction } from "@applyvue/core/pipeline/schema";
 import type { Fixture } from "./fixtures.js";
 
 export interface Score {

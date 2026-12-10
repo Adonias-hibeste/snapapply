@@ -14,8 +14,14 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { Card, CopyButton, cx, FitRing, rise, StatusMenu } from "../components/kit";
-import { Button, Skeleton, StateMessage } from "../components/ui";
+import { Card } from "@applyvue/ui/Card";
+import { AppCopyButton } from "../components/AppCopyButton";
+import { cx } from "@applyvue/ui/cx";
+import { FitRing } from "@applyvue/ui/FitRing";
+import { rise } from "@applyvue/ui/motion";
+import { StatusMenu } from "../components/status";
+import { Button } from "@applyvue/ui/Button";
+import { Skeleton, StateMessage } from "@applyvue/ui/feedback";
 import type { ApplicationDetail, CheckState, Version } from "../lib/api";
 import { appSubtitle, appTitle, longDate, relativeDay } from "../lib/format";
 import { useApplication, useFollowUpActions, useSetStatus } from "../lib/queries";
@@ -261,7 +267,7 @@ function MessageCard({
           ))}
         </div>
         <span className="ml-auto text-caption text-muted">{version.label}</span>
-        <CopyButton text={full} />
+        <AppCopyButton text={full} />
       </header>
       <AnimatePresence mode="wait">
         <motion.div

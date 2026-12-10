@@ -4,17 +4,18 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { BotFullInfo, Update } from "grammy/types";
 import { pino } from "pino";
-import { AiError, type AiProvider } from "../ai/provider.js";
-import type { JobExtraction } from "../pipeline/schema.js";
-import { testJob } from "../pipeline/testJob.js";
+import { AiError, type AiProvider } from "@applyvue/ai/provider";
+import type { JobExtraction } from "@applyvue/core/pipeline/schema";
+import { testJob } from "@applyvue/core/pipeline/testJob";
 import { createBot } from "./bot.js";
 import { Drafting } from "./drafting.js";
 import { Tracking } from "./tracking.js";
-import { MemoryRepository } from "../db/memoryRepository.js";
+import { MemoryRepository } from "@applyvue/db/memoryRepository";
 import { Intake } from "./intake.js";
 import { MemoryUpdateStore } from "./middleware/dedupe.js";
 import { ProfileCommands } from "./profileCommands.js";
-import { ProfileStore } from "../profile/store.js";
+import { ProfileStore } from "@applyvue/core/profile/store";
+import { FileDocs } from "@applyvue/db/fileDocs";
 
 const OWNER = 111;
 const STRANGER = 222;
@@ -78,7 +79,7 @@ function setup(job: JobExtraction | Error = testJob(), profileDir = "profile.exa
   const drafting = new Drafting({
     ai: { provider: ai, draftModel: "d", checkModel: "c" },
     extractModel: "test/model",
-    store: new ProfileStore(profileDir),
+    store: new ProfileStore(new FileDocs(profileDir)),
     repo,
     logger,
   });
@@ -91,7 +92,7 @@ function setup(job: JobExtraction | Error = testJob(), profileDir = "profile.exa
     delayMs: 10_000,
   });
   const profiles = new ProfileCommands({
-    store: new ProfileStore(profileDir),
+    store: new ProfileStore(new FileDocs(profileDir)),
     provider: { generateStructured: generate } as unknown as AiProvider,
     model: "test/model",
     logger,

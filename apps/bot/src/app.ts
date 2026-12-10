@@ -1,21 +1,23 @@
 import { Api, type Bot } from "grammy";
 import type { Logger } from "pino";
-import { OpenRouterProvider } from "./ai/openrouter.js";
+import { OpenRouterProvider } from "@applyvue/ai/openrouter";
 import { createBot } from "./bot/bot.js";
 import { telegramDownloader } from "./bot/download.js";
 import { Intake, type Reply } from "./bot/intake.js";
 import { MemoryUpdateStore, type UpdateStore } from "./bot/middleware/dedupe.js";
 import type { Env } from "./config/env.js";
-import { createDb } from "./db/client.js";
-import { SupabaseUpdateStore } from "./db/updateStore.js";
+import { createDb } from "@applyvue/db/client";
+import { SupabaseUpdateStore } from "@applyvue/db/updateStore";
 import { ProfileCommands } from "./bot/profileCommands.js";
 import { Drafting } from "./bot/drafting.js";
 import { Tracking } from "./bot/tracking.js";
-import { MemoryRepository } from "./db/memoryRepository.js";
-import type { Repository } from "./db/repository.js";
-import { SupabaseRepository } from "./db/supabaseRepository.js";
-import { ProfileStore } from "./profile/store.js";
-import { DatabaseDocs, type ProfileDocs } from "./profile/docs.js";
+import { MemoryRepository } from "@applyvue/db/memoryRepository";
+import type { Repository } from "@applyvue/core/repository";
+import { SupabaseRepository } from "@applyvue/db/supabaseRepository";
+import { ProfileStore } from "@applyvue/core/profile/store";
+import type { ProfileDocs } from "@applyvue/core/profile/docs";
+import { DatabaseDocs } from "@applyvue/db/databaseDocs";
+import { FileDocs } from "@applyvue/db/fileDocs";
 
 export interface App {
   bot: Bot;
@@ -63,7 +65,7 @@ export function buildApp(env: Env, logger: Logger): App {
     throw new Error("PROFILE_SOURCE=database needs Supabase");
   }
   const store = new ProfileStore(
-    source === "database" && databaseDocs ? databaseDocs : env.PROFILE_DIR,
+    source === "database" && databaseDocs ? databaseDocs : new FileDocs(env.PROFILE_DIR),
   );
   const drafting = new Drafting({
     ai: {

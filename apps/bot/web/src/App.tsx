@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Route, Router, Switch } from "wouter";
 import { Shell } from "./components/Shell";
-import { Skeleton } from "./components/ui";
+import { Skeleton } from "@applyvue/ui/feedback";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { Detail } from "./pages/Detail";
 import { Evals } from "./pages/Evals";

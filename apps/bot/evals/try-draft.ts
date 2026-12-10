@@ -1,11 +1,12 @@
 import { parseArgs } from "node:util";
-import { OpenRouterProvider } from "../src/ai/openrouter.js";
+import { OpenRouterProvider } from "@applyvue/ai/openrouter";
 import { DEFAULT_DRAFT_MODEL, DEFAULT_EXTRACT_MODEL } from "../src/config/env.js";
-import { buildChecklist } from "../src/pipeline/checklist.js";
-import { generateDraft } from "../src/pipeline/draft.js";
-import { extractJob } from "../src/pipeline/extract.js";
-import { CHANNELS, type Channel } from "../src/pipeline/schema.js";
-import { ProfileStore } from "../src/profile/store.js";
+import { buildChecklist } from "@applyvue/core/pipeline/checklist";
+import { generateDraft } from "@applyvue/ai/pipeline/draft";
+import { extractJob } from "@applyvue/ai/pipeline/extract";
+import { CHANNELS, type Channel } from "@applyvue/core/pipeline/schema";
+import { ProfileStore } from "@applyvue/core/profile/store";
+import { FileDocs } from "@applyvue/db/fileDocs";
 import { loadFixtures } from "./fixtures.js";
 
 const { positionals } = parseArgs({
@@ -17,7 +18,7 @@ const apiKey = process.env.OPENROUTER_API_KEY;
 if (!apiKey) throw new Error("OPENROUTER_API_KEY is not set");
 const provider = new OpenRouterProvider({ apiKey });
 const draftModel = process.env.MODEL_DRAFT || DEFAULT_DRAFT_MODEL;
-const profile = await new ProfileStore(process.env.PROFILE_DIR || "profile").load();
+const profile = await new ProfileStore(new FileDocs(process.env.PROFILE_DIR || "profile")).load();
 const fixtures = loadFixtures();
 
 let previousOpening: string | undefined;

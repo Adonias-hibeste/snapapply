@@ -1,8 +1,8 @@
 import type { Logger } from "pino";
-import type { AiProvider } from "../ai/provider.js";
-import type { LoadedProfile, ProfileStore } from "../profile/store.js";
-import { isSampleChannel, SAMPLE_CHANNELS, type SampleChannel } from "../profile/style.js";
-import { buildStyleGuide, MIN_SAMPLES } from "../profile/styleGuide.js";
+import type { AiProvider } from "@applyvue/ai/provider";
+import type { LoadedProfile, ProfileStore } from "@applyvue/core/profile/store";
+import { isSampleChannel, SAMPLE_CHANNELS, type SampleChannel } from "@applyvue/core/profile/style";
+import { buildStyleGuide, MIN_SAMPLES } from "@applyvue/ai/profile/styleGuide";
 import type { Reply } from "./intake.js";
 import { escapeHtml } from "./render.js";
 

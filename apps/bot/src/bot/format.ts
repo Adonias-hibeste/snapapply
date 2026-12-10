@@ -1,4 +1,4 @@
-import type { JobRecord, JobStatus } from "../db/repository.js";
+import type { JobRecord, JobStatus } from "@applyvue/core/repository";
 
 export const STATUS_LABELS: Record<JobStatus, string> = {
   drafted: "Drafted",

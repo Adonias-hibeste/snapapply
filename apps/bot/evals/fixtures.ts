@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import { CHANNELS } from "../src/pipeline/schema.js";
+import { CHANNELS } from "@applyvue/core/pipeline/schema";
 
 const fixtureSchema = z.object({
   id: z.string(),
