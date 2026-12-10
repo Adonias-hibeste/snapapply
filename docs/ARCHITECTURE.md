@@ -1,0 +1,336 @@
+# Architecture
+
+Status: **proposed**, waiting for the owner's go before milestone 1. Items marked _Decision_ need
+an answer first; each becomes an ADR in `docs/adr/` once agreed.
+
+## Goals that shape everything
+
+1. **The live bot keeps working** through every step of the migration.
+2. **Business logic is pure and lives in one place** (`packages/core`), so the web app, the bot,
+   the worker and later a Flutter app and WhatsApp all call the same use-cases.
+3. **Every row belongs to a workspace**, so teams (v3) need no schema change.
+4. **The AI proposes, the user decides.** Models return validated operations; nothing changes or
+   leaves the app without the user seeing it.
+5. **Money, dates and consistency are checked by code, never by a model.**
+
+## System overview
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    W[Web app<br/>Next.js]
+    TG[Telegram]
+    C[Client browser<br/>/p and /d pages]
+    F[Flutter app v3]
+  end
+  subgraph Apps
+    WEB[apps/web<br/>pages, server actions,<br/>/api/v1, SSE]
+    BOT[apps/bot<br/>grammY webhook]
+    WRK[apps/worker<br/>pg-boss jobs]
+  end
+  subgraph Packages
+    CORE[core<br/>use-cases, money,<br/>schedules, checker]
+    AI[ai<br/>tasks, router, prompts]
+    ED[editor]
+    DOC[documents]
+    INT[integrations]
+    DB[db]
+  end
+  PG[(Supabase<br/>Postgres, Auth,<br/>Storage, pgvector)]
+  LLM[LLM providers]
+  EXT[Gmail, Resend,<br/>Paddle, Telegram API]
+
+  W --> WEB
+  C --> WEB
+  F --> WEB
+  TG --> BOT
+  WEB --> CORE
+  BOT --> CORE
+  WRK --> CORE
+  CORE --> DB --> PG
+  CORE --> AI --> LLM
+  CORE --> INT --> EXT
+  WEB --> ED
+  CORE --> DOC
+  WRK --> DOC
+```
+
+Interactive AI edits stream straight from `apps/web` (server-sent events). Anything slow or
+retryable (PDF rendering, reminders, emails, embeddings, long drafts started from Telegram) goes
+through the queue to `apps/worker`.
+
+## Repository layout
+
+```
+apps/
+  web/        Next.js App Router: the app, public /p and /d pages, /api/v1, SSE edit streams
+  bot/        grammY in webhook mode (today's src/bot moves here)
+  worker/     pg-boss consumers: pdf, reminders, ai, email, embeddings, cleanup
+packages/
+  core/         domain: entities, use-cases, money, scheduling, stage machine, plan limits,
+                consistency checker, repository and integration interfaces. No framework imports.
+  ai/           provider interface, providers, router, task functions, prompts, schemas,
+                edit-operation schema, evals
+  editor/       Tiptap extensions, operations to ProseMirror transactions, diff marks,
+                AI floating bar logic
+  documents/    themes, templates, clause library, variable resolver, HTML renderer,
+                PDF (Chromium) and DOCX output
+  db/           SQL migrations, RLS policies, pgTAP tests, generated types, repositories, seed
+  integrations/ telegram, gmail, resend, paddle, storage, each behind a core interface
+  ui/           tokens, Radix + Tailwind components, Storybook
+  config/       shared eslint, tsconfig, tailwind preset
+docs/           AUDIT, ARCHITECTURE, ROADMAP, SECURITY, adr/
+```
+
+**Where today's code goes**
+
+| Today                                                                                     | Moves to                                                         |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `src/pipeline/schema.ts`, `channelSpecs.ts`, `checklist.ts`, `quality.ts`, `src/checks/*` | `packages/core` (pure)                                           |
+| `src/pipeline/extract*.ts`, `draft*.ts`, `clarify.ts`, `truthCheck.ts`, `src/ai/*`        | `packages/ai` (tasks and prompts)                                |
+| `src/profile/*`                                                                           | `packages/core` (facts, style rules) and `packages/db` (storage) |
+| `src/db/*`, `supabase/migrations`                                                         | `packages/db`                                                    |
+| `src/bot/*`, `src/http/webhookServer.ts`                                                  | `apps/bot`                                                       |
+| `src/http/api.ts`, `views.ts`, `auth.ts`                                                  | `apps/web` route handlers over `core` use-cases                  |
+| `src/scheduler/followups.ts`                                                              | `apps/worker` (reminder job), logic in `core`                    |
+| `web/src/components/*`, `styles.css`                                                      | `packages/ui`                                                    |
+| `web/src/pages/*`                                                                         | `apps/web/app/(app)/*`                                           |
+| `evals/*`                                                                                 | `packages/ai/evals`                                              |
+
+### Dependency rules (enforced by ESLint `import/no-restricted-paths`)
+
+- `core` imports nothing from other workspace packages except types it defines itself.
+- `ai`, `documents`, `editor`, `db`, `integrations` may import `core`, never each other. Shared
+  shapes such as edit operations are defined in `core` for that reason.
+- `apps/*` import packages, never another app.
+- React and Next.js exist only in `apps/web`, `packages/ui` and `packages/editor`.
+
+## Layers inside a request
+
+```
+UI (React) → server action or /api/v1 route → Zod parse → core use-case
+           → repository (db) / provider (ai) / integration → Postgres or external API
+```
+
+- **Server actions are thin wrappers** over the same use-cases as `/api/v1`. The versioned HTTP
+  API exists from day one because the Telegram bot, the worker and the future Flutter app cannot
+  call server actions.
+- **Every use-case receives an `Actor`** (`{ userId, workspaceId, role }`) and checks access
+  itself, on top of RLS.
+- Route handlers and components hold no business rules. A rule that appears in two apps is a sign
+  it belongs in `core`.
+
+## Tenancy and access
+
+- `workspaces` and `members (workspace_id, user_id, role)`. v1: one member, role `owner`.
+- Every table has `workspace_id uuid not null references workspaces`.
+- RLS on every table: `using (app.is_member(workspace_id))` where `app.is_member` is a
+  `security definer` SQL function reading `members` for `auth.uid()`.
+- The web app queries as the signed-in user (anon key plus the user's JWT), so RLS is always in
+  force for app traffic.
+- The **service role** is used only by the worker and by the server code that resolves public
+  share tokens. That code path loads exactly the rows the token's scope allows and nothing else.
+- Public pages never use anon RLS policies. There are none.
+
+## Domain model
+
+Full table list follows section 8 of the brief. The parts that matter for design:
+
+### Money
+
+```ts
+type Currency = "USD" | "EUR" | "GBP" | "CAD" | "AUD" | "ETB" | "NGN" | "KES" | "INR" | "PKR";
+interface Money {
+  amount: bigint;
+  currency: Currency;
+} // minor units
+```
+
+Stored as `bigint` plus `char(3)`. Percentages are basis points (integers). Rounding happens once,
+in `core`, with the remainder assigned to the last instalment so schedules always sum exactly.
+
+### Jobs, applications and stages
+
+`jobs` hold the extraction (today's schema plus platform, client country, payment verified,
+budget type and range, deliverables). An `application` links a job to drafts, a proof page, an
+optional deal pack, follow-ups and the stage history.
+
+Stages: `drafted → sent → viewed → replied → interview → won | lost(reason)`. Transitions live in a
+state machine in `core`; events (proof viewed, deal accepted, signed) call the same transition
+function, so the board, the bot and webhooks can never disagree.
+
+### Deal pack: one source of truth
+
+```mermaid
+erDiagram
+  DEAL_PACK ||--o{ LINE_ITEM : has
+  DEAL_PACK ||--o{ MILESTONE : has
+  DEAL_PACK ||--|| CONTRACT : has
+  CONTRACT ||--o{ CLAUSE : has
+  DEAL_PACK ||--o{ DOCUMENT : renders
+  DOCUMENT ||--o{ DOCUMENT_VERSION : keeps
+  MILESTONE ||--o{ PAYMENT_STEP : funds
+```
+
+- **Structured data** (client, currency, line items, add-ons, discount, tax, deposit, milestones,
+  dependencies, review windows, payment schedule, clause settings) lives in tables.
+- **Documents** (proposal, budget, timeline, contract) are ProseMirror JSON with stable block IDs.
+  Values are never typed into the text; they are **variable nodes** (`{{budget.total}}`) resolved
+  from the structured data at render time. Changing a date changes every document at once.
+- Each save writes a `document_versions` row (debounced autosave, plus a named version for every
+  AI change). Restore creates a new version; history is never rewritten.
+- After signing, the contract version is frozen (PDF hash stored). Any change creates a new
+  version that needs both signatures again.
+
+### Edit operations
+
+One schema in `core`, used by the AI, the client-comment flow, smart-suggestion fixes and tests:
+
+```ts
+type EditOp =
+  | { op: "replace_text"; docId; blockId; from; to; text }
+  | { op: "insert_block"; docId; afterBlockId; block }
+  | { op: "delete_block"; docId; blockId }
+  | { op: "update_line_item"; id; patch }
+  | { op: "add_line_item"; item }
+  | { op: "remove_line_item"; id }
+  | { op: "add_milestone"; milestone }
+  | { op: "update_milestone"; id; patch }
+  | { op: "shift_milestones"; fromId; days }
+  | { op: "set_payment_schedule"; steps }
+  | { op: "toggle_clause"; clauseId; enabled }
+  | { op: "edit_clause"; clauseId; text }
+  | { op: "set_variable"; key; value };
+```
+
+Applying a batch:
+
+1. Zod-parse every operation; drop the batch if any is invalid.
+2. Check targets: every ID exists in **this** deal pack and document; signed contracts reject all
+   operations.
+3. Apply data operations to a copy of the structured data in `core`, then run the **consistency
+   checker** (totals, percentages sum to 10,000 bp, dates in order, deposit matches the contract,
+   every variable resolves, no `[ADD: …]` left before sending).
+4. Build a preview: text operations become ProseMirror diff decorations; data operations become
+   before/after rows. Contract operations are always marked "needs review"; operations that weaken
+   protection (deposit, IP on payment, liability cap, kill fee) get a warning badge.
+5. On accept (all or some), apply as **one ProseMirror transaction plus one database transaction**,
+   write one `document_versions` row and one `ai_edits` row. Undo reverts both.
+
+## AI layer
+
+```mermaid
+sequenceDiagram
+  participant U as Editor
+  participant W as apps/web (SSE)
+  participant A as ai.quickEdit
+  participant P as Provider
+  U->>W: selection + action (block IDs, text, voice id)
+  W->>A: Zod-checked input, Actor
+  A->>P: stream(fast model, cached system + voice, delimited text)
+  P-->>U: tokens (shimmer on target blocks)
+  A->>W: final ops, validated
+  W-->>U: diff preview or direct apply (user setting)
+  W->>W: ai_runs row (model, tokens, cost, latency)
+```
+
+- **Providers:** one interface with `generateStructured` (today) plus `stream` and
+  `streamStructured`. Implementations: Anthropic and OpenRouter (today's). _Decision A_ below.
+- **Router:** each task declares a tier (`fast` or `strong`) and a size estimate; the router maps
+  tiers to models from config. No model names in feature code.
+- **Tasks** are typed functions: input schema, versioned prompt, output schema, one retry on schema
+  failure, timeout, cancel via `AbortSignal`, `ai_runs` row. The task list is section 9 of the
+  brief.
+- **Context is small:** only the target blocks, the structured data they reference, the voice
+  profile and the rules. System prompt, voice profile and schemas are cached.
+- **Truth:** today's facts-only rule and truth review carry over. Missing facts become `[ADD: …]`
+  marks that block sending.
+- **Untrusted input** (posts, screenshots, client comments) is wrapped in delimiters and labelled
+  as data. Models have no tools. Output is only operations, validated and reviewed.
+- **Proof selection:** portfolio items get embeddings (pgvector); retrieval by similarity, then a
+  small rerank call.
+- **Evals** run in CI when files under `packages/ai/prompts` change, with a spending cap.
+
+## Background jobs
+
+_Decision B:_ **pg-boss** (recommended) or Inngest.
+
+- pg-boss runs on the Postgres we already have: no new vendor or bill, jobs can be created in the
+  same transaction as the data that needs them, retries and cron-like schedules are built in.
+- Inngest has a nicer dashboard and step functions, but adds a paid service at scale and an
+  external dependency for every reminder.
+
+Jobs: `render-pdf`, `send-email`, `followup-due` (scheduled per application), `daily-digest`,
+`embed-portfolio`, `draft-from-telegram`, `expire-share-links`, `delete-account`. Every job has an
+idempotency key (for example `followup:{applicationId}:{n}`).
+
+## Documents and PDF
+
+- Six themes in `packages/documents`, each a set of CSS variables over one print stylesheet,
+  coloured by the user's brand kit.
+- One HTML renderer for the editor preview, the client view and the PDF, so they cannot drift.
+- PDF: the worker renders the same HTML in headless Chromium. DOCX for contracts via the `docx`
+  library from the same document JSON.
+- Editor HTML is sanitised with a DOMPurify allow-list before rendering and before PDF output.
+
+## Public links
+
+- `/p/{token}` (proof page) and `/d/{token}` (deal pack). 128-bit random tokens; only the SHA-256
+  hash is stored in `share_links` with scope (`view`, `comment`, `sign`), expiry and `revoked_at`.
+- `noindex` header and meta, strict CSP, `frame-ancestors 'none'`.
+- View tracking writes to `views` (first, last, count, time on page) without cookies or PII beyond
+  a hashed IP for rate limiting.
+- Signing needs a 6-digit email code. Events are written to `audit_events` with UTC time, IP and
+  user agent; the signed PDF hash is stored.
+
+## Integrations
+
+Each integration is an interface in `core` with an implementation in `packages/integrations` and
+a fake for tests: `TelegramSender`, `GmailDrafts` (`drafts.create` only, `gmail.compose`),
+`Mailer` (Resend), `Billing` (Paddle), `FileStore` (Supabase Storage). Webhooks (Telegram, Paddle,
+Resend) verify signatures before parsing.
+
+## Observability
+
+- pino JSON logs with a request ID on every line; emails, tokens and message bodies redacted.
+- Sentry in all three apps. PostHog with event names and IDs only, no content or PII.
+- `ai_runs` feeds an internal dashboard with p50/p95 latency and cost per task.
+
+## Environments
+
+| Env        | Web              | Bot and worker            | Database                    |
+| ---------- | ---------------- | ------------------------- | --------------------------- |
+| local      | `next dev`       | `tsx watch`, long polling | Supabase CLI in Docker      |
+| preview    | per pull request | none (shared staging bot) | staging Supabase project    |
+| production | always-on        | always-on                 | production Supabase project |
+
+The production Supabase project stays separate from LeadDesk. A second Telegram bot is used for
+staging so the live bot is never pointed at test data.
+
+## Feature flags
+
+A `flags` table per workspace plus defaults in code: `leads`, `linkedin_drafts`, `clients`,
+`time_tracking`, `invoices`, `whatsapp`, `teams`. Off by default. Navigation reads flags, so a
+future module is a new route plus a flag, never a half-built screen.
+
+## Slots for later versions
+
+| Version | Hook built in v1                                                                                                                                                                  |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v1.5    | `job_sources` already models where a job came from; `leads` reserved; the worker can run source polling jobs; LinkedIn drafts are just new channel specs.                         |
+| v2      | `clients` reserved and `deal_packs.client_id` nullable from day one; `Money` and payment schedules are ready for invoices; `time_entries`, `invoices`, `payments` reserved.       |
+| v3      | `members.role` and workspace IDs everywhere for teams; channel adapters (Telegram today, WhatsApp later) behind one interface; `/api/v1` for the Flutter app and a client portal. |
+
+## Decisions needed before milestone 1
+
+| #   | Decision                            | Recommendation                                                                                                                                                                        | Cost                                     |
+| --- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| A   | AI provider default                 | Anthropic direct as the default (Claude Haiku 5.5 for fast edits, Sonnet 5.5 for drafting and cross-document edits); keep OpenRouter as a fallback and for evals.                     | Pay per use; set a monthly cap.          |
+| B   | Job queue                           | pg-boss on Postgres.                                                                                                                                                                  | None.                                    |
+| C   | Web framework                       | Next.js App Router, as the brief says (SSR for public pages, route handlers for SSE).                                                                                                 | None.                                    |
+| D   | Hosting                             | Everything on Render (web, bot, worker as three Starter services), one platform and no commercial-use limits. Vercel is the alternative for web (Pro plan needed for commercial use). | About $21/month on Render Starter.       |
+| E   | Supabase plan                       | New production project on the Pro plan once there are real users (daily backups, no pausing). Free plan for staging.                                                                  | $25/month when live.                     |
+| F   | Email, monitoring, analytics, cache | Resend, Sentry, PostHog, Upstash: all start on free tiers.                                                                                                                            | $0 until usage grows.                    |
+| G   | Billing                             | Paddle sandbox now; live account later (needs approval).                                                                                                                              | Paddle takes a percentage per sale.      |
+| H   | Sending rule                        | Replace "draft only, never send email" with the rule proposed in AUDIT.md.                                                                                                            | None.                                    |
+| I   | Existing data                       | Migrate the current bot's history into the owner's workspace in the existing database, or start the SaaS in a fresh Supabase project and import once.                                 | A fresh project is cleaner; recommended. |
