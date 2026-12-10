@@ -1,3 +1,5 @@
+"use client";
+
 import { Check } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";

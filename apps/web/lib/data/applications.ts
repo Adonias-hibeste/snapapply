@@ -1,0 +1,199 @@
+import "server-only";
+import {
+  DraftContent,
+  FitReasons,
+  JobDetails,
+  QualityChecks,
+  parseRecord,
+  type CheckState,
+} from "@applyvue/core/records";
+import type { supabaseServer } from "../supabase/server";
+import { channelLabel, STAGE_LABELS, type Stage } from "../stages";
+
+// Every query here runs as the signed-in user, so row-level security limits it to their
+// workspace. Nothing in this file filters by workspace itself.
+
+type Db = Awaited<ReturnType<typeof supabaseServer>>;
+
+export interface AppSummary {
+  id: string;
+  stage: Stage;
+  lostReason: string | null;
+  kind: "application" | "message";
+  title: string;
+  subtitle: string;
+  contact: string | null;
+  channel: string;
+  versions: number;
+  fitScore: number | null;
+  preview: string | null;
+  createdAt: string;
+  sentAt: string | null;
+  nextFollowup: { id: string; dueAt: string; sequence: number } | null;
+}
+
+const OPEN_FOLLOWUP = new Set(["scheduled", "snoozed", "prompted"]);
+
+function title(
+  kind: "application" | "message",
+  job: { title: string | null; company: string | null },
+  contact: string | null,
+) {
+  if (kind === "message") return contact ? `Message for ${contact}` : "Message";
+  return job.title ?? job.company ?? "Untitled application";
+}
+
+const SUMMARY = `
+  id, stage, lost_reason, sent_at, created_at,
+  job:jobs!inner(title, company, extraction, fit_checks(score, created_at)),
+  drafts(version, channel, content),
+  followups(id, sequence, due_at, status)
+` as const;
+
+type SummaryRow = {
+  id: string;
+  stage: Stage;
+  lost_reason: string | null;
+  sent_at: string | null;
+  created_at: string;
+  job: {
+    title: string | null;
+    company: string | null;
+    extraction: unknown;
+    fit_checks: { score: number; created_at: string }[];
+  };
+  drafts: { version: number; channel: string; content: unknown }[];
+  followups: { id: string; sequence: number; due_at: string; status: string }[];
+};
+
+function summarize(row: SummaryRow): AppSummary {
+  const details = parseRecord(JobDetails, row.job.extraction);
+  const latest = [...row.drafts].sort((a, b) => b.version - a.version)[0];
+  const fit = [...row.job.fit_checks].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  const next = row.followups
+    .filter((f) => OPEN_FOLLOWUP.has(f.status))
+    .sort((a, b) => a.due_at.localeCompare(b.due_at))[0];
+  const channel = latest?.channel ?? "general";
+  const content = latest ? parseRecord(DraftContent, latest.content) : null;
+  return {
+    id: row.id,
+    stage: row.stage,
+    lostReason: row.lost_reason,
+    kind: details.kind,
+    title: title(details.kind, row.job, details.contact),
+    subtitle: [details.kind === "application" ? row.job.company : null, channelLabel(channel)]
+      .filter(Boolean)
+      .join(" · "),
+    contact: details.contact,
+    channel,
+    versions: row.drafts.length,
+    fitScore: fit?.score ?? null,
+    preview: content?.body.slice(0, 280) ?? null,
+    createdAt: row.created_at,
+    sentAt: row.sent_at,
+    nextFollowup: next ? { id: next.id, dueAt: next.due_at, sequence: next.sequence } : null,
+  };
+}
+
+export async function listApplications(db: Db): Promise<AppSummary[]> {
+  const { data, error } = await db
+    .from("applications")
+    .select(SUMMARY)
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (error) throw new Error(`applications: ${error.code}`);
+  return (data as unknown as SummaryRow[]).map(summarize);
+}
+
+export interface Version {
+  number: number;
+  kind: string;
+  channel: string;
+  content: DraftContent;
+  quality: { name: string; state: CheckState }[];
+  instruction: string | null;
+  createdAt: string;
+}
+
+export interface AppDetail extends AppSummary {
+  details: JobDetails & { deadline: string | null };
+  fit: { score: number; verdict: string; reasons: string[] } | null;
+  drafts: Version[];
+  timeline: { at: string; kind: "created" | "draft" | "stage" | "followup"; label: string }[];
+}
+
+export async function getApplication(db: Db, id: string): Promise<AppDetail | null> {
+  const { data, error } = await db
+    .from("applications")
+    .select(
+      `id, stage, lost_reason, sent_at, created_at,
+       job:jobs!inner(title, company, extraction, deadline, fit_checks(score, verdict, reasons, created_at)),
+       drafts(version, kind, channel, content, quality, instruction, created_at),
+       followups(id, sequence, due_at, status),
+       stage_events(from_stage, to_stage, at)`,
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(`application: ${error.code}`);
+  if (!data) return null;
+  const row = data as unknown as SummaryRow & {
+    job: SummaryRow["job"] & {
+      deadline: string | null;
+      fit_checks: { score: number; verdict: string; reasons: unknown; created_at: string }[];
+    };
+    drafts: {
+      version: number;
+      kind: string;
+      channel: string;
+      content: unknown;
+      quality: unknown;
+      instruction: string | null;
+      created_at: string;
+    }[];
+    stage_events: { from_stage: Stage | null; to_stage: Stage; at: string }[];
+  };
+  const summary = summarize(row);
+  const fit = [...row.job.fit_checks].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  const versions = [...row.drafts]
+    .sort((a, b) => a.version - b.version)
+    .map((d) => ({
+      number: d.version,
+      kind: d.kind,
+      channel: d.channel,
+      content: parseRecord(DraftContent, d.content),
+      quality: parseRecord(QualityChecks, d.quality),
+      instruction: d.instruction,
+      createdAt: d.created_at,
+    }));
+
+  const timeline: AppDetail["timeline"] = [
+    { at: row.created_at, kind: "created" as const, label: "Created" },
+    ...versions.slice(1).map((v) => ({
+      at: v.createdAt,
+      kind: "draft" as const,
+      label: `Version ${String(v.number)}`,
+    })),
+    ...row.stage_events.map((e) => ({
+      at: e.at,
+      kind: "stage" as const,
+      label: `Moved to ${STAGE_LABELS[e.to_stage]}`,
+    })),
+    ...row.followups
+      .filter((f) => OPEN_FOLLOWUP.has(f.status))
+      .map((f) => ({
+        at: f.due_at,
+        kind: "followup" as const,
+        label: `Follow-up ${String(f.sequence)}`,
+      })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+
+  return {
+    ...summary,
+    details: { ...parseRecord(JobDetails, row.job.extraction), deadline: row.job.deadline },
+    fit: fit
+      ? { score: fit.score, verdict: fit.verdict, reasons: parseRecord(FitReasons, fit.reasons) }
+      : null,
+    drafts: versions,
+    timeline,
+  };
+}

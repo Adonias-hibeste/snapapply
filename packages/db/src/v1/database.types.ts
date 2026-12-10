@@ -971,6 +971,15 @@ export type Database = {
         Returns: string;
       };
       revoke_my_session: { Args: { session_id: string }; Returns: boolean };
+      set_application_stage: {
+        Args: {
+          application_id: string;
+          lost_reason?: string;
+          stage: Database["public"]["Enums"]["application_stage"];
+        };
+        Returns: undefined;
+      };
+      snooze_followup: { Args: { days?: number; followup_id: string }; Returns: string };
     };
     Enums: {
       application_stage: "drafted" | "sent" | "viewed" | "replied" | "interview" | "won" | "lost";

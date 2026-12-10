@@ -7,9 +7,11 @@
     "dev": "next dev --port 3100",
     "build": "next build",
     "start": "next start --port 3100",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "seed:demo": "tsx --conditions=@applyvue/source scripts/seed-demo.ts"
   },
   "dependencies": {
+    "@applyvue/core": "workspace:*",
     "@applyvue/db": "workspace:*",
     "@applyvue/ui": "workspace:*",
     "@supabase/ssr": "0.12.7",
@@ -19,7 +21,8 @@
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@applyvue/config": "workspace:*",
@@ -28,6 +31,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "tsx": "^4.23.15"
   }
 }

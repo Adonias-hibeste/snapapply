@@ -1,48 +1,30 @@
-import Link from "next/link";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
-import { LogOut } from "lucide-react";
-import { Logo } from "@applyvue/ui/Logo";
-import { signOut } from "@/lib/auth/actions";
+import { Shell } from "@/components/Shell";
+import type { Theme } from "@/lib/app/actions";
 import { requireUser } from "@/lib/auth/session";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const { user } = await requireUser();
+  const { supabase, user } = await requireUser();
+  const theme = (await cookies()).get("theme")?.value;
+  // A light list for the command palette: titles only.
+  const { data } = await supabase
+    .from("applications")
+    .select("id, job:jobs!inner(title, company)")
+    .order("created_at", { ascending: false })
+    .limit(200);
+  const apps = (data ?? []).map((a) => ({
+    id: a.id,
+    title: a.job.title ?? a.job.company ?? "Untitled application",
+    subtitle: a.job.title ? (a.job.company ?? "") : "",
+  }));
   return (
-    <div className="min-h-dvh">
-      <header className="sticky top-0 z-10 border-b border-border bg-bg/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-4">
-          <Link href="/app" aria-label="Applyvue home">
-            <Logo size={22} />
-          </Link>
-          <nav aria-label="Main" className="flex gap-1 text-small">
-            <Link
-              href="/app"
-              className="rounded-input px-2.5 py-1.5 text-muted hover:bg-surface-2 hover:text-text"
-            >
-              Home
-            </Link>
-            <Link
-              href="/app/settings"
-              className="rounded-input px-2.5 py-1.5 text-muted hover:bg-surface-2 hover:text-text"
-            >
-              Settings
-            </Link>
-          </nav>
-          <div className="ml-auto flex items-center gap-3">
-            <span className="hidden text-small text-muted sm:inline">{user.email}</span>
-            <form action={signOut}>
-              <button
-                type="submit"
-                className="inline-flex h-8 items-center gap-1.5 rounded-input px-2.5 text-small text-muted hover:bg-surface-2 hover:text-text"
-              >
-                <LogOut size={14} strokeWidth={1.75} aria-hidden />
-                Sign out
-              </button>
-            </form>
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
-    </div>
+    <Shell
+      email={user.email ?? ""}
+      theme={theme === "light" || theme === "dark" ? (theme satisfies Theme) : "system"}
+      apps={apps}
+    >
+      {children}
+    </Shell>
   );
 }

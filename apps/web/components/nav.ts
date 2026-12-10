@@ -1,0 +1,22 @@
+import { BellRing, ChartColumn, Settings, SquareKanban, type LucideIcon } from "lucide-react";
+
+export interface Screen {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  // Shown as a bottom tab on phones; the rest sit under "More".
+  tab: boolean;
+}
+
+export const SCREENS: Screen[] = [
+  { href: "/app", label: "Tracker", icon: SquareKanban, tab: true },
+  { href: "/app/follow-ups", label: "Follow-ups", icon: BellRing, tab: true },
+  { href: "/app/stats", label: "Stats", icon: ChartColumn, tab: true },
+  { href: "/app/settings", label: "Settings", icon: Settings, tab: false },
+];
+
+// An application's page belongs to the tracker.
+export const isActive = (screen: Screen, path: string) =>
+  screen.href === "/app"
+    ? path === "/app" || path.startsWith("/app/applications/")
+    : path.startsWith(screen.href);

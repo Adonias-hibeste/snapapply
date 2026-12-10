@@ -24,7 +24,9 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "@applyvue/core/*": ["../../packages/core/src/*"],
+      "@applyvue/db/*": ["../../packages/db/src/*"]
     }
   },
   "include": [

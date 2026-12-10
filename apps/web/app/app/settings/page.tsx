@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth/session";
 import { revokeSession, signOutOtherSessions, removeTotp } from "@/lib/account/actions";
 import { TotpSetup } from "./TotpSetup";
 import { TelegramConnect } from "./TelegramConnect";
+import { WorkspaceForm } from "./WorkspaceForm";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -36,26 +37,42 @@ const when = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "sh
 
 export default async function SettingsPage() {
   const { supabase, user } = await requireUser();
-  const [{ data: sessions }, { data: factors }, { count: linked }] = await Promise.all([
-    supabase.rpc("list_my_sessions"),
-    supabase.auth.mfa.listFactors(),
-    supabase
-      .from("telegram_links")
-      .select("chat_id", { count: "exact", head: true })
-      .eq("user_id", user.id),
-  ]);
+  const [{ data: sessions }, { data: factors }, { count: linked }, { data: settings }] =
+    await Promise.all([
+      supabase.rpc("list_my_sessions"),
+      supabase.auth.mfa.listFactors(),
+      supabase
+        .from("telegram_links")
+        .select("chat_id", { count: "exact", head: true })
+        .eq("user_id", user.id),
+      supabase
+        .from("workspace_settings")
+        .select("followup_days, connection_note_limit, default_tone")
+        .limit(1)
+        .maybeSingle(),
+    ]);
   // `totp` lists verified factors only.
   const totp = factors?.totp[0];
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-display font-semibold tracking-[-0.02em]">Settings</h1>
+    <div className="flex max-w-3xl flex-col gap-6">
+      <h1 className="text-title font-semibold lg:text-display">Settings</h1>
 
       <Card title="Account">
         <p className="text-small text-muted">
           Signed in as <span className="text-text">{user.email}</span>
         </p>
       </Card>
+
+      {settings && (
+        <Card title="Drafts and follow-ups">
+          <WorkspaceForm
+            followupDays={settings.followup_days}
+            noteLimit={settings.connection_note_limit}
+            tone={settings.default_tone}
+          />
+        </Card>
+      )}
 
       <section id="telegram">
         <Card title="Telegram">

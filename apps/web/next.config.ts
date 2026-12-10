@@ -21,7 +21,7 @@ const securityHeaders = [
 
 const config: NextConfig = {
   // The design system ships TypeScript source.
-  transpilePackages: ["@applyvue/ui"],
+  transpilePackages: ["@applyvue/ui", "@applyvue/core", "@applyvue/db"],
   poweredByHeader: false,
   headers() {
     return Promise.resolve([{ source: "/:path*", headers: securityHeaders }]);
