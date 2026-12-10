@@ -106,6 +106,27 @@ What the run found, and what changed:
 These numbers are from before the changes. The flag penalty question (a strong match with one
 red flag still scores Apply) did not come up: both such posts scored Maybe or Skip.
 
+Second live run, same day, after those changes ($0.017):
+
+| Measure                  | First run | Second run |
+| ------------------------ | --------- | ---------- |
+| Fields read correctly    | 130/138   | 125/138    |
+| Verdict as expected      | 21/28     | 24/28      |
+| Red flags caught         | 4/7       | 7/7        |
+| Posts with an extra flag | 0         | 3          |
+
+Reading the saved answers:
+
+| Observed                                                                                      | Cause                                                                                                             | Change                                                                                                                                                             |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A post with no company or email was read as "Kopernik Solutions", hello@koperniksolutions.com | The model made them up; the code lowered their confidence but kept them, so the form would show an invented email | For pasted text, an email or code that is not in the text is dropped, and so is a name that is not there even ignoring case and spacing. The user is asked instead |
+| An Amharic post saying "Contact @selam_apps on Telegram" was flagged as a scam and skipped    | The instructions listed moving to another chat app as a scam sign; replying on Telegram is normal                 | Telegram or WhatsApp alone is no longer a sign; paying to start, bank or ID details and pay far too high still are                                                 |
+| Shopify theme and price scraper capped at 60                                                  | The model listed "Part time availability" and "Portfolio" as must-have requirements                               | Things to send and working terms are not requirements; must-have only when the post says so or it is the main skill                                                |
+| Supabase expert scored Skip 40                                                                | The library shows nothing about row level security or edge functions                                              | None: the score is honest and the expectation was generous. Left as written                                                                                        |
+| Extra flags on the scam and the $5 store (unrealistic, vague)                                 | Real, just not the kinds listed in the expectations                                                               | None                                                                                                                                                               |
+
+The last two prompt changes are not yet measured.
+
 ## What the evaluations changed
 
 | Observed                                                                        | Change                                                                |

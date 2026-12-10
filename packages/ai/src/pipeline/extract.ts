@@ -109,13 +109,25 @@ export function normalizeExtraction(raw: JobExtraction, input: ExtractInput): Jo
     email.confidence = Math.min(email.confidence, UNVERIFIED);
   }
 
+  // With only text, everything the model read must be in that text. A value that is nowhere in
+  // it was made up (the v1 evals caught an invented company and email), so it is dropped and
+  // the user is asked instead. Names may differ in case or spacing; emails and codes may not.
   if (input.text && !input.images?.length) {
     const source = `${input.text}\n${input.note ?? ""}`;
-    for (const item of [result.company, result.contact_name, email, ...result.codes]) {
-      if (item.value && !source.includes(item.value)) {
-        item.confidence = Math.min(item.confidence, UNVERIFIED);
+    const loose = (t: string) => t.toLowerCase().replace(/\s+/g, " ");
+    const looseSource = loose(source);
+    const drop = { value: null, confidence: 0 };
+    for (const key of ["company", "contact_name"] as const) {
+      const value = result[key].value;
+      if (!value || source.includes(value)) continue;
+      if (looseSource.includes(loose(value))) {
+        result[key].confidence = Math.min(result[key].confidence, UNVERIFIED);
+      } else {
+        result[key] = drop;
       }
     }
+    if (email.value && !source.includes(email.value)) result.contact_email = drop;
+    result.codes = result.codes.filter((c) => source.includes(c.value));
   }
 
   if (input.images?.length) {

@@ -23,7 +23,7 @@ describe("normalizeExtraction", () => {
     expect(job.asks).toEqual(["CV"]);
   });
 
-  it("distrusts values that do not appear in pasted text", () => {
+  it("drops values that are nowhere in pasted text", () => {
     const job = normalizeExtraction(
       testJob({
         contact_email: { value: "talent@kifiyaledger.com", confidence: 1 },
@@ -34,8 +34,21 @@ describe("normalizeExtraction", () => {
       }),
       { text: post },
     );
-    expect(job.contact_email.confidence).toBe(0.3);
-    expect(job.codes.map((c) => c.confidence)).toEqual([1, 0.3]);
+    expect(job.contact_email).toEqual({ value: null, confidence: 0 });
+    expect(job.codes.map((c) => c.value)).toEqual(["AB12"]);
+  });
+
+  it("drops an invented company but keeps one that differs only in case", () => {
+    const invented = normalizeExtraction(
+      testJob({ company: { value: "Kopernik Solutions", confidence: 0.9 } }),
+      { text: "Add Stripe subscriptions to our Next.js app" },
+    );
+    expect(invented.company).toEqual({ value: null, confidence: 0 });
+    const cased = normalizeExtraction(
+      testJob({ company: { value: "Tana coffee  roasters", confidence: 0.9 } }),
+      { text: "Website Developer\nTana Coffee Roasters\n" },
+    );
+    expect(cased.company).toEqual({ value: "Tana coffee  roasters", confidence: 0.3 });
   });
 
   it("distrusts a malformed email even from a screenshot", () => {
@@ -72,7 +85,7 @@ describe("names cut off in the screenshot", () => {
   it("lose their confidence so the owner is asked", () => {
     const job = normalizeExtraction(
       testJob({ company: { value: "Kopi Digi Sy...", confidence: 0.9 } }),
-      { text: "x" },
+      { images: [{ mediaType: "image/png", data: Buffer.from("") }] },
     );
     expect(job.company.confidence).toBe(0.3);
   });
