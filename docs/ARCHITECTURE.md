@@ -506,6 +506,24 @@ profile the files' style is used, as before.
   embeddings and no extra service (the owner's choice); embeddings can replace the function
   later without changing its callers.
 
+## Onboarding (M2 step 6)
+
+- Goal: sign-up to a scored job in under five minutes. A new account (`profiles.onboarded_at`
+  null) is sent from the tracker to `/app/welcome`, five steps, each saved on its own:
+  1. You: name, what you do, skills, optional rate and currency; the browser's time zone. Name,
+     headline and skills become Ready facts (the user typed them, so they are true); skills
+     already in the library are not added twice.
+  2. Your work: one to three projects (name, what was built, stack). They are Ready, and the
+     stack doubles as tags so matching finds them. Images are added on the project page later.
+  3. Your voice: up to three messages; with three or more the voice build starts.
+  4. Your brand: accent colour, font style, optional logo (safe upload path, `portfolio`
+     bucket). Saving it marks onboarding done.
+  5. First job: the normal capture form; the job is read and scored against step 2.
+- "Skip setup for now" marks it done at any step; everything stays reachable in the app.
+  Accounts made before onboarding existed were marked done by the migration.
+- Measured locally with the stand-in reader: 188 seconds from asking for the sign-in link to
+  an Apply score, typing every field.
+
 ## Documents and PDF
 
 - Six themes in `packages/documents`, each a set of CSS variables over one print stylesheet,
