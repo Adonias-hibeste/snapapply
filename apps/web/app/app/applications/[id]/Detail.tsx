@@ -23,6 +23,7 @@ import { FitCard } from "@/components/FitCard";
 import { StageMenu } from "@/components/StageMenu";
 import { useStageChange } from "@/components/useStageChange";
 import type { AppDetail, Version } from "@/lib/data/applications";
+import { WriteProposal } from "@/components/WriteProposal";
 import { longDate, relativeDay } from "@/lib/format";
 import { channelLabel } from "@/lib/stages";
 
@@ -30,8 +31,10 @@ export function Detail({ app: initial }: { app: AppDetail }) {
   const { items, change, pending } = useStageChange([initial]);
   const app = items[0] ?? initial;
   const count = app.drafts.length;
-  const [selected, setSelected] = useState(count - 1);
-  const version = app.drafts[Math.min(selected, count - 1)];
+  // The version the user picked, or null for the newest, so a new version shows as it arrives.
+  const [picked, setPicked] = useState<number | null>(null);
+  const selected = picked !== null && picked < count ? picked : count - 1;
+  const version = app.drafts[selected];
 
   return (
     <>
@@ -91,14 +94,25 @@ export function Detail({ app: initial }: { app: AppDetail }) {
               <MessageCard
                 versions={app.drafts}
                 selected={selected}
-                onSelect={setSelected}
+                onSelect={(i) => {
+                  setPicked(i === count - 1 ? null : i);
+                }}
                 version={version}
               />
             </motion.div>
-          ) : (
+          ) : app.kind === "application" ? null : (
             <Card title="Draft">
               <p className="text-small text-muted">No draft yet.</p>
             </Card>
+          )}
+          {app.kind === "application" && (
+            <WriteProposal
+              applicationId={app.id}
+              channel={app.channel}
+              status={app.draftStatus}
+              error={app.draftError}
+              hasDraft={count > 0}
+            />
           )}
           {version && version.content.gaps.length + version.content.unresolved.length > 0 && (
             <motion.div variants={rise} initial="hidden" animate="show" custom={3}>

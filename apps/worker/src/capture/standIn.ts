@@ -70,12 +70,65 @@ export function standInFit(text: string) {
   return { requirements, red_flags: [] };
 }
 
+/**
+ * A plain draft built from the first facts and the first project in the prompt, so drafting
+ * can be tried for free. It says only what the library says; the tone is not judged.
+ */
+export function standInDraft(prompt: string) {
+  const proof = /^\[(proof\.[^\]]+)\] ([^:\n]+): ([^(\n]+)/m.exec(prompt);
+  const name = /^\[([^\]]+)\] [^:\n]*: Name: (.+)$/m.exec(prompt);
+  const body = [
+    "Hi,",
+    "",
+    proof
+      ? `I read your post. A related project of mine: ${proof[2]?.trim() ?? ""}, ${proof[3]?.trim().replace(/\.$/, "") ?? ""}.`
+      : "I read your post and would like to help.",
+    "",
+    "Happy to share more on a short call.",
+    "",
+    name?.[2] ? `Best,\n${name[2].trim()}` : "Best",
+  ].join("\n");
+  return {
+    plan: { proof_ids: [proof?.[1], name?.[1]].filter(Boolean), must_include: [], tone: "plain" },
+    subject: "Application",
+    body,
+    form_answers: [],
+    claims: [],
+    gaps: [
+      "Written by the free stand-in, not a model. Run the worker with --live for a real draft.",
+    ],
+    fit_score: null,
+    fit_reasons: [],
+  };
+}
+
 /** Answers extraction and fit requests from simple rules; anything else is refused. */
 export const standInProvider: AiProvider = {
   generateStructured<T>(request: StructuredRequest<T>): Promise<StructuredResult<T>> {
     if (request.schemaName === "job_fit") {
       return Promise.resolve({
         data: request.schema.parse(standInFit(request.text)),
+        model: "stand-in",
+        usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
+        latencyMs: 0,
+      });
+    }
+    if (request.schemaName === "draft") {
+      return Promise.resolve({
+        data: request.schema.parse(standInDraft(`${request.system}\n${request.text}`)),
+        model: "stand-in",
+        usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
+        latencyMs: 0,
+      });
+    }
+    if (request.schemaName === "review") {
+      // The stand-in cannot judge claims; it says nothing, and the draft says it was not checked.
+      return Promise.resolve({
+        data: request.schema.parse({
+          unsupported: [],
+          language_errors: [],
+          instruction_missed: [],
+        }),
         model: "stand-in",
         usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
         latencyMs: 0,

@@ -123,6 +123,8 @@ export interface AppDetail extends AppSummary {
   fit: { score: number; verdict: string; reasons: string[]; redFlags: string[] } | null;
   fitStatus: "pending" | "scoring" | "done" | "failed" | null;
   fitError: string | null;
+  draftStatus: "pending" | "drafting" | "done" | "failed" | null;
+  draftError: string | null;
   drafts: Version[];
   timeline: { at: string; kind: "created" | "draft" | "stage" | "followup"; label: string }[];
 }
@@ -131,7 +133,7 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
   const { data, error } = await db
     .from("applications")
     .select(
-      `id, stage, lost_reason, sent_at, created_at,
+      `id, stage, lost_reason, sent_at, created_at, draft_status, draft_error,
        job:jobs!inner(id, title, company, extraction, deadline, fit_status, fit_error,
          fit_checks(score, verdict, reasons, red_flags, created_at)),
        drafts(version, kind, channel, content, quality, instruction, created_at),
@@ -143,6 +145,8 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
   if (error) throw new Error(`application: ${error.code}`);
   if (!data) return null;
   const row = data as unknown as SummaryRow & {
+    draft_status: AppDetail["draftStatus"];
+    draft_error: string | null;
     job: SummaryRow["job"] & {
       id: string;
       deadline: string | null;
@@ -216,6 +220,8 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
       : null,
     fitStatus: row.job.fit_status,
     fitError: row.job.fit_error,
+    draftStatus: row.draft_status,
+    draftError: row.draft_error,
     drafts: versions,
     timeline,
   };

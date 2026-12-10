@@ -61,6 +61,10 @@ export type Database = {
         Row: {
           connects: number | null;
           created_at: string;
+          draft_channel: string | null;
+          draft_error: string | null;
+          draft_instruction: string | null;
+          draft_status: Database["public"]["Enums"]["draft_status"] | null;
           id: string;
           job_id: string;
           lost_reason: string | null;
@@ -74,6 +78,10 @@ export type Database = {
         Insert: {
           connects?: number | null;
           created_at?: string;
+          draft_channel?: string | null;
+          draft_error?: string | null;
+          draft_instruction?: string | null;
+          draft_status?: Database["public"]["Enums"]["draft_status"] | null;
           id?: string;
           job_id: string;
           lost_reason?: string | null;
@@ -86,6 +94,10 @@ export type Database = {
         Update: {
           connects?: number | null;
           created_at?: string;
+          draft_channel?: string | null;
+          draft_error?: string | null;
+          draft_instruction?: string | null;
+          draft_status?: Database["public"]["Enums"]["draft_status"] | null;
           id?: string;
           job_id?: string;
           lost_reason?: string | null;
@@ -1237,6 +1249,7 @@ export type Database = {
     Enums: {
       application_stage: "drafted" | "sent" | "viewed" | "replied" | "interview" | "won" | "lost";
       capture_status: "pending" | "reading" | "done" | "failed";
+      draft_status: "pending" | "drafting" | "done" | "failed";
       fit_status: "pending" | "scoring" | "done" | "failed";
       fit_verdict: "apply" | "maybe" | "skip";
       followup_status: "scheduled" | "prompted" | "sent" | "snoozed" | "cancelled";
@@ -1356,6 +1369,7 @@ export const Constants = {
     Enums: {
       application_stage: ["drafted", "sent", "viewed", "replied", "interview", "won", "lost"],
       capture_status: ["pending", "reading", "done", "failed"],
+      draft_status: ["pending", "drafting", "done", "failed"],
       fit_status: ["pending", "scoring", "done", "failed"],
       fit_verdict: ["apply", "maybe", "skip"],
       followup_status: ["scheduled", "prompted", "sent", "snoozed", "cancelled"],

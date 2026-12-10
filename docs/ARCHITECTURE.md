@@ -539,6 +539,28 @@ profile the files' style is used, as before.
   are all rendered per request already, which nonces need. Development adds `'unsafe-eval'`
   and the hot-reload socket.
 
+## Proposal drafts on the web (M3 step 1)
+
+- An application's page has a Proposal card: where it goes (channel, defaulting to the post's)
+  and an optional instruction. It sets `applications.draft_status = 'pending'` with
+  `draft_channel` and `draft_instruction`; users can only request, never mark written
+  (restrictive policy). A trigger notifies `application_draft_pending`; the worker queue
+  `write-draft` has no automatic retry (a draft costs several model calls), and a one-minute
+  scan picks up missed or stuck requests.
+- The worker (`apps/worker/src/draft/write.ts`) builds the profile only from the workspace's
+  rows: Ready, non-private facts (private values are blocked from the text), the 6 projects that
+  best match the job (`match_projects`), the voice profile once built, and `DEFAULT_BANNED` plus
+  the user's phrases to avoid. It never reads the owner's `profile/*.md` files, which the bot
+  falls back to when no library is linked.
+- Then the bot's pipeline runs unchanged (`generateDraft`: write, code checks, truth review, up
+  to two fix rounds) and a new `drafts` version is saved in the shape the bot writes
+  (`draftColumns`, now in core), with an `ai_runs` row. A recruiter's message gets a reply, a
+  post an application. Gaps and unresolved checks show under "Only for you".
+- The page refreshes every two seconds while writing and shows the newest version as it
+  arrives; older versions stay selectable.
+- Locally the free stand-in writes a plain draft from the first matched project and the name;
+  it cannot judge claims, so its truth check always passes and the draft says it is a stand-in.
+
 ## Documents and PDF
 
 - Six themes in `packages/documents`, each a set of CSS variables over one print stylesheet,

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { DRAFT_LABELS, draftColumns } from "@applyvue/core/draftRows";
 import { z } from "zod";
 import type { DraftKind } from "@applyvue/core/pipeline/channelSpecs";
 import { storedDraftSchema } from "@applyvue/core/pipeline/draftSchema";
@@ -61,33 +62,8 @@ export function statusFor(stage: Stage, lostReason: string | null): JobStatus {
   }
 }
 
-const DRAFT_LABELS: Record<DraftKind, string> = {
-  application: "Application",
-  followup: "Follow-up",
-  reply: "Reply",
-  general: "Message",
-};
-
-/** The drafts row content: the web app's fields, plus the bot's full draft under `draft`. */
-export function draftColumns(draft: StoredDraft) {
-  return {
-    kind: draft.kind,
-    channel: draft.channel,
-    instruction: draft.instruction ?? null,
-    quality: draft.quality ?? [],
-    content: {
-      label: DRAFT_LABELS[draft.kind],
-      subject: draft.content.subject,
-      body: draft.content.body,
-      answers: draft.content.form_answers.map(({ question, answer }) => ({ question, answer })),
-      gaps: draft.content.gaps,
-      unresolved: draft.unresolved ?? [],
-      draft: draft.content,
-      opening: draft.opening,
-      incoming: draft.incoming ?? null,
-    },
-  };
-}
+// Shared with the worker, which writes drafts for the web app.
+export { draftColumns };
 
 const text = z.string().nullable().catch(null);
 const list = z.array(z.string()).catch([]);

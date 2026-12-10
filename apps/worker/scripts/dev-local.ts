@@ -58,6 +58,11 @@ const worker = await startWorker({
     downloadFile: storageDownloader(apiUrl, secretKey, "captures", 8 * 1024 * 1024),
   },
   fit: { provider, model },
+  drafts: {
+    provider,
+    draftModel: process.env.MODEL_DRAFT ?? model,
+    checkModel: process.env.MODEL_CHECK ?? model,
+  },
   voice: { provider, model },
 });
 logger.info({ reader: live ? model : "stand-in" }, "local worker running; Ctrl+C to stop");

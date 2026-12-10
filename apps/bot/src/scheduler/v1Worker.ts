@@ -52,6 +52,11 @@ export async function startV1Worker(
       env.SUPABASE_V1_URL && env.SUPABASE_V1_SECRET_KEY
         ? { provider, model: env.MODEL_EXTRACT }
         : undefined,
+    // Proposal drafts for the web app, with the bot's draft and check models.
+    drafts:
+      env.SUPABASE_V1_URL && env.SUPABASE_V1_SECRET_KEY
+        ? { provider, draftModel: env.MODEL_DRAFT, checkModel: env.MODEL_CHECK }
+        : undefined,
     // Voice profiles from the user's own messages, with the extraction model.
     voice:
       env.SUPABASE_V1_URL && env.SUPABASE_V1_SECRET_KEY

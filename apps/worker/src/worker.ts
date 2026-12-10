@@ -12,6 +12,7 @@ import {
 } from "./followups.js";
 import { readCapture, type CaptureReaderOptions } from "./capture/read.js";
 import { scoreJob, type FitScorerOptions } from "./fit/score.js";
+import { writeDraft, type DraftWriterOptions } from "./draft/write.js";
 import { buildVoice, type VoiceBuilderOptions } from "./voice/build.js";
 import { readSource, type SourceReaderOptions } from "./sources/read.js";
 
@@ -26,6 +27,8 @@ export const QUEUES = {
   readCapture: "read-capture",
   scanFits: "fits-scan",
   scoreFit: "score-fit",
+  scanDrafts: "drafts-scan",
+  writeDraft: "write-draft",
   scanVoices: "voices-scan",
   buildVoice: "build-voice",
 } as const;
@@ -43,6 +46,8 @@ export interface WorkerOptions {
   captures?: Omit<CaptureReaderOptions, "logger"> | undefined;
   /** Scoring jobs against the proof library. Off when not given. */
   fit?: Omit<FitScorerOptions, "logger"> | undefined;
+  /** Proposal drafts for the web app; off unless given. */
+  drafts?: Omit<DraftWriterOptions, "logger"> | undefined;
   /** Building voice profiles from the user's samples. Off when not given. */
   voice?: Omit<VoiceBuilderOptions, "logger"> | undefined;
 }
@@ -149,6 +154,9 @@ export async function startWorker(options: WorkerOptions): Promise<Worker> {
   }
   if (options.fit) {
     channels.job_fit_pending = await startFitScoring(boss, db, options, options.fit);
+  }
+  if (options.drafts) {
+    channels.application_draft_pending = await startDrafting(boss, db, options, options.drafts);
   }
   if (options.voice) {
     channels.voice_profile_pending = await startVoiceBuilding(boss, db, options, options.voice);
@@ -293,6 +301,44 @@ async function startFitScoring(
   return (id) => {
     void queue(id).catch((err: unknown) => {
       logger.error({ err }, "could not queue a fit score");
+    });
+  };
+}
+
+async function startDrafting(
+  boss: PgBoss,
+  db: Db,
+  options: WorkerOptions,
+  drafts: NonNullable<WorkerOptions["drafts"]>,
+): Promise<(id: string) => void> {
+  const { logger } = options;
+  const writer: DraftWriterOptions = { ...drafts, logger };
+  await boss.createQueue(QUEUES.scanDrafts, { policy: "exclusive" });
+  // No automatic retry: a draft costs several model calls, and failures are shown to the user.
+  await boss.createQueue(QUEUES.writeDraft, { policy: "exclusive", retryLimit: 0 });
+  const queue = (id: string) => boss.send(QUEUES.writeDraft, { id }, { singletonKey: id });
+
+  await boss.work<{ id: string }>(QUEUES.writeDraft, async (jobs) => {
+    for (const job of jobs) await writeDraft(db, job.data.id, writer);
+  });
+
+  // Every minute: missed notifications, and drafts stuck for ten minutes after a restart.
+  await boss.schedule(QUEUES.scanDrafts, "* * * * *");
+  await boss.work(QUEUES.scanDrafts, async () => {
+    await db.query(
+      `update public.applications set draft_status = 'pending'
+       where draft_status = 'drafting' and updated_at < now() - interval '10 minutes'`,
+    );
+    const pending = await db.query<{ id: string }>(
+      `select id from public.applications where draft_status = 'pending'
+       order by updated_at limit 20`,
+    );
+    for (const row of pending) await queue(row.id);
+  });
+
+  return (id) => {
+    void queue(id).catch((err: unknown) => {
+      logger.error({ err }, "could not queue a draft");
     });
   };
 }
