@@ -127,6 +127,20 @@ export function normalizeExtraction(raw: JobExtraction, input: ExtractInput): Jo
       }
     }
     if (email.value && !source.includes(email.value)) result.contact_email = drop;
+    // The model sometimes skips an email that is plainly there. With exactly one address in
+    // the post (not the caption), it is copied as it is; with several, the user picks.
+    if (!result.contact_email.value && result.input_kind !== "other") {
+      const found = [
+        ...new Set(
+          (input.text.match(/[^\s@<>()"',;:]+@[^\s@<>()"',;:]+\.[A-Za-z]{2,}/g) ?? []).map((e) =>
+            e.replace(/\.+$/, ""),
+          ),
+        ),
+      ].filter((e) => EMAIL_PATTERN.test(e));
+      if (found.length === 1 && found[0]) {
+        result.contact_email = { value: found[0], confidence: 0.9 };
+      }
+    }
     result.codes = result.codes.filter((c) => source.includes(c.value));
   }
 

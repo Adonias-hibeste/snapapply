@@ -34,8 +34,20 @@ describe("normalizeExtraction", () => {
       }),
       { text: post },
     );
-    expect(job.contact_email).toEqual({ value: null, confidence: 0 });
+    // The wrong address is dropped; the only one in the post is copied instead.
+    expect(job.contact_email).toEqual({ value: "talent@kifiyaledger.example", confidence: 0.9 });
     expect(job.codes.map((c) => c.value)).toEqual(["AB12"]);
+  });
+
+  it("copies the only email in the post when the model skipped it", () => {
+    const one = normalizeExtraction(testJob({ contact_email: { value: null, confidence: 0 } }), {
+      text: "Website Developer\nSend two links to web@tanacoffee.example.",
+    });
+    expect(one.contact_email).toEqual({ value: "web@tanacoffee.example", confidence: 0.9 });
+    const two = normalizeExtraction(testJob({ contact_email: { value: null, confidence: 0 } }), {
+      text: "Write to a@x.example or b@x.example",
+    });
+    expect(two.contact_email.value).toBeNull();
   });
 
   it("drops an invented company but keeps one that differs only in case", () => {

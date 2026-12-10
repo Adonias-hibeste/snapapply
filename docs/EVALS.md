@@ -125,7 +125,26 @@ Reading the saved answers:
 | Supabase expert scored Skip 40                                                                | The library shows nothing about row level security or edge functions                                              | None: the score is honest and the expectation was generous. Left as written                                                                                        |
 | Extra flags on the scam and the $5 store (unrealistic, vague)                                 | Real, just not the kinds listed in the expectations                                                               | None                                                                                                                                                               |
 
-The last two prompt changes are not yet measured.
+Third live run, after those changes ($0.015):
+
+| Measure               | Run 1   | Run 2   | Run 3   |
+| --------------------- | ------- | ------- | ------- |
+| Fields read correctly | 130/138 | 125/138 | 129/138 |
+| Verdict as expected   | 21/28   | 24/28   | 25/28   |
+| Red flags caught      | 4/7     | 7/7     | 7/7     |
+| Values made up        | 0       | 2       | 0       |
+
+The Amharic Telegram post and the Shopify theme now score as expected.
+What is left:
+
+- `site-speed`: the model skipped the one email in the post. When pasted text has exactly one
+  address and the model returns none, the code now copies it (unit tested, not yet in a run).
+- `react-native-delivery` scored Apply 70: React Native is judged a partial match for a Flutter
+  developer. A judgement call for the owner.
+- `price-scraper` Maybe 60 and `supabase-expert` Skip 40: the library shows nothing about
+  scraping behind a login or row level security, so these scores are honest and the
+  expectations were generous. Left as written.
+- Roles and the reply-or-post question on a LinkedIn DM vary between runs.
 
 ## What the evaluations changed
 
