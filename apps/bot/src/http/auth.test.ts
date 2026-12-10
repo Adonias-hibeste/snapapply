@@ -33,6 +33,11 @@ describe("verifyInitData", () => {
     expect(verifyInitData(data, TOKEN, NOW)).toEqual({ id: 42, firstName: "Sam" });
   });
 
+  it("accepts data from newer Telegram apps that also send a signature", () => {
+    const data = initData({ auth_date: String(NOW), user, signature: "abc_-123" });
+    expect(verifyInitData(data, TOKEN, NOW)).toEqual({ id: 42, firstName: "Sam" });
+  });
+
   it("rejects data signed with another token", () => {
     const data = initData({ auth_date: String(NOW), user }, "999:other-token");
     expect(verifyInitData(data, TOKEN, NOW)).toBeNull();

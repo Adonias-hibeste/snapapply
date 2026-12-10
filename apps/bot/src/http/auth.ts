@@ -38,7 +38,9 @@ export function verifyInitData(
   const params = new URLSearchParams(initData);
   const hash = params.get("hash");
   if (!hash) return null;
-  const fields = new Map([...params.entries()].filter(([key]) => key !== "signature"));
+  // Every field but the hash is signed, including the newer "signature" field (that one is for
+  // checking without the bot token; leaving it out here made every check fail).
+  const fields = new Map(params.entries());
   const secret = createHmac("sha256", "WebAppData").update(botToken).digest();
   const expected = createHmac("sha256", secret).update(checkString(fields)).digest("hex");
   if (!hexEqual(expected, hash) || !fresh(Number(params.get("auth_date")), now)) return null;
