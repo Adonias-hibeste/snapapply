@@ -206,6 +206,7 @@ export type Database = {
           document_id: string;
           draft_version: number | null;
           id: string;
+          label: string | null;
           restored_from: number | null;
           saved_at: string;
           source: Database["public"]["Enums"]["document_version_source"];
@@ -221,6 +222,7 @@ export type Database = {
           document_id: string;
           draft_version?: number | null;
           id?: string;
+          label?: string | null;
           restored_from?: number | null;
           saved_at?: string;
           source: Database["public"]["Enums"]["document_version_source"];
@@ -235,6 +237,7 @@ export type Database = {
           document_id?: string;
           draft_version?: number | null;
           id?: string;
+          label?: string | null;
           restored_from?: number | null;
           saved_at?: string;
           source?: Database["public"]["Enums"]["document_version_source"];
@@ -1345,6 +1348,16 @@ export type Database = {
         Returns: number;
       };
       revoke_my_session: { Args: { session_id: string }; Returns: boolean };
+      save_ai_edit: {
+        Args: {
+          p_base_version: number;
+          p_content: Json;
+          p_document_id: string;
+          p_label: string;
+          p_subject: string;
+        };
+        Returns: number;
+      };
       save_document: {
         Args: { p_base_version: number; p_content: Json; p_document_id: string; p_subject: string };
         Returns: number;
@@ -1390,7 +1403,7 @@ export type Database = {
       application_stage: "drafted" | "sent" | "viewed" | "replied" | "interview" | "won" | "lost";
       capture_status: "pending" | "reading" | "done" | "failed";
       document_kind: "proposal";
-      document_version_source: "draft" | "autosave" | "restore";
+      document_version_source: "draft" | "autosave" | "restore" | "ai_edit";
       draft_status: "pending" | "drafting" | "done" | "failed";
       fit_status: "pending" | "scoring" | "done" | "failed";
       fit_verdict: "apply" | "maybe" | "skip";
@@ -1512,7 +1525,7 @@ export const Constants = {
       application_stage: ["drafted", "sent", "viewed", "replied", "interview", "won", "lost"],
       capture_status: ["pending", "reading", "done", "failed"],
       document_kind: ["proposal"],
-      document_version_source: ["draft", "autosave", "restore"],
+      document_version_source: ["draft", "autosave", "restore", "ai_edit"],
       draft_status: ["pending", "drafting", "done", "failed"],
       fit_status: ["pending", "scoring", "done", "failed"],
       fit_verdict: ["apply", "maybe", "skip"],

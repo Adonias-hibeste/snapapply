@@ -57,6 +57,8 @@ export function CommandPalette({ apps }: { apps: PaletteApp[] }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The proposal editor takes ⌘K for its AI commands while the cursor is in it.
+      if (e.defaultPrevented) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOpen((v) => !v);

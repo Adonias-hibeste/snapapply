@@ -611,6 +611,32 @@ profile the files' style is used, as before.
 - The document goes to the server action as a JSON string: ProseMirror's attribute objects have
   no prototype, and React's server-action transport does not send them as plain data.
 
+## AI edits in the editor (M3 step 4)
+
+- Selecting text shows a bar (Shorter, Clearer, Fix grammar, and More: More confident,
+  Friendlier, More technical, Simpler English, Translate, Ask). ⌘K in the editor opens a command
+  bar for the selection, or for the whole proposal when nothing is selected. The app's own ⌘K
+  palette skips the key then (the editor listens in the capture phase and marks it handled).
+- `editTarget` (`packages/editor/src/aiEdit.ts`) turns the selection into text: the selection
+  clipped to each paragraph it touches, joined by blank lines. Line breaks count as one
+  character, so offsets in a paragraph's text are document positions.
+- The answer streams from `POST /api/ai/edit` (step 2) while the target shimmers. Then
+  `changesFor` diffs it paragraph by paragraph, word by word (`diffText` in core: words, spaces
+  and punctuation are separate tokens; changes one space apart are joined). If the model changed
+  the number of paragraphs, the whole target becomes one change that replaces the paragraphs.
+- The preview is a ProseMirror plugin (`AiPreview`). Removals are struck through and additions
+  highlighted, with ✓ and ✕ per change. It blocks typing while shown so positions stay valid.
+  ⌘↵ applies the kept changes, Esc stops the stream or drops the preview.
+- Applying is one transaction kept apart in the undo history (`closeHistory`), so one ⌘Z takes
+  the whole AI change back. It is saved at once with `save_ai_edit` as its own history entry
+  labelled with the action ("Fix grammar, 2 of 3 changes").
+- The route's warnings (new numbers, amounts, emails, links, avoided phrases, dashes, emojis)
+  and `[ADD: …]` facts show on the preview before applying.
+- There is no separate `ai_edits` table yet: the history label records what was applied. It
+  comes with client comments, which need per-change records.
+- `pnpm eval:edits [--live]` runs 40 made-up cases checked by code, and prints first-word and
+  whole-edit latency.
+
 ## Documents and PDF
 
 - Six themes in `packages/documents`, each a set of CSS variables over one print stylesheet,

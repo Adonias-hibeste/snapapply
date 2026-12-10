@@ -26,8 +26,10 @@ import {
 import { CopyButton } from "@applyvue/ui/CopyButton";
 import { cx } from "@applyvue/ui/cx";
 import { docSchema, docToText } from "@applyvue/core/documents";
+import { AiPreview } from "@applyvue/editor/aiEdit";
 import { proposalExtensions } from "@applyvue/editor/extensions";
-import { saveProposal, type SavedDoc } from "@/lib/documents/actions";
+import { saveAiEdit, saveProposal, type SavedDoc } from "@/lib/documents/actions";
+import { AiTools } from "./AiTools";
 
 const NO_TOOLS = {
   bold: false,
@@ -81,7 +83,7 @@ export const ProposalEditor = forwardRef<
   const saveRef = useRef<() => Promise<number | null>>(() => Promise.resolve(null));
 
   const editor = useEditor({
-    extensions: proposalExtensions(),
+    extensions: [...proposalExtensions(), AiPreview],
     content: doc.content as JSONContent,
     immediatelyRender: false,
     editorProps: {
@@ -166,6 +168,45 @@ export const ProposalEditor = forwardRef<
   }
 
   useImperativeHandle(ref, () => ({ flush: run }));
+
+  // An accepted AI change is saved at once as its own history entry, after any save in flight.
+  const saveAi = (label: string) => {
+    if (!editor || conflict.current) return;
+    clearTimeout(timer.current);
+    dirty.current = false;
+    const go = async (): Promise<number | null> => {
+      setStatus("saving");
+      const result = await saveAiEdit(
+        doc.id,
+        version.current,
+        subjectRef.current,
+        JSON.stringify(editor.getJSON()),
+        label,
+      );
+      if (result.ok) {
+        version.current = result.version;
+        lastRefresh.current = Date.now();
+        router.refresh();
+        setStatus(isDirty() ? "unsaved" : "saved");
+        return result.version;
+      }
+      if (result.conflict) {
+        conflict.current = true;
+        setStatus("conflict");
+        return null;
+      }
+      // Saved as an ordinary edit instead, so the text is not lost.
+      dirty.current = true;
+      setStatus("unsaved");
+      timer.current = setTimeout(() => void run(), SAVE_AFTER_MS);
+      return null;
+    };
+    const p = (inFlight.current ?? Promise.resolve(null)).then(go).finally(() => {
+      if (inFlight.current === p) inFlight.current = null;
+    });
+    inFlight.current = p;
+  };
+  const box = useRef<HTMLDivElement>(null);
 
   // Save when the tab is hidden, and warn before leaving with text not saved yet.
   useEffect(() => {
@@ -298,7 +339,10 @@ export const ProposalEditor = forwardRef<
             />
           </label>
         )}
-        <EditorContent editor={editor} />
+        <div ref={box} className="relative">
+          <AiTools editor={editor} box={box} onAccepted={saveAi} />
+          <EditorContent editor={editor} />
+        </div>
         <p className="num mt-5 text-caption text-muted">{words} words</p>
         {children}
       </div>

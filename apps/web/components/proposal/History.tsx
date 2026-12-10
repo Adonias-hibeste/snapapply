@@ -9,6 +9,7 @@ import { longDate } from "@/lib/format";
 
 function entryLabel(e: HistoryEntry): string {
   if (e.source === "draft") return `From AI draft v${String(e.draftVersion ?? "")}`;
+  if (e.source === "ai_edit") return e.label ?? "AI edit";
   if (e.source === "restore") return `Restored version ${String(e.restoredFrom ?? "")}`;
   return "Edited";
 }

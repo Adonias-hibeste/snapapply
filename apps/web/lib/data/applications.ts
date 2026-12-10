@@ -129,7 +129,8 @@ export interface Proposal {
 export interface HistoryEntry {
   id: string;
   version: number;
-  source: "draft" | "autosave" | "restore";
+  source: "draft" | "autosave" | "restore" | "ai_edit";
+  label: string | null;
   draftVersion: number | null;
   restoredFrom: number | null;
   createdAt: string;
@@ -166,7 +167,7 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
        followups(id, sequence, due_at, status),
        stage_events(from_stage, to_stage, at),
        documents(id, version, subject, content, draft_version,
-         document_versions(id, version, source, draft_version, restored_from, created_at, saved_at,
+         document_versions(id, version, source, label, draft_version, restored_from, created_at, saved_at,
            subject, content))`,
     )
     .eq("id", id)
@@ -209,6 +210,7 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
         id: string;
         version: number;
         source: HistoryEntry["source"];
+        label: string | null;
         draft_version: number | null;
         restored_from: number | null;
         created_at: string;
@@ -240,6 +242,7 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
         id: v.id,
         version: v.version,
         source: v.source,
+        label: v.label,
         draftVersion: v.draft_version,
         restoredFrom: v.restored_from,
         createdAt: v.created_at,

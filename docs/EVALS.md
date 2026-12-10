@@ -159,3 +159,17 @@ What is left:
 
 - Most drafts need one or two rewrites, which is why the median time is near 27 s.
 - Screenshot accuracy was measured on rendered text, not on real phone screenshots.
+
+## Quick edits (M3 step 4)
+
+`pnpm eval:edits` runs 40 made-up passages through the quick-edit task and checks each result with
+code (`packages/ai/evals/edits.ts`):
+
+- no new numbers, amounts, emails or links, and no avoided phrases, dashes or emojis
+- names, companies, links and codes copied exactly
+- Shorter is at most 85% of the words; Fix grammar fixes the listed mistakes and changes the
+  length by at most 20%; the paragraph count stays (except Shorter and Ask)
+- Translate is in the target language; asking for a fact that is not there gives `[ADD: …]`
+
+The free stand-in passes 24 of 40 (it only does simple rule edits). `--live` uses `MODEL_QUICK`
+and costs money: ask first. Outputs go to `packages/ai/evals/reports/` (not committed).

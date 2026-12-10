@@ -24,3 +24,29 @@
 .proposal-editor li p + p {
   @apply mt-0;
 }
+
+/* AI edit preview: removals struck through, additions highlighted, a keep/drop pair per change. */
+.proposal-editor .ai-pending {
+  @apply animate-pulse rounded-sm bg-accent/10;
+}
+.proposal-editor .ai-del {
+  @apply rounded-sm bg-danger/10 text-danger line-through decoration-danger/60;
+}
+.proposal-editor .ai-del.ai-rejected {
+  @apply bg-transparent text-inherit no-underline;
+}
+.proposal-editor .ai-ins {
+  @apply rounded-sm bg-success/15 text-success;
+}
+.proposal-editor .ai-ins.ai-rejected {
+  @apply bg-transparent text-muted line-through;
+}
+.proposal-editor .ai-change {
+  @apply whitespace-pre-wrap;
+}
+.proposal-editor .ai-choice {
+  @apply mx-0.5 inline-grid size-5 place-items-center rounded-full border border-border align-middle text-[11px] leading-none text-muted;
+}
+.proposal-editor .ai-choice-on {
+  @apply border-accent bg-accent text-accent-fg;
+}

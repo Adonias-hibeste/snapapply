@@ -14,7 +14,8 @@
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "latency": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env scripts/latency.ts"
+    "latency": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env scripts/latency.ts",
+    "eval:edits": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env evals/edits.ts"
   },
   "dependencies": {
     "@applyvue/core": "workspace:*",

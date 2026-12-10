@@ -40,7 +40,8 @@
     "storybook": "pnpm --filter @applyvue/ui storybook",
     "build:storybook": "pnpm --filter @applyvue/ui build-storybook",
     "eval:v1": "pnpm --filter @applyvue/worker eval",
-    "latency:v1": "pnpm --filter @applyvue/ai latency"
+    "latency:v1": "pnpm --filter @applyvue/ai latency",
+    "eval:edits": "pnpm --filter @applyvue/ai eval:edits"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -110,6 +110,39 @@ export async function saveProposal(
   return { ok: true, version: data };
 }
 
+/** Saves an accepted AI change at once, as its own history entry labelled with what was asked. */
+export async function saveAiEdit(
+  documentId: string,
+  baseVersion: number,
+  subject: string | null,
+  json: string,
+  label: string,
+): Promise<SaveResult> {
+  if (!UUID.test(documentId) || !Number.isInteger(baseVersion)) {
+    return { ok: false, error: "This proposal no longer exists." };
+  }
+  let content: unknown = null;
+  try {
+    if (json.length <= MAX_JSON) content = JSON.parse(json);
+  } catch {
+    content = null;
+  }
+  const doc = docSchema.safeParse(content);
+  if (!doc.success)
+    return { ok: false, error: "Couldn't save this change. Undo it and try again." };
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("save_ai_edit", {
+    p_document_id: documentId,
+    p_base_version: baseVersion,
+    p_subject: subject?.replace(/\s+/g, " ").trim().slice(0, 300) ?? "",
+    p_content: doc.data,
+    p_label: label.slice(0, 120),
+  });
+  if (error?.code === "40001") return { ok: false, conflict: true, error: CONFLICT };
+  if (error) return { ok: false, retry: true, error: "Couldn't save. Retrying." };
+  return { ok: true, version: data };
+}
+
 /** Puts an earlier entry back as the newest version; the history before it stays. */
 export async function restoreVersion(
   applicationId: string,
