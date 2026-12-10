@@ -424,6 +424,39 @@ describe("drafting", () => {
     expect(prompts[2]).toContain("mention my mobile apps");
   });
 
+  it("revises the draft that a reply points at, not the newest one", async () => {
+    const { bot, intake, repo, sent } = await drafted();
+    // The message the bot linked to the first job (drafts may be edits of an earlier message).
+    let firstDraftMessage = 0;
+    for (let id = 1; id <= sent.length && !firstDraftMessage; id++) {
+      if (await repo.jobIdByMessage(id)) firstDraftMessage = id;
+    }
+    const first = await repo.jobIdByMessage(firstDraftMessage);
+    expect(first).toBeDefined();
+
+    await bot.handleUpdate(update(OWNER, { text: `${POST} Second post.` }));
+    await intake.idle();
+    const [newest] = await repo.recentJobs(1);
+    expect(newest?.id).not.toBe(first);
+
+    await bot.handleUpdate(
+      update(OWNER, {
+        text: "make it warmer",
+        reply_to_message: {
+          message_id: firstDraftMessage,
+          date: 1,
+          chat: { id: OWNER, type: "private", first_name: "Test" },
+        },
+      }),
+    );
+    await intake.idle();
+    expect((await repo.getJob(first ?? ""))?.drafts.map((d) => d.instruction)).toEqual([
+      undefined,
+      "make it warmer",
+    ]);
+    expect((await repo.getJob(newest?.id ?? ""))?.drafts).toHaveLength(1);
+  });
+
   it("ignores button presses from strangers", async () => {
     const { bot, intake, generate, keyboards } = await drafted();
     const before = generate.mock.calls.length;
