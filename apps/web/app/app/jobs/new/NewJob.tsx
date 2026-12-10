@@ -4,6 +4,7 @@ import { startTransition, useActionState, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { Button } from "@applyvue/ui/Button";
 import { captureJob, type CaptureState } from "@/lib/capture/actions";
+import { shrinkImage, UPLOAD_BUDGET } from "@/lib/shrinkImage";
 
 const input =
   "w-full rounded-card border border-border bg-surface px-3 text-body outline-none transition-colors placeholder:text-muted focus:border-accent";
@@ -14,15 +15,24 @@ export function NewJob() {
     status: "idle",
   });
   const [files, setFiles] = useState<File[]>([]);
+  const [preparing, setPreparing] = useState(false);
+  const total = files.reduce((n, f) => n + f.size, 0);
+  const tooBig = total > UPLOAD_BUDGET;
 
   const add = (list: FileList | null) => {
     if (!list) return;
-    setFiles((current) =>
-      [...current, ...Array.from(list).filter((f) => f.type.startsWith("image/"))].slice(
-        0,
-        MAX_IMAGES,
-      ),
-    );
+    const picked = Array.from(list)
+      .filter((f) => f.type.startsWith("image/"))
+      .slice(0, MAX_IMAGES - files.length);
+    if (!picked.length) return;
+    setPreparing(true);
+    void Promise.all(picked.map(shrinkImage))
+      .then((small) => {
+        setFiles((current) => [...current, ...small].slice(0, MAX_IMAGES));
+      })
+      .finally(() => {
+        setPreparing(false);
+      });
   };
 
   const onSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -100,6 +110,12 @@ export function NewJob() {
             }}
           />
         </label>
+        {preparing && <p className="text-caption text-muted">Preparing images…</p>}
+        {tooBig && (
+          <p role="alert" className="text-caption text-danger">
+            These images add up to more than 4 MB. Remove one or use smaller screenshots.
+          </p>
+        )}
         {files.length > 0 && (
           <ul className="flex flex-col gap-1">
             {files.map((file, i) => (
@@ -132,7 +148,12 @@ export function NewJob() {
           {state.message}
         </p>
       )}
-      <Button type="submit" variant="primary" disabled={pending} className="self-start">
+      <Button
+        type="submit"
+        variant="primary"
+        disabled={pending || preparing || tooBig}
+        className="self-start"
+      >
         {pending ? "Sending…" : "Read this job"}
       </Button>
     </form>

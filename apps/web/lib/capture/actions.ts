@@ -9,18 +9,18 @@ import {
   storedExtraction,
   type CaptureEdits,
 } from "@applyvue/core/capture";
-import { IMAGE_EXTENSIONS, sniffImage } from "@applyvue/core/images";
+import { IMAGE_EXTENSIONS } from "@applyvue/core/images";
 import type { Json } from "@applyvue/db/v1/database.types";
 import { requireUser } from "../auth/session";
 import { field } from "../form";
 import { requireWorkspace } from "../library/workspace";
+import { prepareImage } from "../uploads";
 
 export type CaptureState = { status: "idle" } | { status: "error"; message: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_TEXT = 30_000;
 const MAX_IMAGES = 8;
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 const fail = (message: string): CaptureState => ({ status: "error", message });
 
@@ -51,14 +51,12 @@ export async function captureJob(_prev: CaptureState, form: FormData): Promise<C
     return fail("That's very short. Paste the whole post.");
   }
 
-  // Every file is checked by its bytes before anything is stored.
+  // Every file is checked and stripped of metadata before anything is stored.
   const images: { bytes: Uint8Array; type: keyof typeof IMAGE_EXTENSIONS }[] = [];
   for (const file of files) {
-    if (file.size > MAX_IMAGE_BYTES) return fail("Each screenshot must be under 8 MB.");
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const type = sniffImage(bytes);
-    if (!type) return fail("Screenshots must be PNG, JPEG or WebP images.");
-    images.push({ bytes, type });
+    const image = await prepareImage(file);
+    if (!image.ok) return fail(image.error);
+    images.push(image);
   }
 
   const { supabase, workspaceId } = await requireWorkspace();

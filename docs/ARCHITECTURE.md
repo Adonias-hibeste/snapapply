@@ -449,6 +449,28 @@ writes a `fit_checks` row and an `ai_runs` row, and marks it done; an empty libr
 message pointing to it. Users may request a score but not write one: `fit_checks` is read and
 delete only for them. Scoring uses the extraction model (`MODEL_EXTRACT`).
 
+## Safe uploads (M2 step 3)
+
+Every image the web app stores goes through `prepareImage` (`apps/web/lib/uploads.ts`):
+
+- The type comes from the first bytes (`sniffImage`): PNG, JPEG or WebP only, whatever the name
+  or the browser says. 8 MB per file; at most 40 megapixels, read from the header without
+  decoding, so a small file cannot expand into gigabytes of pixels later.
+- Metadata is removed without touching pixels (`stripMetadata` in `packages/core/src/images.ts`,
+  plain TypeScript, no native image library on the 512 MB server): JPEG EXIF, XMP, IPTC and
+  comments; PNG text, time and EXIF chunks; WebP EXIF and XMP. Colour profiles stay. A JPEG's
+  rotation flag goes with the EXIF, which matters little for screenshots.
+- Files go to private buckets under the workspace's folder with generated names. Pages show them
+  through signed links that expire after five minutes.
+- The browser first scales images to 2400 px on the longest side (`lib/shrinkImage.ts`), so eight
+  screenshots fit in one request (Vercel accepts 4.5 MB) and the model reads fewer pixels. The
+  server trusts none of it and checks every file again.
+
+The review page shows what the user gave (screenshots, link, pasted text) beside the fields.
+
+Before hosting on Vercel: CV uploads (up to 5 MB, one request) are above Vercel's 4.5 MB request
+limit and need direct-to-storage uploads, and the app has no Content-Security-Policy header yet.
+
 ## Documents and PDF
 
 - Six themes in `packages/documents`, each a set of CSS variables over one print stylesheet,

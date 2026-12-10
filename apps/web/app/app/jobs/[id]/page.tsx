@@ -6,6 +6,8 @@ import { CHECK_BELOW, editsFrom, storedExtraction } from "@applyvue/core/capture
 import { FitReasons, parseRecord } from "@applyvue/core/records";
 import { FitCard } from "@/components/FitCard";
 import { requireUser } from "@/lib/auth/session";
+import { SIGNED_URL_SECONDS } from "@/lib/uploads";
+import { Inputs, type CaptureInputs } from "./Inputs";
 import { Review, type ReviewJob } from "./Review";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,6 +23,7 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
     .from("jobs")
     .select(
       `id, capture_status, capture_error, extraction, fit_status, fit_error, applications(id),
+       job_inputs(kind, text, url, storage_path, position),
        fit_checks(score, verdict, reasons, red_flags, created_at)`,
     )
     .eq("id", id)
@@ -63,6 +66,17 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
         redFlags: parseRecord(FitReasons, latest.red_flags),
       }
     : null;
+  const ordered = [...job.job_inputs].sort((a, b) => a.position - b.position);
+  const paths = ordered.flatMap((i) => (i.storage_path ? [i.storage_path] : []));
+  // Screenshots stay private: the page gets links that stop working after five minutes.
+  const signed = paths.length
+    ? (await supabase.storage.from("captures").createSignedUrls(paths, SIGNED_URL_SECONDS)).data
+    : null;
+  const inputs: CaptureInputs = {
+    text: ordered.find((i) => i.text)?.text ?? null,
+    url: ordered.find((i) => i.url)?.url ?? null,
+    images: (signed ?? []).flatMap((s) => (s.signedUrl ? [s.signedUrl] : [])),
+  };
   const showFit = job.capture_status === "done" && review.edits?.kind === "application";
 
   return (
@@ -79,6 +93,7 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
         <FitCard jobId={job.id} fit={fit} status={job.fit_status} error={job.fit_error} />
       )}
       <Review job={review} />
+      <Inputs inputs={inputs} />
     </div>
   );
 }
