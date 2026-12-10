@@ -428,6 +428,27 @@ as certain) and creates the application. Discard deletes the job and its screens
 `pnpm dev:worker` runs the worker against the local stack with a free stand-in reader;
 `--live` uses OpenRouter.
 
+## Fit score (M2 step 2)
+
+`scoreFit` (`packages/ai/src/pipeline/fit.ts`) gives the model the job and the workspace's Ready
+library (non-private facts and Ready projects) with short ids (`F3`, `P2`). The model only
+judges each requirement (must-have or not; strong, partial or no match; which ids show it) and
+lists red flags with an exact quote. `computeFit` does the rest in code:
+
+- A match with no real library id behind it counts as no match. A red flag whose quote is not in
+  the post is dropped.
+- Score: must-haves weigh 2, others 1; strong counts 1, partial 0.5. Any missing must-have caps
+  the score at 60; each red flag takes 10 off (30 at most).
+- Verdict: Apply from 70, Maybe from 45, otherwise Skip; a passed deadline (in the user's
+  timezone) or signs of a scam always give Skip. It is a suggestion; the user decides.
+- Reasons keep the `+ ...` / `- ...` format the web reads, naming the proof for each match.
+
+A job asks for a score with `jobs.fit_status = 'pending'`: after a capture is read, when the bot
+adds a job post, or with Score again. The worker (`apps/worker/src/fit/score.ts`) claims it,
+writes a `fit_checks` row and an `ai_runs` row, and marks it done; an empty library fails with a
+message pointing to it. Users may request a score but not write one: `fit_checks` is read and
+delete only for them. Scoring uses the extraction model (`MODEL_EXTRACT`).
+
 ## Documents and PDF
 
 - Six themes in `packages/documents`, each a set of CSS variables over one print stylesheet,

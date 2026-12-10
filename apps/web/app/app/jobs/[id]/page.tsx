@@ -3,6 +3,8 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CHECK_BELOW, editsFrom, storedExtraction } from "@applyvue/core/capture";
+import { FitReasons, parseRecord } from "@applyvue/core/records";
+import { FitCard } from "@/components/FitCard";
 import { requireUser } from "@/lib/auth/session";
 import { Review, type ReviewJob } from "./Review";
 
@@ -17,7 +19,10 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
   // Another workspace's job looks exactly like a missing one.
   const { data: job } = await supabase
     .from("jobs")
-    .select("id, capture_status, capture_error, extraction, applications(id)")
+    .select(
+      `id, capture_status, capture_error, extraction, fit_status, fit_error, applications(id),
+       fit_checks(score, verdict, reasons, red_flags, created_at)`,
+    )
     .eq("id", id)
     .maybeSingle();
   if (!job?.capture_status) notFound();
@@ -49,6 +54,16 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
     unreadable: extraction?.unreadable ?? [],
     notAJob: extraction?.input_kind === "other",
   };
+  const latest = [...job.fit_checks].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  const fit = latest
+    ? {
+        score: latest.score,
+        verdict: latest.verdict,
+        reasons: parseRecord(FitReasons, latest.reasons),
+        redFlags: parseRecord(FitReasons, latest.red_flags),
+      }
+    : null;
+  const showFit = job.capture_status === "done" && review.edits?.kind === "application";
 
   return (
     <div className="flex max-w-2xl flex-col gap-5">
@@ -60,6 +75,9 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
         Tracker
       </Link>
       <h1 className="text-title font-semibold lg:text-display">Check the job</h1>
+      {showFit && (
+        <FitCard jobId={job.id} fit={fit} status={job.fit_status} error={job.fit_error} />
+      )}
       <Review job={review} />
     </div>
   );

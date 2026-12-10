@@ -384,6 +384,8 @@ export type Database = {
           deadline: string | null;
           deliverables: string[];
           extraction: NonNullable<Json>;
+          fit_error: string | null;
+          fit_status: Database["public"]["Enums"]["fit_status"] | null;
           id: string;
           language: string | null;
           payment_verified: boolean | null;
@@ -410,6 +412,8 @@ export type Database = {
           deadline?: string | null;
           deliverables?: string[];
           extraction?: NonNullable<Json>;
+          fit_error?: string | null;
+          fit_status?: Database["public"]["Enums"]["fit_status"] | null;
           id?: string;
           language?: string | null;
           payment_verified?: boolean | null;
@@ -435,6 +439,8 @@ export type Database = {
           deadline?: string | null;
           deliverables?: string[];
           extraction?: NonNullable<Json>;
+          fit_error?: string | null;
+          fit_status?: Database["public"]["Enums"]["fit_status"] | null;
           id?: string;
           language?: string | null;
           payment_verified?: boolean | null;
@@ -1218,6 +1224,7 @@ export type Database = {
     Enums: {
       application_stage: "drafted" | "sent" | "viewed" | "replied" | "interview" | "won" | "lost";
       capture_status: "pending" | "reading" | "done" | "failed";
+      fit_status: "pending" | "scoring" | "done" | "failed";
       fit_verdict: "apply" | "maybe" | "skip";
       followup_status: "scheduled" | "prompted" | "sent" | "snoozed" | "cancelled";
       job_source: "telegram" | "web_text" | "web_url" | "web_upload";
@@ -1336,6 +1343,7 @@ export const Constants = {
     Enums: {
       application_stage: ["drafted", "sent", "viewed", "replied", "interview", "won", "lost"],
       capture_status: ["pending", "reading", "done", "failed"],
+      fit_status: ["pending", "scoring", "done", "failed"],
       fit_verdict: ["apply", "maybe", "skip"],
       followup_status: ["scheduled", "prompted", "sent", "snoozed", "cancelled"],
       job_source: ["telegram", "web_text", "web_url", "web_upload"],

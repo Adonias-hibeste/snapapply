@@ -243,7 +243,14 @@ export class V1Repository implements Repository {
   async createJob(job: JobExtraction, note?: string): Promise<JobRecord> {
     const { data: jobRow, error } = await this.db
       .from("jobs")
-      .insert({ ...jobColumns(job, note), workspace_id: this.ws, created_by: this.link.userId })
+      .insert({
+        ...jobColumns(job, note),
+        workspace_id: this.ws,
+        created_by: this.link.userId,
+        // Job posts are scored by the worker against the library; messages are not.
+        fit_status:
+          job.input_kind === "job_post" || job.input_kind === "recruiter_reply" ? "pending" : null,
+      })
       .select("id")
       .single();
     check("create job", error);

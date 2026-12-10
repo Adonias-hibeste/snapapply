@@ -144,7 +144,8 @@ export async function readCapture(
     await db.query(
       `update public.jobs
        set title = $2, company = $3, screening_questions = $4, deadline = $5, language = $6,
-           extraction = $7, capture_status = 'done', capture_error = null
+           extraction = $7, capture_status = 'done', capture_error = null,
+           fit_status = case when $8 then 'pending'::public.fit_status else fit_status end
        where id = $1`,
       [
         row.id,
@@ -154,6 +155,8 @@ export async function readCapture(
         cols.deadline,
         cols.language,
         JSON.stringify(cols.extraction),
+        // Job posts are scored next; messages are not.
+        cols.extraction.kind === "application",
       ],
     );
     log.info(

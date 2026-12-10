@@ -17,9 +17,9 @@ import { Button } from "@applyvue/ui/Button";
 import { Card } from "@applyvue/ui/Card";
 import { CopyButton } from "@applyvue/ui/CopyButton";
 import { cx } from "@applyvue/ui/cx";
-import { FitRing } from "@applyvue/ui/FitRing";
 import { rise } from "@applyvue/ui/motion";
 import type { CheckState } from "@applyvue/core/records";
+import { FitCard } from "@/components/FitCard";
 import { StageMenu } from "@/components/StageMenu";
 import { useStageChange } from "@/components/useStageChange";
 import type { AppDetail, Version } from "@/lib/data/applications";
@@ -125,34 +125,14 @@ export function Detail({ app: initial }: { app: AppDetail }) {
         </div>
 
         <aside className="flex flex-col gap-5">
-          {app.fit && (
+          {app.kind === "application" && (
             <motion.div variants={rise} initial="hidden" animate="show" custom={2}>
-              <Card title="Fit">
-                <div className="flex items-center gap-4">
-                  <FitRing score={app.fit.score} size={64} />
-                  <ul className="flex min-w-0 flex-col gap-1 text-small">
-                    {app.fit.reasons.map((reason) => {
-                      const against = reason.startsWith("-");
-                      return (
-                        <li key={reason} className="flex gap-1.5">
-                          <span
-                            className={cx(
-                              "num font-semibold",
-                              against ? "text-muted" : "text-success",
-                            )}
-                            aria-hidden
-                          >
-                            {against ? "–" : "+"}
-                          </span>
-                          <span className={against ? "text-muted" : ""}>
-                            {reason.replace(/^[+-]\s*/, "")}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              </Card>
+              <FitCard
+                jobId={app.jobId}
+                fit={app.fit}
+                status={app.fitStatus}
+                error={app.fitError}
+              />
             </motion.div>
           )}
           {version && version.quality.length > 0 && (

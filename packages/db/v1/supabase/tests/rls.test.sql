@@ -156,8 +156,7 @@ select throws_ok(format('insert into public.job_inputs (workspace_id, job_id, ki
 select throws_ok(format('update public.job_inputs set workspace_id = %L where workspace_id = %L', :'ws_b', :'ws_a'), '42501', null, 'job_inputs: cannot move own rows into another workspace');
 select is((select count(*)::int from public.fit_checks where workspace_id = :'ws_b'), 0, 'fit_checks: other workspace rows are hidden');
 select ok((select count(*) from public.fit_checks where workspace_id = :'ws_a') > 0, 'fit_checks: own rows are visible');
-with u as (update public.fit_checks set workspace_id = workspace_id where workspace_id = :'ws_b' returning 1)
-  select is(count(*)::int, 0, 'fit_checks: cannot change another workspace') from u;
+select throws_ok(format('update public.fit_checks set score = 1 where workspace_id = %L', :'ws_b'), '42501', null, 'fit_checks: scores are written by the worker only');
 with d as (delete from public.fit_checks where workspace_id = :'ws_b' returning 1)
   select is(count(*)::int, 0, 'fit_checks: cannot delete from another workspace') from d;
 select throws_ok(format('insert into public.fit_checks (workspace_id, job_id, score, verdict) values (%L, %L, 1, ''skip'')', :'ws_b', 'bbbbbbbb-0000-4000-8000-000000000004'), '42501', null, 'fit_checks: cannot add rows to another workspace');

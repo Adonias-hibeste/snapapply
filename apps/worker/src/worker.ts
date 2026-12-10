@@ -11,6 +11,7 @@ import {
   type Notify,
 } from "./followups.js";
 import { readCapture, type CaptureReaderOptions } from "./capture/read.js";
+import { scoreJob, type FitScorerOptions } from "./fit/score.js";
 import { readSource, type SourceReaderOptions } from "./sources/read.js";
 
 // Queue names. Every job that acts on a row carries a key so the same work is never queued twice.
@@ -22,6 +23,8 @@ export const QUEUES = {
   readSource: "read-source",
   scanCaptures: "captures-scan",
   readCapture: "read-capture",
+  scanFits: "fits-scan",
+  scoreFit: "score-fit",
 } as const;
 
 export interface WorkerOptions {
@@ -35,6 +38,8 @@ export interface WorkerOptions {
   sources?: Omit<SourceReaderOptions, "logger" | "notify" | "appUrl"> | undefined;
   /** Reading jobs captured on the web. Off when not given. */
   captures?: Omit<CaptureReaderOptions, "logger"> | undefined;
+  /** Scoring jobs against the proof library. Off when not given. */
+  fit?: Omit<FitScorerOptions, "logger"> | undefined;
 }
 
 export interface Worker {
@@ -136,6 +141,9 @@ export async function startWorker(options: WorkerOptions): Promise<Worker> {
   }
   if (options.captures) {
     channels.job_capture_pending = await startCaptureReading(boss, db, options, options.captures);
+  }
+  if (options.fit) {
+    channels.job_fit_pending = await startFitScoring(boss, db, options, options.fit);
   }
   if (Object.keys(channels).length) {
     listener = listen(options.connectionString, channels, logger);
@@ -241,6 +249,42 @@ async function startCaptureReading(
   return (id) => {
     void queue(id).catch((err: unknown) => {
       logger.error({ err }, "could not queue a capture");
+    });
+  };
+}
+
+async function startFitScoring(
+  boss: PgBoss,
+  db: Db,
+  options: WorkerOptions,
+  fit: NonNullable<WorkerOptions["fit"]>,
+): Promise<(id: string) => void> {
+  const { logger } = options;
+  const scorer: FitScorerOptions = { ...fit, logger };
+  await boss.createQueue(QUEUES.scanFits, { policy: "exclusive" });
+  await boss.createQueue(QUEUES.scoreFit, { policy: "exclusive", retryLimit: 2, retryDelay: 30 });
+  const queue = (id: string) => boss.send(QUEUES.scoreFit, { id }, { singletonKey: id });
+
+  await boss.work<{ id: string }>(QUEUES.scoreFit, async (jobs) => {
+    for (const job of jobs) await scoreJob(db, job.data.id, scorer);
+  });
+
+  // Every minute: missed notifications, and scores stuck for ten minutes after a restart.
+  await boss.schedule(QUEUES.scanFits, "* * * * *");
+  await boss.work(QUEUES.scanFits, async () => {
+    await db.query(
+      `update public.jobs set fit_status = 'pending'
+       where fit_status = 'scoring' and updated_at < now() - interval '10 minutes'`,
+    );
+    const pending = await db.query<{ id: string }>(
+      `select id from public.jobs where fit_status = 'pending' order by created_at limit 20`,
+    );
+    for (const row of pending) await queue(row.id);
+  });
+
+  return (id) => {
+    void queue(id).catch((err: unknown) => {
+      logger.error({ err }, "could not queue a fit score");
     });
   };
 }

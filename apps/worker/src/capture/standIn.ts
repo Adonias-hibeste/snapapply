@@ -1,6 +1,7 @@
-// A free stand-in for the extraction model, for running the worker locally without spending
-// money. It reads only obvious things (first line, "at Company", an email, bullet lines) and
-// marks everything as unsure, so the review form asks the user to check it all.
+// A free stand-in for the models, for running the worker locally without spending money.
+// Extraction reads only obvious things (first line, "at Company", an email, bullet lines) and
+// marks everything as unsure, so the review form asks the user to check it all. Fit matches each
+// listed requirement to library lines that contain its words.
 import type { AiProvider, StructuredRequest, StructuredResult } from "@applyvue/ai/provider";
 import type { JobExtraction } from "@applyvue/core/pipeline/schema";
 
@@ -44,9 +45,42 @@ export function standInExtraction(text: string, images: number): JobExtraction {
   };
 }
 
-/** Answers extraction requests with standInExtraction; anything else is refused. */
+/** Matches the post's listed requirements to library lines (P1 ..., F1 ...) by their words. */
+export function standInFit(text: string) {
+  const library = text
+    .split("\n")
+    .map((l) => /^([PF]\d+) (.*)$/.exec(l))
+    .flatMap((m) => (m?.[1] && m[2] ? [{ id: m[1], text: m[2].toLowerCase() }] : []));
+  const listed = /Listed requirements:\n((?:- .*\n?)+)/.exec(text)?.[1] ?? "";
+  const requirements = listed
+    .split("\n")
+    .map((l) => l.replace(/^- /, "").trim())
+    .filter(Boolean)
+    .slice(0, 12)
+    .map((requirement) => {
+      const words = requirement.toLowerCase().match(/[a-z0-9+#]{3,}/g) ?? [];
+      const hits = library.filter((item) => words.some((w) => item.text.includes(w)));
+      return {
+        requirement,
+        must_have: !/\b(plus|bonus|nice|preferred)\b/i.test(requirement),
+        match: hits.length ? ("strong" as const) : ("none" as const),
+        proof_ids: hits.slice(0, 2).map((h) => h.id),
+      };
+    });
+  return { requirements, red_flags: [] };
+}
+
+/** Answers extraction and fit requests from simple rules; anything else is refused. */
 export const standInProvider: AiProvider = {
   generateStructured<T>(request: StructuredRequest<T>): Promise<StructuredResult<T>> {
+    if (request.schemaName === "job_fit") {
+      return Promise.resolve({
+        data: request.schema.parse(standInFit(request.text)),
+        model: "stand-in",
+        usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
+        latencyMs: 0,
+      });
+    }
     if (request.schemaName !== "job_extraction") {
       return Promise.reject(new Error(`the stand-in only reads jobs, not ${request.schemaName}`));
     }

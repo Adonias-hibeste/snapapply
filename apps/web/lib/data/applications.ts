@@ -119,7 +119,10 @@ export interface Version {
 
 export interface AppDetail extends AppSummary {
   details: JobDetails & { deadline: string | null };
-  fit: { score: number; verdict: string; reasons: string[] } | null;
+  jobId: string;
+  fit: { score: number; verdict: string; reasons: string[]; redFlags: string[] } | null;
+  fitStatus: "pending" | "scoring" | "done" | "failed" | null;
+  fitError: string | null;
   drafts: Version[];
   timeline: { at: string; kind: "created" | "draft" | "stage" | "followup"; label: string }[];
 }
@@ -129,7 +132,8 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
     .from("applications")
     .select(
       `id, stage, lost_reason, sent_at, created_at,
-       job:jobs!inner(title, company, extraction, deadline, fit_checks(score, verdict, reasons, created_at)),
+       job:jobs!inner(id, title, company, extraction, deadline, fit_status, fit_error,
+         fit_checks(score, verdict, reasons, red_flags, created_at)),
        drafts(version, kind, channel, content, quality, instruction, created_at),
        followups(id, sequence, due_at, status),
        stage_events(from_stage, to_stage, at)`,
@@ -140,8 +144,17 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
   if (!data) return null;
   const row = data as unknown as SummaryRow & {
     job: SummaryRow["job"] & {
+      id: string;
       deadline: string | null;
-      fit_checks: { score: number; verdict: string; reasons: unknown; created_at: string }[];
+      fit_status: AppDetail["fitStatus"];
+      fit_error: string | null;
+      fit_checks: {
+        score: number;
+        verdict: string;
+        reasons: unknown;
+        red_flags: unknown;
+        created_at: string;
+      }[];
     };
     drafts: {
       version: number;
@@ -192,9 +205,17 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
   return {
     ...summary,
     details: { ...parseRecord(JobDetails, row.job.extraction), deadline: row.job.deadline },
+    jobId: row.job.id,
     fit: fit
-      ? { score: fit.score, verdict: fit.verdict, reasons: parseRecord(FitReasons, fit.reasons) }
+      ? {
+          score: fit.score,
+          verdict: fit.verdict,
+          reasons: parseRecord(FitReasons, fit.reasons),
+          redFlags: parseRecord(FitReasons, fit.red_flags),
+        }
       : null,
+    fitStatus: row.job.fit_status,
+    fitError: row.job.fit_error,
     drafts: versions,
     timeline,
   };
