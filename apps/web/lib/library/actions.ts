@@ -91,6 +91,13 @@ export async function saveProject(_prev: FormState, form: FormData): Promise<For
 export async function deleteProject(id: string): Promise<void> {
   if (!UUID.test(id)) return;
   const { supabase } = await requireUser();
+  const { data } = await supabase
+    .from("portfolio_items")
+    .select("image_paths")
+    .eq("id", id)
+    .maybeSingle();
+  // Its images go with it; its reviews stay, no longer tied to a project.
+  if (data?.image_paths.length) await supabase.storage.from("portfolio").remove(data.image_paths);
   await supabase.from("portfolio_items").delete().eq("id", id);
   refresh();
   redirect("/app/library");

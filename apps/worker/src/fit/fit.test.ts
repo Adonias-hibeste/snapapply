@@ -42,7 +42,7 @@ function fakeDb(rows: { facts: object[]; projects: object[] }, extraction: objec
           { id: "j1", workspace_id: "w1", extraction, timezone: "Africa/Addis_Ababa" },
         ] as T[]);
       if (sql.includes("from public.profile_facts")) return Promise.resolve(rows.facts as T[]);
-      if (sql.includes("from public.portfolio_items")) return Promise.resolve(rows.projects as T[]);
+      if (sql.includes("match_projects")) return Promise.resolve(rows.projects as T[]);
       return Promise.resolve([] as T[]);
     },
     transaction: (run) => run(db),
@@ -82,6 +82,13 @@ describe("scoreJob", () => {
       "- Not shown: Kotlin is a plus",
     ]);
     expect(calls.some((c) => c.sql.includes("fit_status = 'done'"))).toBe(true);
+  });
+
+  it("asks the database for the projects that match the job", async () => {
+    const { db, calls } = fakeDb({ facts, projects: [] });
+    await scoreJob(db, "j1", options);
+    const match = calls.find((c) => c.sql.includes("match_projects"));
+    expect(match?.params).toEqual(["w1", ["flutter", "kotlin"], 8]);
   });
 
   it("asks for a library first when there is nothing to compare", async () => {

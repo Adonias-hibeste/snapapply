@@ -3,6 +3,7 @@ import type { Logger } from "pino";
 import { scoreFit } from "@applyvue/ai/pipeline/fit";
 import type { AiProvider } from "@applyvue/ai/provider";
 import { storedExtraction } from "@applyvue/core/capture";
+import { matchTerms } from "@applyvue/core/matching";
 import type { Db } from "../followups.js";
 
 export interface FitScorerOptions {
@@ -11,6 +12,9 @@ export interface FitScorerOptions {
   logger: Logger;
   now?: () => Date;
 }
+
+/** How many matched projects the model sees. */
+export const MATCHED_PROJECTS = 8;
 
 /** A failure the user should see, in plain words. */
 export class FitError extends Error {}
@@ -67,10 +71,13 @@ export async function scoreJob(db: Db, jobId: string, options: FitScorerOptions)
         stack: string[];
         tags: string[];
       }>(
-        `select id, title, built, result, stack, tags from public.portfolio_items
-         where workspace_id = $1 and status = 'ready'
-         order by position limit 40`,
-        [row.workspace_id],
+        // The Ready projects that best match the job (full-text search, best first), so the
+        // model compares against the relevant work rather than the whole portfolio.
+        `select p.id, p.title, p.built, p.result, p.stack, p.tags
+         from public.match_projects($1, $2, $3) m
+         join public.portfolio_items p on p.id = m.project_id
+         order by m.rank desc, p.position`,
+        [row.workspace_id, matchTerms(job), MATCHED_PROJECTS],
       ),
     ]);
     if (facts.length + projects.length === 0) throw new FitError(EMPTY_LIBRARY);

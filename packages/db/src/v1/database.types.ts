@@ -1212,6 +1212,13 @@ export type Database = {
           user_agent: string;
         }[];
       };
+      match_projects: {
+        Args: { max_results?: number; terms: string[]; workspace_id: string };
+        Returns: {
+          project_id: string;
+          rank: number;
+        }[];
+      };
       redeem_telegram_link_token: {
         Args: { chat_id: number; telegram_user_id: number; token_hash: string };
         Returns: string;

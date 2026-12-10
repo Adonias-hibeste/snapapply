@@ -490,6 +490,22 @@ built, `styleFromVoice` replaces the files' style (guide from the profile, the u
 samples as examples), and the phrases to avoid join the global banned list. Without a built
 profile the files' style is used, as before.
 
+## Portfolio images, reviews and matching (M2 step 5)
+
+- Project images: up to six per project in the private `portfolio` bucket under the workspace's
+  folder, through the same `prepareImage` checks as captures (bytes, size, pixels, metadata
+  stripped). The first is the cover; the user can reorder and remove them. Pages use
+  five-minute signed links. Deleting a project deletes its images; its reviews stay, unlinked.
+- Reviews: the client's words with their name, role and a link anyone can open (`source_url`
+  must be http(s)). Only real reviews; there is no way to write one without a source.
+- Matching: `match_projects(workspace, terms, n)` ranks Ready projects by full-text search over
+  title, stack and tags (weight A) and what was built, the problem and result (weight B), with
+  English stemming, plus a bonus for each stack item or tag named exactly. `matchTerms`
+  (`packages/core/src/matching.ts`) turns a job into terms (role, requirements, asks, minus
+  filler words). The fit score sends the model the 8 best matches instead of every project. No
+  embeddings and no extra service (the owner's choice); embeddings can replace the function
+  later without changing its callers.
+
 ## Documents and PDF
 
 - Six themes in `packages/documents`, each a set of CSS variables over one print stylesheet,
