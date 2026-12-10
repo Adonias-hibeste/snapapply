@@ -298,6 +298,24 @@ Resend) verify signatures before parsing.
 
 ## Environments
 
+### Free hosting phase
+
+Until there are two paying clients, the code keeps its three apps but deploys them as two units:
+
+- **Render free web service** (the existing one): `apps/bot` webhook, `apps/worker` (pg-boss) and
+  `/api/v1` started from one entry point. Render's free hours cover one always-on service a month,
+  which is why the units are merged. UptimeRobot keeps it awake, as today (D20).
+- **Vercel Hobby**: `apps/web` (app and public pages). Hobby is for non-commercial use, so this
+  ends when live billing is switched on.
+- **Supabase free**: one project, 500 MB database, 1 GB storage. It pauses after a week without
+  requests, which daily use prevents.
+
+Move to paid plans when the first of these happens: a second paying client, live Paddle billing,
+the free service running out of memory (512 MB, headless Chromium for PDFs is the likely cause),
+or the database nearing 500 MB. Splitting the units then is a deploy change only, not a code change.
+
+### Environment table
+
 | Env        | Web              | Bot and worker            | Database                    |
 | ---------- | ---------------- | ------------------------- | --------------------------- |
 | local      | `next dev`       | `tsx watch`, long polling | Supabase CLI in Docker      |
@@ -323,14 +341,14 @@ future module is a new route plus a flag, never a half-built screen.
 
 ## Decisions needed before milestone 1
 
-| #   | Decision                            | Recommendation                                                                                                                                                                        | Cost                                     |
-| --- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| A   | AI provider default                 | Anthropic direct as the default (Claude Haiku 5.5 for fast edits, Sonnet 5.5 for drafting and cross-document edits); keep OpenRouter as a fallback and for evals.                     | Pay per use; set a monthly cap.          |
-| B   | Job queue                           | pg-boss on Postgres.                                                                                                                                                                  | None.                                    |
-| C   | Web framework                       | Next.js App Router, as the brief says (SSR for public pages, route handlers for SSE).                                                                                                 | None.                                    |
-| D   | Hosting                             | Everything on Render (web, bot, worker as three Starter services), one platform and no commercial-use limits. Vercel is the alternative for web (Pro plan needed for commercial use). | About $21/month on Render Starter.       |
-| E   | Supabase plan                       | New production project on the Pro plan once there are real users (daily backups, no pausing). Free plan for staging.                                                                  | $25/month when live.                     |
-| F   | Email, monitoring, analytics, cache | Resend, Sentry, PostHog, Upstash: all start on free tiers.                                                                                                                            | $0 until usage grows.                    |
-| G   | Billing                             | Paddle sandbox now; live account later (needs approval).                                                                                                                              | Paddle takes a percentage per sale.      |
-| H   | Sending rule                        | Replace "draft only, never send email" with the rule proposed in AUDIT.md.                                                                                                            | None.                                    |
-| I   | Existing data                       | Migrate the current bot's history into the owner's workspace in the existing database, or start the SaaS in a fresh Supabase project and import once.                                 | A fresh project is cleaner; recommended. |
+| #   | Decision                            | Recommendation                                                                                                                                                                                                                                                                  | Cost                                     |
+| --- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| A   | AI provider default                 | Anthropic direct as the default (Claude Haiku 5.5 for fast edits, Sonnet 5.5 for drafting and cross-document edits); keep OpenRouter as a fallback and for evals.                                                                                                               | Pay per use; set a monthly cap.          |
+| B   | Job queue                           | pg-boss on Postgres.                                                                                                                                                                                                                                                            | None.                                    |
+| C   | Web framework                       | Next.js App Router, as the brief says (SSR for public pages, route handlers for SSE).                                                                                                                                                                                           | None.                                    |
+| D   | Hosting                             | **Free until two paying clients (owner's choice).** One free Render service runs the bot, the worker and the API as one process (kept awake as today); the Next.js web app on Vercel Hobby while there is no live billing. Move to paid plans when either trigger below is hit. | $0 now. Later about $21 to $40/month.    |
+| E   | Supabase plan                       | Free plan: one fresh production project; staging runs locally in Docker. No automatic backups on free, so a manual `pg_dump` each week, kept off GitHub. Pro when the trigger is hit.                                                                                           | $0 now, $25/month later.                 |
+| F   | Email, monitoring, analytics, cache | Resend, Sentry and PostHog on free tiers. No Upstash yet: rate limits live in Postgres until traffic needs Redis.                                                                                                                                                               | $0.                                      |
+| G   | Billing                             | Paddle sandbox now; live account later (needs approval).                                                                                                                                                                                                                        | Paddle takes a percentage per sale.      |
+| H   | Sending rule                        | Replace "draft only, never send email" with the rule proposed in AUDIT.md.                                                                                                                                                                                                      | None.                                    |
+| I   | Existing data                       | Migrate the current bot's history into the owner's workspace in the existing database, or start the SaaS in a fresh Supabase project and import once.                                                                                                                           | A fresh project is cleaner; recommended. |

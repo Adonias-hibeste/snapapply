@@ -4,6 +4,8 @@ Status: **proposed**. Built in seven milestones. Each ends with the app building
 passing and a deploy, followed by a report: what was built, test results, screenshots, speed
 measurements and known gaps. v1.5 to v3 get design hooks only (see ARCHITECTURE.md).
 
+Hosting stays free until two paying clients (see ARCHITECTURE.md, free hosting phase).
+
 Before milestone 1 starts, the decisions at the end of ARCHITECTURE.md (A to I) and the two
 rule changes in AUDIT.md need an answer.
 
