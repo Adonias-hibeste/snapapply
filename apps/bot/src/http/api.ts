@@ -15,6 +15,7 @@ import {
   type TelegramUser,
 } from "./auth.js";
 import { applicationDetail, applicationSummary, computeStats } from "./views.js";
+import { PACKAGE_ROOT } from "../paths.js";
 
 export interface ApiDeps {
   botToken: string;
@@ -34,7 +35,7 @@ type Env = { Variables: { userId: number } };
 const PRIVATE = { error: "This app is private." } as const;
 const APPLICATION_LIMIT = 200;
 // Written by hand from the latest evaluation runs, see docs/EVALS.md.
-const EVALS_FILE = join(process.cwd(), "evals", "results.json");
+const EVALS_FILE = join(PACKAGE_ROOT, "evals", "results.json");
 
 const cookie = (header: string | undefined): string | undefined =>
   header

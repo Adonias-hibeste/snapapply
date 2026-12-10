@@ -5,7 +5,7 @@ services:
     plan: free
     region: frankfurt
     buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm run build
-    startCommand: node dist/server.js
+    startCommand: node apps/bot/dist/server.js
     healthCheckPath: /healthz
     envVars:
       - key: NODE_ENV

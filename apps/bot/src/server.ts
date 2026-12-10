@@ -5,6 +5,7 @@ import { createWebhookServer, WEBHOOK_PATH } from "./http/webhookServer.js";
 import { createWeb } from "./http/web.js";
 import { createLogger } from "./logger.js";
 import { startFollowupScheduler } from "./scheduler/followups.js";
+import { PACKAGE_ROOT } from "./paths.js";
 
 const env = loadEnv();
 const logger = createLogger({ level: env.LOG_LEVEL });
@@ -23,7 +24,7 @@ const web = createWeb({
   ownerId: env.OWNER_TELEGRAM_ID,
   repo,
   production: env.NODE_ENV === "production",
-  appDir: join(process.cwd(), "dist", "web"),
+  appDir: join(PACKAGE_ROOT, "dist", "web"),
   draftFollowUp,
 });
 

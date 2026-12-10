@@ -1,4 +1,6 @@
+import { isAbsolute, join } from "node:path";
 import { z } from "zod";
+import { PACKAGE_ROOT } from "../paths.js";
 
 const optionalString = z
   .string()
@@ -33,7 +35,11 @@ const envSchema = z
     MODEL_CHECK: optionalString.transform((v) => v ?? DEFAULT_DRAFT_MODEL),
     PROFILE_SOURCE: optionalString.pipe(z.enum(["files", "database"]).optional()),
     RENDER_EXTERNAL_URL: optionalString,
-    PROFILE_DIR: optionalString.transform((v) => v ?? "profile"),
+    // Relative paths count from the bot package, wherever the process was started.
+    PROFILE_DIR: optionalString.transform((v) => {
+      const dir = v ?? "profile";
+      return isAbsolute(dir) ? dir : join(PACKAGE_ROOT, dir);
+    }),
 
     SUPABASE_URL: optionalString.pipe(z.url().optional()),
     SUPABASE_SERVICE_ROLE_KEY: optionalString,

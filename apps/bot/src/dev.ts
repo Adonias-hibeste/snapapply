@@ -5,6 +5,7 @@ import { startFollowupScheduler } from "./scheduler/followups.js";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { createWeb } from "./http/web.js";
+import { PACKAGE_ROOT } from "./paths.js";
 
 const env = loadEnv();
 const logger = createLogger({ level: env.LOG_LEVEL, pretty: true });
@@ -28,7 +29,7 @@ const web = createWeb({
   ownerId: env.OWNER_TELEGRAM_ID,
   repo,
   production: false,
-  appDir: join(process.cwd(), "dist", "web"),
+  appDir: join(PACKAGE_ROOT, "dist", "web"),
   draftFollowUp,
 });
 createServer(web.handle).listen(env.PORT, () => {

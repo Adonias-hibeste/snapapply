@@ -1,5 +1,6 @@
 dist
 coverage
+.turbo
 pnpm-lock.yaml
 supabase/.temp
 video

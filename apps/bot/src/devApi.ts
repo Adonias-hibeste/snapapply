@@ -9,6 +9,7 @@ import { SupabaseRepository } from "./db/supabaseRepository.js";
 import { createWeb } from "./http/web.js";
 import { demoFollowUp, demoRepository } from "./demo/seed.js";
 import { createLogger } from "./logger.js";
+import { PACKAGE_ROOT } from "./paths.js";
 
 // The app's API on its own, without the bot, so the app can be worked on while the live bot runs.
 const env = loadEnv();
@@ -40,7 +41,7 @@ const web = createWeb({
   production: false,
   demo,
   ...(demoRepo ? { draftFollowUp: (id: string) => demoFollowUp(demoRepo, id) } : {}),
-  appDir: join(process.cwd(), "dist", "web"),
+  appDir: join(PACKAGE_ROOT, "dist", "web"),
 });
 
 createServer(web.handle).listen(env.PORT, () => {

@@ -1,0 +1,2 @@
+# Its own workspace, so installing here does not pick up the repository root.
+packages: []
