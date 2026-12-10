@@ -269,9 +269,10 @@
         "requirements": ["React Native", "Firebase", "Experience with delivery or logistics apps"],
         "asks": [],
         "best": ["quickcart"],
-        "verdict": ["maybe"],
+        "verdict": ["apply", "maybe"],
         "red_flags": []
-      }
+      },
+      "note": "A related framework counts as a partial match (owner's decision, D50), so Apply is right when the rest fits."
     },
     {
       "id": "vue-frontend",

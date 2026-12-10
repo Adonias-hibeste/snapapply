@@ -140,7 +140,7 @@ What is left:
 - `site-speed`: the model skipped the one email in the post. When pasted text has exactly one
   address and the model returns none, the code now copies it (unit tested, not yet in a run).
 - `react-native-delivery` scored Apply 70: React Native is judged a partial match for a Flutter
-  developer. A judgement call for the owner.
+  developer. The owner kept this (D50), so the post now accepts Apply or Maybe.
 - `price-scraper` Maybe 60 and `supabase-expert` Skip 40: the library shows nothing about
   scraping behind a login or row level security, so these scores are honest and the
   expectations were generous. Left as written.
