@@ -145,7 +145,8 @@ export async function readCapture(
       `update public.jobs
        set title = $2, company = $3, screening_questions = $4, deadline = $5, language = $6,
            extraction = $7, capture_status = 'done', capture_error = null,
-           fit_status = case when $8 then 'pending'::public.fit_status else fit_status end
+           fit_status = case when $8 then 'pending'::public.fit_status else fit_status end,
+           budget_type = $9, budget_min_minor = $10, budget_max_minor = $11, budget_currency = $12
        where id = $1`,
       [
         row.id,
@@ -157,6 +158,10 @@ export async function readCapture(
         JSON.stringify(cols.extraction),
         // Job posts are scored next; messages are not.
         cols.extraction.kind === "application",
+        cols.budget_type,
+        cols.budget_min_minor,
+        cols.budget_max_minor,
+        cols.budget_currency,
       ],
     );
     log.info(

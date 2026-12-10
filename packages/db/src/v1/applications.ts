@@ -143,6 +143,7 @@ export function recordFromRow(row: Row): JobRecord {
     requirements: details.requirements,
     asks: [],
     codes: [],
+    budget_text: null,
     first_line_instruction: null,
     screening_questions: [],
     form_fields: [],

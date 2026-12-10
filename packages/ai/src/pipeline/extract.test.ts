@@ -6,6 +6,17 @@ import { testJob } from "@applyvue/core/pipeline/testJob";
 const post = "Kifiya Ledger Labs is hiring. Email talent@kifiyaledger.example with code AB12.";
 
 describe("normalizeExtraction", () => {
+  it("keeps a budget only when the post itself says it", () => {
+    const text = "Flutter dev needed. Rate: $30-45/hr. Email jobs@acme.example";
+    const kept = normalizeExtraction(testJob({ budget_text: "$30-45/hr " }), { text });
+    expect(kept.budget_text).toBe("$30-45/hr");
+    const made = normalizeExtraction(testJob({ budget_text: "$40/hr" }), {
+      text,
+      note: "I charge $40/hr",
+    });
+    expect(made.budget_text).toBeNull();
+  });
+
   it("stores a written deadline as YYYY-MM-DD", () => {
     const job = normalizeExtraction(
       testJob({ deadline: { value: "November 30, 2026", confidence: 0.9 } }),

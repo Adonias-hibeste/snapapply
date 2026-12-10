@@ -26,6 +26,9 @@ export const jobExtractionSchema = z.object({
   contact_phone: field.default({ value: null, confidence: 0 }),
   source_url: field,
   deadline: field,
+  // The pay or budget exactly as the post writes it; packages/core/src/budget.ts reads the
+  // numbers. Older saved jobs have none.
+  budget_text: z.string().nullable().default(null),
   channel: z.enum(CHANNELS),
   channel_confidence: z.number(),
   requirements: z.array(z.string()),

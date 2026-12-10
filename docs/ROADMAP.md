@@ -79,7 +79,7 @@ Exit: quick actions reach first tokens in under 700 ms at p50 and finish a parag
 - Insights: reply, view and win rates, time to reply, wins by job type, platform, budget band and
   length. Tips only with 10 or more data points, each showing its sample size.
 
-Built (D60 to D62). Budget bands stay empty until job reading extracts the budget.
+Built (D60 to D63). Job reading now copies the budget text and code reads the amounts.
 
 ## Milestone 5: deal pack
 

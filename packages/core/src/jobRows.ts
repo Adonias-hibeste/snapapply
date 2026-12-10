@@ -1,4 +1,5 @@
 import type { JobExtraction } from "./pipeline/schema.js";
+import { CURRENCIES, parseBudget } from "./budget.js";
 
 // How an extraction is stored in a v1 `jobs` row. Shared by the bot (through the db package)
 // and the worker, which writes rows with plain SQL.
@@ -43,6 +44,18 @@ export function isoDate(value: string | null): string | null {
  * The jobs row for an extraction. The top of `extraction` is what the web app shows
  * (records.ts JobDetails); `job` keeps the bot's full extraction so it reads back unchanged.
  */
+/** The jobs.budget_* columns, in minor units (cents), from the post's own budget text. */
+export function budgetColumns(text: string | null) {
+  const b = parseBudget(text);
+  const minor = (v: number | null) => (v === null ? null : Math.round(v * 100));
+  return {
+    budget_type: b?.type ?? null,
+    budget_min_minor: b ? minor(b.min) : null,
+    budget_max_minor: b ? minor(b.max) : null,
+    budget_currency: b?.currency && CURRENCIES.includes(b.currency) ? b.currency : null,
+  };
+}
+
 export function jobColumns(job: JobExtraction, note?: string) {
   const kind =
     job.input_kind === "job_post" || job.input_kind === "recruiter_reply"
@@ -54,6 +67,7 @@ export function jobColumns(job: JobExtraction, note?: string) {
     company: job.company.value,
     screening_questions: job.screening_questions,
     deadline: isoDate(job.deadline.value),
+    ...budgetColumns(job.budget_text),
     language: job.language || null,
     extraction: {
       kind,

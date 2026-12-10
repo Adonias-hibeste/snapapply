@@ -79,6 +79,7 @@ export function normalizeExtraction(raw: JobExtraction, input: ExtractInput): Jo
       .map((c) => ({ ...c, value: c.value.trim(), confidence: clamp(c.confidence) }))
       .filter((c) => c.value !== "" && !/^@|:\/\/|\S@\S/.test(c.value)),
     first_line_instruction: raw.first_line_instruction?.trim() || null,
+    budget_text: raw.budget_text?.trim().slice(0, 200) || null,
     screening_questions: cleanList(raw.screening_questions),
     form_fields: cleanList(raw.form_fields),
     unreadable: cleanList(raw.unreadable.map(withoutGuess)),
@@ -142,6 +143,9 @@ export function normalizeExtraction(raw: JobExtraction, input: ExtractInput): Jo
       }
     }
     result.codes = result.codes.filter((c) => source.includes(c.value));
+    // The budget must be copied from the post itself, not the caption or the model's sums.
+    const budget = result.budget_text;
+    if (budget && !loose(input.text).includes(loose(budget))) result.budget_text = null;
   }
 
   if (input.images?.length) {

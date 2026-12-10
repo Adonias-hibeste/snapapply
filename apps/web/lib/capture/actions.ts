@@ -1,5 +1,6 @@
 "use server";
 
+import { parseBudget } from "@applyvue/core/budget";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -157,6 +158,10 @@ export async function saveCapture(
   const deadline = field(form, "deadline").trim();
   const link = field(form, "link").trim();
   const email = field(form, "email").trim();
+  const budget = field(form, "budget").trim().slice(0, 200);
+  if (budget && !parseBudget(budget)) {
+    return fail("Write the budget with an amount, like $1,500 or $40/hr, or leave it empty.");
+  }
   if (!isChannel(channel)) return fail("Choose where you'll apply.");
   if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline))
     return fail("Use a date for the deadline.");
@@ -172,6 +177,7 @@ export async function saveCapture(
     email: email.slice(0, 320),
     link: link ? (readUrl(link) ?? "") : "",
     deadline,
+    budget,
     channel,
     requirements: lines(field(form, "requirements"), 30, 300),
     screeningQuestions: lines(field(form, "questions"), 20, 1000),

@@ -115,7 +115,8 @@ export function Insights({ data }: { data: Data }) {
             </table>
             {b.key === "budget" && noBudgets && (
               <p className="mt-2 text-caption text-muted">
-                Budgets aren&apos;t read from job posts yet, so every job counts as No budget.
+                No sent job has a budget yet. Jobs read before budgets were added, and posts that
+                give no amount, count as No budget.
               </p>
             )}
           </Card>

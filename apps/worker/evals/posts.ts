@@ -1,3 +1,4 @@
+import type { Budget } from "@applyvue/core/budget";
 import type { Channel } from "@applyvue/core/pipeline/schema";
 import type { RedFlagKind } from "@applyvue/ai/pipeline/fit";
 
@@ -12,6 +13,8 @@ export interface Post {
     role: string | null;
     contact_email: string | null;
     deadline?: string;
+    /** The budget as parsed from what the reader copied; null for no amount. Unchecked if absent. */
+    budget?: Budget | null;
     /** The post's real requirements and asks, for measuring matching on its own. */
     requirements: string[];
     asks: string[];

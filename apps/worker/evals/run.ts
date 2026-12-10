@@ -6,6 +6,7 @@
 //
 // Needs the local v1 stack (pnpm db:v1:start): matching runs the real match_projects() inside a
 // transaction that is rolled back, so nothing is left behind.
+import { parseBudget } from "@applyvue/core/budget";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -180,6 +181,10 @@ try {
       if (e.channel) check("channel", job.channel === e.channel, job.channel);
       check("role", loosely(job.role.value, e.role), job.role.value);
       if (e.deadline) check("deadline", job.deadline.value === e.deadline, job.deadline.value);
+      if (e.budget !== undefined) {
+        const read = parseBudget(job.budget_text);
+        check("budget", JSON.stringify(read) === JSON.stringify(e.budget), job.budget_text);
+      }
     }
 
     // 3. Fit, as the worker does it: the 8 best-matching projects, then the model's judgement.

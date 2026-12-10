@@ -21,6 +21,7 @@ Fields:
   "email" = asks to email an application. "upwork" = an Upwork job. "form" = an application form with fields to fill.
   "chat" = asks to message on Telegram or WhatsApp. "linkedin_message" = a LinkedIn post or job asking to message/DM or apply via LinkedIn.
   "linkedin_note" = a LinkedIn profile or post where the next step is to send a connection request.
+- budget_text: the pay, rate or budget exactly as the post writes it, with its currency and period, for example "$30-45/hr" or "Budget: 1,500 USD". Only text from the post, never a figure you work out. null if the post gives no amount ("competitive", "negotiable" are null).
 - requirements: skills and experience the post asks for, one short item each.
 - asks: things to attach or include (CV, portfolio, GitHub, demo, rate, availability).
 - codes: literal words or codes the application itself must contain, with the instruction about where. Only the literal string. A subject-line format such as "Role - your name" is not a code (put it in asks), and neither is an optional word to comment on a social post, nor a Telegram handle, link or email address.

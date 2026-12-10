@@ -22,6 +22,7 @@ const extraction: JobExtraction = {
   requirements: ["Flutter"],
   asks: [],
   codes: [],
+  budget_text: null,
   first_line_instruction: null,
   screening_questions: [],
   form_fields: [],

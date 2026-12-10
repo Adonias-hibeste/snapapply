@@ -19,6 +19,7 @@ const job: JobExtraction = {
   requirements: ["Flutter"],
   asks: ["Send a portfolio"],
   codes: [{ value: "BLUE", instruction: "Start with it", confidence: 1 }],
+  budget_text: null,
   first_line_instruction: null,
   screening_questions: [],
   form_fields: [],
@@ -64,6 +65,19 @@ describe("capture review", () => {
     expect(cols.extraction.link).toBeNull();
     expect(storedExtraction(cols.extraction)?.role.value).toBe("Flutter dev");
     expect("source" in cols).toBe(false);
+  });
+
+  it("stores the budget the user checked, as amounts in cents", () => {
+    const cols = reviewedColumns(job, { ...editsFrom(job), budget: "$30-45/hr" });
+    expect(cols.extraction.job.budget_text).toBe("$30-45/hr");
+    expect([
+      cols.budget_type,
+      cols.budget_min_minor,
+      cols.budget_max_minor,
+      cols.budget_currency,
+    ]).toEqual(["hourly", 3000, 4500, "USD"]);
+    const none = reviewedColumns(job, { ...editsFrom(job), budget: " " });
+    expect(none.budget_type).toBeNull();
   });
 
   it("reads no extraction from a job that was never read", () => {

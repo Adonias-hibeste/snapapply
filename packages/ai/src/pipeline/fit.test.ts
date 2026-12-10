@@ -21,6 +21,7 @@ const job: JobExtraction = {
   requirements: ["Flutter", "Supabase", "Kotlin"],
   asks: [],
   codes: [],
+  budget_text: null,
   first_line_instruction: null,
   screening_questions: [],
   form_fields: [],

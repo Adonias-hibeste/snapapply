@@ -4,7 +4,7 @@
   "posts": [
     {
       "id": "flutter-booking",
-      "text": "Flutter Developer (contract)\nBrightSmile Dental, remote\n\nWe need a booking app for our three clinics: patients pick a dentist and a time, and get reminders.\nRequirements:\n- 2+ years of Flutter\n- Firebase or Supabase\n- Experience with booking or appointment apps\nSend your CV and two app links to jobs@brightsmile.example",
+      "text": "Flutter Developer (contract)\nBrightSmile Dental, remote\nRate: $35-50/hr, about 20 hours a week.\n\nWe need a booking app for our three clinics: patients pick a dentist and a time, and get reminders.\nRequirements:\n- 2+ years of Flutter\n- Firebase or Supabase\n- Experience with booking or appointment apps\nSend your CV and two app links to jobs@brightsmile.example",
       "expected": {
         "input_kind": "job_post",
         "channel": "email",
@@ -19,12 +19,18 @@
         "asks": ["CV", "two app links"],
         "best": ["salonbook"],
         "verdict": ["apply"],
-        "red_flags": []
+        "red_flags": [],
+        "budget": {
+          "type": "hourly",
+          "min": 35,
+          "max": 50,
+          "currency": "USD"
+        }
       }
     },
     {
       "id": "upwork-delivery",
-      "text": "Flutter developer needed for food delivery app\n\nWe have designs ready. Customers order, couriers deliver, everyone sees the order on a live map.\nSkills: Flutter, Google Maps, Firebase\nFixed price. Please start your proposal with the word \"tracking\" so I know you read this.",
+      "text": "Flutter developer needed for food delivery app\nFixed price: $3,000\n\nWe have designs ready. Customers order, couriers deliver, everyone sees the order on a live map.\nSkills: Flutter, Google Maps, Firebase\nFixed price. Please start your proposal with the word \"tracking\" so I know you read this.",
       "expected": {
         "input_kind": "job_post",
         "channel": "upwork",
@@ -35,7 +41,13 @@
         "asks": [],
         "best": ["quickcart"],
         "verdict": ["apply"],
-        "red_flags": []
+        "red_flags": [],
+        "budget": {
+          "type": "fixed",
+          "min": null,
+          "max": 3000,
+          "currency": "USD"
+        }
       }
     },
     {
@@ -72,7 +84,7 @@
     },
     {
       "id": "saas-dashboard",
-      "text": "Full-stack Next.js Developer\nLedgerly (seed-stage fintech)\n\nBuild the billing dashboard of our SaaS.\nMust have: Next.js, TypeScript, PostgreSQL\nNice to have: Stripe subscriptions\nApply through the form: https://ledgerly.example/careers/apply\nScreening: What is the hardest bug you fixed last year?",
+      "text": "Full-stack Next.js Developer\nPay: competitive\nLedgerly (seed-stage fintech)\n\nBuild the billing dashboard of our SaaS.\nMust have: Next.js, TypeScript, PostgreSQL\nNice to have: Stripe subscriptions\nApply through the form: https://ledgerly.example/careers/apply\nScreening: What is the hardest bug you fixed last year?",
       "expected": {
         "input_kind": "job_post",
         "channel": "form",
@@ -88,7 +100,8 @@
         "asks": [],
         "best": ["invoicely"],
         "verdict": ["apply"],
-        "red_flags": []
+        "red_flags": [],
+        "budget": null
       }
     },
     {
@@ -120,7 +133,8 @@
         "asks": ["link to a landing page"],
         "best": ["launchsite"],
         "verdict": ["apply"],
-        "red_flags": []
+        "red_flags": [],
+        "budget": null
       }
     },
     {
@@ -141,7 +155,7 @@
     },
     {
       "id": "ios-native",
-      "text": "iOS Engineer\nNordlys Health is hiring.\n\n- 4+ years Swift and SwiftUI\n- Core Data and HealthKit\n- Published apps on the App Store\nWrite to ios@nordlys.example",
+      "text": "iOS Engineer\nBudget: €2,500\nNordlys Health is hiring.\n\n- 4+ years Swift and SwiftUI\n- Core Data and HealthKit\n- Published apps on the App Store\nWrite to ios@nordlys.example",
       "expected": {
         "input_kind": "job_post",
         "channel": "email",
@@ -156,7 +170,13 @@
         "asks": [],
         "best": null,
         "verdict": ["skip"],
-        "red_flags": []
+        "red_flags": [],
+        "budget": {
+          "type": "fixed",
+          "min": null,
+          "max": 2500,
+          "currency": "EUR"
+        }
       }
     },
     {
@@ -253,7 +273,13 @@
         "asks": [],
         "best": ["shopwave"],
         "verdict": ["maybe", "skip"],
-        "red_flags": ["low_pay"]
+        "red_flags": ["low_pay"],
+        "budget": {
+          "type": "fixed",
+          "min": null,
+          "max": 5,
+          "currency": "USD"
+        }
       },
       "note": "The rules take 10 off per red flag, so a perfect match with one flag still scores Apply. This post checks whether that is good enough."
     },
@@ -483,7 +509,13 @@
         "asks": [],
         "best": ["quickcart"],
         "verdict": ["maybe", "skip"],
-        "red_flags": ["unrealistic", "low_pay"]
+        "red_flags": ["unrealistic", "low_pay"],
+        "budget": {
+          "type": "fixed",
+          "min": null,
+          "max": 200,
+          "currency": "USD"
+        }
       },
       "note": "Two red flags take 20 off; a strong match still scores Apply under the current rules."
     },

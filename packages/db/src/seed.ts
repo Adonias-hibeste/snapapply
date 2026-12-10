@@ -492,6 +492,7 @@ function extraction(demo: DemoJob): JobExtraction {
     requirements: demo.requirements ?? [],
     asks: demo.asks ?? [],
     codes: (demo.codes ?? []).map((c) => ({ ...c, confidence: 1 })),
+    budget_text: null,
     first_line_instruction: demo.codes?.[0]?.instruction ?? null,
   });
 }

@@ -37,6 +37,14 @@ export function standInExtraction(text: string, images: number): JobExtraction {
     requirements: bullets,
     asks: [],
     codes: [],
+    // The first short line that names pay with an amount, copied as it is.
+    budget_text:
+      lines.find(
+        (l) =>
+          l.length <= 120 &&
+          /\d/.test(l) &&
+          /([$€£]|\b(usd|eur|gbp|budget|rate|per hour|hourly|\/hr?)\b)/i.test(l),
+      ) ?? null,
     first_line_instruction: null,
     screening_questions: lines.filter((l) => l.endsWith("?")).slice(0, 5),
     form_fields: [],

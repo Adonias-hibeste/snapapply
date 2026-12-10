@@ -15,6 +15,8 @@ export interface CaptureEdits {
   email: string;
   link: string;
   deadline: string;
+  /** The budget as written, like "$30-45/hr"; empty for none. */
+  budget: string;
   channel: Channel;
   requirements: string[];
   screeningQuestions: string[];
@@ -46,6 +48,7 @@ export function editsFrom(job: JobExtraction): CaptureEdits {
     email: job.contact_email.value ?? "",
     link: job.source_url.value ?? "",
     deadline: job.deadline.value ?? "",
+    budget: job.budget_text ?? "",
     channel: job.channel,
     requirements: job.requirements,
     screeningQuestions: job.screening_questions,
@@ -80,6 +83,7 @@ export function applyEdits(job: JobExtraction, edits: CaptureEdits): JobExtracti
     contact_email: field(job.contact_email, edits.email),
     source_url: field(job.source_url, edits.link),
     deadline: field(job.deadline, edits.deadline),
+    budget_text: edits.budget.trim().slice(0, 200) || null,
     channel: edits.channel,
     channel_confidence: edits.channel === job.channel ? job.channel_confidence : 1,
     requirements: edits.requirements,

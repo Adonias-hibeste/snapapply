@@ -1,8 +1,9 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useTransition } from "react";
+import { startTransition, useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CircleAlert, LoaderCircle } from "lucide-react";
+import { parseBudget } from "@applyvue/core/budget";
 import type { CaptureEdits } from "@applyvue/core/capture";
 import { Button } from "@applyvue/ui/Button";
 import {
@@ -52,6 +53,39 @@ function Field({
       </span>
       {children(`${input} ${check ? "border-warning" : "border-border"}`)}
     </label>
+  );
+}
+
+/** The budget as the post writes it, with how Applyvue reads it underneath. */
+function BudgetInput({ defaultValue, className }: { defaultValue: string; className: string }) {
+  const [value, setValue] = useState(defaultValue);
+  const b = parseBudget(value);
+  const money = (n: number) => n.toLocaleString("en", { maximumFractionDigits: 2 });
+  const amount = b
+    ? `${b.min !== null ? `${money(b.min)}–` : ""}${b.max !== null ? money(b.max) : ""} ${b.currency ?? "(no currency)"}`
+    : "";
+  const kind = b
+    ? { hourly: "per hour", fixed: "fixed price", unknown: "other period" }[b.type]
+    : "";
+  return (
+    <>
+      <input
+        name="budget"
+        value={value}
+        onChange={(e) => {
+          setValue(e.target.value);
+        }}
+        placeholder="Like $30-45/hr or Budget: $1,500"
+        className={className}
+      />
+      <span className="text-caption text-muted" aria-live="polite">
+        {value.trim()
+          ? b
+            ? `Read as ${amount}, ${kind}.`
+            : "No amount found in this."
+          : "Leave empty if the post gives no amount."}
+      </span>
+    </>
   );
 }
 
@@ -235,6 +269,9 @@ export function Review({ job }: { job: ReviewJob }) {
           )}
         </Field>
       </div>
+      <Field label="Budget or rate" name="budget" unsure={job.unsure}>
+        {(c) => <BudgetInput defaultValue={e.budget} className={`${c} h-10`} />}
+      </Field>
       <Field label="Link" name="link" unsure={job.unsure}>
         {(c) => <input name="link" inputMode="url" defaultValue={e.link} className={`${c} h-10`} />}
       </Field>
