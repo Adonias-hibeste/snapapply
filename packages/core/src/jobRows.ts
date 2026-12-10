@@ -4,9 +4,39 @@ import type { JobExtraction } from "./pipeline/schema.js";
 // and the worker, which writes rows with plain SQL.
 
 /** A date the database accepts, or null: extractions hold whatever the post said. */
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/** YYYY-MM-DD when the date is real, else null. */
+function day(year: number, month: number, date: number): string | null {
+  const d = new Date(Date.UTC(year, month - 1, date));
+  if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== date) {
+    return null;
+  }
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * A deadline as YYYY-MM-DD. Models often copy the post's wording ("November 30, 2026",
+ * "30 Nov 2026"), so written English dates are converted too. Dates like 03/04/2026 are left
+ * out: they mean different days in different countries. Anything without a year is null.
+ */
 export function isoDate(value: string | null): string | null {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-  return Number.isNaN(Date.parse(value)) ? null : value;
+  const text =
+    value
+      ?.trim()
+      .toLowerCase()
+      .replace(/(\d)(st|nd|rd|th)\b/g, "$1") ?? "";
+  if (!text) return null;
+  let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(text);
+  if (m) return day(Number(m[1]), Number(m[2]), Number(m[3]));
+  const month = (name: string) => MONTHS.indexOf(name.slice(0, 3)) + 1;
+  // "November 30, 2026", "Nov 30 2026"
+  m = /^([a-z]{3,9})\.? (\d{1,2}),? (\d{4})$/.exec(text);
+  if (m?.[1] && month(m[1]) > 0) return day(Number(m[3]), month(m[1]), Number(m[2]));
+  // "30 November 2026", "30 Nov, 2026"
+  m = /^(\d{1,2}) ([a-z]{3,9})\.?,? (\d{4})$/.exec(text);
+  if (m?.[2] && month(m[2]) > 0) return day(Number(m[3]), month(m[2]), Number(m[1]));
+  return null;
 }
 
 /**

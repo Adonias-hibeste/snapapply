@@ -81,9 +81,30 @@ The miss: "Build an Uber clone with Flutter" ranked SalonBook above the delivery
 the post never says delivery or tracking. Text search does not know synonyms; good tags help,
 and embeddings would fix it (D47).
 
-Two posts (`low-pay-store`, `unrealistic-clone`) expect Maybe or Skip although the rules take
-only 10 off per red flag, so a strong match with a flag still scores Apply. A live run will show
-whether the flag penalty should be larger.
+Live run, 2026-12-10, `deepseek/deepseek-v4.1-flash` for reading and judging, $0.017 for the
+whole run, median 4.3 s per post:
+
+| Measure                                  | Result        |
+| ---------------------------------------- | ------------- |
+| Best project ranked first                | 21/22         |
+| Fields read correctly                    | 130/145 (90%) |
+| Same, without the 7 channel checks below | 130/138 (94%) |
+| Verdict as expected                      | 21/28 (75%)   |
+| Red flags caught                         | 4/7           |
+| Posts flagged with a red flag they lack  | 0             |
+
+What the run found, and what changed:
+
+| Observed                                                                    | Cause                                                                                                                                  | Change                                                                                                                                                       |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A post whose deadline had passed scored Apply 100                           | The model copies dates as written ("November 30, 2026"); only `2026-11-30` was understood, so the deadline was also dropped when saved | `isoDate` reads written English dates; the reader stores deadlines as YYYY-MM-DD; the fit check converts old ones                                            |
+| A $50 sign-up fee, an unpaid test project and a $5 budget were not flagged  | The reader keeps the full text only for replies, so the fit step never saw the body of a job post                                      | The fit step gets the pasted text (`job_inputs`), and red-flag quotes are checked against it. Jobs sent through the Telegram bot do not store their text yet |
+| 7 posts "misread" as chat or form instead of Upwork or LinkedIn             | The posts never say where they are from: the expectation was wrong, not the reader                                                     | Those 7 now expect no channel and are not checked                                                                                                            |
+| React Native job scored Apply 83 for a Flutter developer                    | The instructions count a related tool as a partial match, and no must-have was missing                                                 | None yet: a judgement call for the owner                                                                                                                     |
+| Supabase expert and on-site Berlin jobs scored Skip 40; Stripe job Maybe 50 | Not known: this run did not keep the model's answers                                                                                   | The runner now saves them next to the report                                                                                                                 |
+
+These numbers are from before the changes. The flag penalty question (a strong match with one
+red flag still scores Apply) did not come up: both such posts scored Maybe or Skip.
 
 ## What the evaluations changed
 

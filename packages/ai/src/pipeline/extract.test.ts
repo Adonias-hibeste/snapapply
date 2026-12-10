@@ -6,6 +6,14 @@ import { testJob } from "@applyvue/core/pipeline/testJob";
 const post = "Kifiya Ledger Labs is hiring. Email talent@kifiyaledger.example with code AB12.";
 
 describe("normalizeExtraction", () => {
+  it("stores a written deadline as YYYY-MM-DD", () => {
+    const job = normalizeExtraction(
+      testJob({ deadline: { value: "November 30, 2026", confidence: 0.9 } }),
+      { text: "x" },
+    );
+    expect(job.deadline).toEqual({ value: "2026-11-30", confidence: 0.9 });
+  });
+
   it("turns blank and filler values into null", () => {
     const job = normalizeExtraction(
       testJob({ deadline: { value: "Not specified", confidence: 0.9 }, asks: ["  ", "CV "] }),

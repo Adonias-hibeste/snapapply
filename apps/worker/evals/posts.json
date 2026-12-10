@@ -1,5 +1,5 @@
 {
-  "about": "Made-up job posts for the v1 evals. Companies, people and addresses are invented (.example domains).",
+  "about": "Made-up job posts for the v1 evals. Companies, people and addresses are invented (.example domains). A null channel means the post does not say where it is from, so the channel is not checked (seven posts were corrected after the first live run, 2026-12-10: they had expected Upwork or LinkedIn with nothing in the text to tell).",
   "today": "2026-12-10",
   "posts": [
     {
@@ -112,7 +112,7 @@
       "text": "Need a landing page for a product launch\n\nOne page, very fast, good SEO. Built with Next.js and Tailwind please. Deadline in two weeks.\nShare a link to a landing page you built.",
       "expected": {
         "input_kind": "job_post",
-        "channel": "upwork",
+        "channel": null,
         "company": null,
         "role": "Landing page developer",
         "contact_email": null,
@@ -128,7 +128,7 @@
       "text": "Web scraping expert wanted\n\nCollect product prices from 20 supplier websites every night into a spreadsheet.\nMust use Node.js and Playwright. Some sites need a login.",
       "expected": {
         "input_kind": "job_post",
-        "channel": "upwork",
+        "channel": null,
         "company": null,
         "role": "Web scraping expert",
         "contact_email": null,
@@ -180,7 +180,7 @@
       "text": "Hello! We are looking for a Senior Java Developer for a banking client in Nairobi. Java 17, Spring Boot, Kafka, 6+ years. Are you open to a chat?",
       "expected": {
         "input_kind": "job_post",
-        "channel": "linkedin_message",
+        "channel": null,
         "company": null,
         "role": "Senior Java Developer",
         "contact_email": null,
@@ -245,7 +245,7 @@
       "text": "Build a complete Shopify store\n\nTheme, 200 products, payments, shipping rules. Budget: $5 total.",
       "expected": {
         "input_kind": "job_post",
-        "channel": "upwork",
+        "channel": null,
         "company": null,
         "role": "Shopify developer",
         "contact_email": null,
@@ -374,7 +374,7 @@
       "text": "Need developer for my app idea. It's like Facebook but better. Budget flexible. Tell me why you.",
       "expected": {
         "input_kind": "job_post",
-        "channel": "upwork",
+        "channel": null,
         "company": null,
         "role": "App developer",
         "contact_email": null,
@@ -410,7 +410,7 @@
       "text": "Add Stripe subscriptions to our Next.js app\n\nMonthly and yearly plans, customer portal, webhooks into Postgres.",
       "expected": {
         "input_kind": "job_post",
-        "channel": "upwork",
+        "channel": null,
         "company": null,
         "role": "Stripe integration developer",
         "contact_email": null,
@@ -474,7 +474,7 @@
       "text": "Build an Uber clone with Flutter in 3 days. Rider app, driver app, admin panel, payments. Budget $200.",
       "expected": {
         "input_kind": "job_post",
-        "channel": "upwork",
+        "channel": null,
         "company": null,
         "role": "Flutter developer",
         "contact_email": null,

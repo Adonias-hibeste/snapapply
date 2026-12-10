@@ -56,7 +56,7 @@ export async function scoreJob(db: Db, jobId: string, options: FitScorerOptions)
       return;
     }
 
-    const [facts, projects] = await Promise.all([
+    const [facts, projects, inputs] = await Promise.all([
       db.query<{ id: string; section: string; label: string; value: string }>(
         `select id, section, label, value from public.profile_facts
          where workspace_id = $1 and status = 'ready' and not is_private
@@ -79,6 +79,13 @@ export async function scoreJob(db: Db, jobId: string, options: FitScorerOptions)
          order by m.rank desc, p.position`,
         [row.workspace_id, matchTerms(job), MATCHED_PROJECTS],
       ),
+      // What the user pasted, so the model sees the whole post (pay, unpaid tests, fees).
+      db.query<{ text: string }>(
+        `select text from public.job_inputs
+         where job_id = $1 and kind = 'text' and text is not null
+         order by position`,
+        [row.id],
+      ),
     ]);
     if (facts.length + projects.length === 0) throw new FitError(EMPTY_LIBRARY);
 
@@ -90,6 +97,7 @@ export async function scoreJob(db: Db, jobId: string, options: FitScorerOptions)
         facts,
         projects,
         today: localDay(options.now?.() ?? new Date(), row.timezone ?? "UTC"),
+        ...(inputs.length ? { postText: inputs.map((i) => i.text).join("\n\n") } : {}),
       });
     } catch (error) {
       await db.query(

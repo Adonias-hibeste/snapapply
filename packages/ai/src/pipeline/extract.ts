@@ -1,5 +1,6 @@
 import type { AiProvider, ImageInput, StructuredResult } from "../provider.js";
 import { channelFromNote } from "@applyvue/core/pipeline/channel";
+import { isoDate } from "@applyvue/core/jobRows";
 import { buildExtractText, EXTRACT_SYSTEM } from "./extractPrompt.js";
 import {
   jobExtractionSchema,
@@ -56,6 +57,11 @@ const withoutGuess = (note: string): string => note.replace(GUESS, "").replace(/
 
 const cleanList = (list: string[]): string[] => list.map((s) => s.trim()).filter(Boolean);
 
+/** A deadline the post wrote in words is stored as YYYY-MM-DD, so it can be compared. */
+function isoDeadline(field: { value: string | null; confidence: number }) {
+  return { ...field, value: isoDate(field.value) ?? field.value };
+}
+
 export function normalizeExtraction(raw: JobExtraction, input: ExtractInput): JobExtraction {
   const result: JobExtraction = {
     ...raw,
@@ -65,7 +71,7 @@ export function normalizeExtraction(raw: JobExtraction, input: ExtractInput): Jo
     contact_email: cleanField(raw.contact_email),
     contact_phone: cleanField(raw.contact_phone),
     source_url: cleanField(raw.source_url),
-    deadline: cleanField(raw.deadline),
+    deadline: isoDeadline(cleanField(raw.deadline)),
     channel_confidence: clamp(raw.channel_confidence),
     requirements: cleanList(raw.requirements),
     asks: cleanList(raw.asks),

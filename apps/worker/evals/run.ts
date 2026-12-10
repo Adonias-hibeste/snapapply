@@ -128,6 +128,8 @@ interface Row {
   seconds: number;
 }
 const rows: Row[] = [];
+// What the model answered, saved next to the report (not committed) to explain misses later.
+const raw: unknown[] = [];
 
 try {
   for (const post of posts) {
@@ -175,7 +177,7 @@ try {
       check("company", loosely(job.company.value, e.company), job.company.value);
     }
     if (e.input_kind === "job_post") {
-      check("channel", job.channel === e.channel, job.channel);
+      if (e.channel) check("channel", job.channel === e.channel, job.channel);
       check("role", loosely(job.role.value, e.role), job.role.value);
       if (e.deadline) check("deadline", job.deadline.value === e.deadline, job.deadline.value);
     }
@@ -183,7 +185,13 @@ try {
     // 3. Fit, as the worker does it: the 8 best-matching projects, then the model's judgement.
     if (e.verdict) {
       const ids = new Set(await match(job, 8));
-      const input = { job, facts, projects: projects.filter((p) => ids.has(p.id)), today };
+      const input = {
+        job,
+        facts,
+        projects: projects.filter((p) => ids.has(p.id)),
+        today,
+        postText: post.text,
+      };
       const { text, ids: idMap } = buildFitText(input);
       const res = await provider.generateStructured({
         model,
@@ -195,6 +203,7 @@ try {
       });
       row.costUsd += res.usage.costUsd;
       const fit = computeFit(res.data, input, idMap);
+      raw.push({ id: post.id, read: job, fit: res.data, library: [...idMap.entries()] });
       row.verdict = fit.verdict;
       row.score = fit.score;
       row.verdictOk = e.verdict.includes(fit.verdict);
@@ -274,4 +283,5 @@ const file = here(
   `./reports/${new Date().toISOString().slice(0, 10)}-${live ? model.replace(/\W+/g, "-") : "stand-in"}.md`,
 );
 writeFileSync(file, report);
+writeFileSync(file.replace(/\.md$/, ".json"), JSON.stringify(raw, null, 2));
 console.log(`\n\n${report}\nSaved to ${file}`);

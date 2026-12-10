@@ -43,6 +43,8 @@ function fakeDb(rows: { facts: object[]; projects: object[] }, extraction: objec
         ] as T[]);
       if (sql.includes("from public.profile_facts")) return Promise.resolve(rows.facts as T[]);
       if (sql.includes("match_projects")) return Promise.resolve(rows.projects as T[]);
+      if (sql.includes("from public.job_inputs"))
+        return Promise.resolve([{ text: "Flutter app. Unpaid test project first." }] as T[]);
       return Promise.resolve([] as T[]);
     },
     transaction: (run) => run(db),
@@ -82,6 +84,19 @@ describe("scoreJob", () => {
       "- Not shown: Kotlin is a plus",
     ]);
     expect(calls.some((c) => c.sql.includes("fit_status = 'done'"))).toBe(true);
+  });
+
+  it("shows the model the post as the user pasted it", async () => {
+    const seen: string[] = [];
+    const provider = {
+      generateStructured: (req: { text: string }) => {
+        seen.push(req.text);
+        return standInProvider.generateStructured(req as never);
+      },
+    } as unknown as typeof standInProvider;
+    const { db } = fakeDb({ facts, projects: [] });
+    await scoreJob(db, "j1", { ...options, provider });
+    expect(seen[0]).toContain("Unpaid test project first.");
   });
 
   it("asks the database for the projects that match the job", async () => {

@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { JobExtraction } from "@applyvue/core/pipeline/schema";
 import type { AiProvider, Usage } from "../provider.js";
 import { normalize } from "../library/suggest.js";
+import { isoDate } from "@applyvue/core/jobRows";
 
 export const RED_FLAG_KINDS = [
   "unpaid_work",
@@ -60,6 +61,11 @@ export interface FitInput {
   projects: FitProject[];
   /** YYYY-MM-DD in the user's timezone, for the deadline check. */
   today: string;
+  /**
+   * The post as the user gave it, when it was text. The reader keeps the full text only for
+   * replies, and without it the model cannot see red flags such as "unpaid test project".
+   */
+  postText?: string;
 }
 
 export type Verdict = "apply" | "maybe" | "skip";
@@ -105,7 +111,9 @@ export function buildFitText(input: FitInput): { text: string; ids: Map<string, 
     job.company.value ? `Company: ${job.company.value}` : "",
     job.requirements.length ? `Listed requirements:\n- ${job.requirements.join("\n- ")}` : "",
     job.asks.length ? `They ask for:\n- ${job.asks.join("\n- ")}` : "",
-    job.message_text ? `Post:\n${job.message_text.slice(0, 12_000)}` : "",
+    (input.postText ?? job.message_text)
+      ? `Post:\n${(input.postText ?? job.message_text ?? "").slice(0, 12_000)}`
+      : "",
   ].filter(Boolean);
   return {
     ids,
@@ -145,7 +153,12 @@ export function computeFit(raw: RawFit, input: FitInput, ids: Map<string, string
   });
 
   const postText = normalize(
-    [input.job.message_text ?? "", ...input.job.requirements, ...input.job.asks].join("\n"),
+    [
+      input.postText ?? "",
+      input.job.message_text ?? "",
+      ...input.job.requirements,
+      ...input.job.asks,
+    ].join("\n"),
   );
   const flags = raw.red_flags
     .filter((f) => f.quote.trim() && postText.includes(normalize(f.quote)))
@@ -155,10 +168,9 @@ export function computeFit(raw: RawFit, input: FitInput, ids: Map<string, string
       text: `${RED_FLAG_LABELS[f.kind]}: "${f.quote.trim().slice(0, 200)}"`,
     }));
 
-  const deadline = input.job.deadline.value;
-  const expired = Boolean(
-    deadline && /^\d{4}-\d{2}-\d{2}$/.test(deadline) && deadline < input.today,
-  );
+  // Older saved jobs may hold the deadline as written in the post.
+  const deadline = isoDate(input.job.deadline.value);
+  const expired = Boolean(deadline && deadline < input.today);
   if (expired)
     flags.unshift({ kind: "other", text: `The deadline (${deadline ?? ""}) has passed` });
 

@@ -130,6 +130,13 @@ describe("computeFit", () => {
     );
     expect(late.verdict).toBe("skip");
     expect(late.redFlags[0]).toContain("has passed");
+    // Found by the v1 evals: the model copies the post's wording for dates.
+    const written = computeFit(
+      { requirements: [req("Flutter", true, "strong", ["F1"])], red_flags: [] },
+      { ...input, job: { ...job, deadline: f("November 30, 2026") } },
+      ids,
+    );
+    expect(written.verdict).toBe("skip");
   });
 
   it("gives a middle score when the post lists nothing", () => {
