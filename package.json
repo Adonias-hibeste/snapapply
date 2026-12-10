@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "pnpm --filter @applyvue/bot dev",
     "dev:v1": "pnpm --filter @applyvue/web dev",
+    "dev:worker": "pnpm --filter @applyvue/worker dev:local",
     "dev:web": "pnpm --filter @applyvue/bot dev:web",
     "dev:api": "pnpm --filter @applyvue/bot dev:api",
     "build": "turbo run build --filter=!@applyvue/web && node scripts/render-shim.mjs",

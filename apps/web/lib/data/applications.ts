@@ -8,6 +8,7 @@ import {
   type CheckState,
 } from "@applyvue/core/records";
 import type { supabaseServer } from "../supabase/server";
+import { storedExtraction } from "@applyvue/core/capture";
 import { channelLabel, STAGE_LABELS, type Stage } from "../stages";
 
 // Every query here runs as the signed-in user, so row-level security limits it to their
@@ -73,7 +74,8 @@ function summarize(row: SummaryRow): AppSummary {
   const next = row.followups
     .filter((f) => OPEN_FOLLOWUP.has(f.status))
     .sort((a, b) => a.due_at.localeCompare(b.due_at))[0];
-  const channel = latest?.channel ?? "general";
+  // Before the first draft, the channel is where the post says to apply.
+  const channel = latest?.channel ?? storedExtraction(row.job.extraction)?.channel ?? "general";
   const content = latest ? parseRecord(DraftContent, latest.content) : null;
   return {
     id: row.id,

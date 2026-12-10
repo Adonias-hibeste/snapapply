@@ -33,6 +33,20 @@ export async function startV1Worker(
             pdfText,
           }
         : undefined,
+    // Jobs captured on the web: pasted posts, links and screenshots (8 MB each).
+    captures:
+      env.SUPABASE_V1_URL && env.SUPABASE_V1_SECRET_KEY
+        ? {
+            provider,
+            model: env.MODEL_EXTRACT,
+            downloadFile: storageDownloader(
+              env.SUPABASE_V1_URL,
+              env.SUPABASE_V1_SECRET_KEY,
+              "captures",
+              8 * 1024 * 1024,
+            ),
+          }
+        : undefined,
     notify: ({ chatId, applicationId, text, url }) => {
       // The owner's chat drafts from Telegram, so it gets the same buttons as the old reminders.
       const keyboard =

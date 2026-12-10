@@ -408,6 +408,26 @@ every job reads back unchanged and writes nothing otherwise; jobs carry `importe
 rerun only adds new ones. Run it after linking the chat, so nothing is created in the old
 database afterwards.
 
+## Job capture on the web (M2 step 1)
+
+New job (`/app/jobs/new`) takes pasted text, a link and up to eight screenshots. The server
+action checks each file by its first bytes (PNG, JPEG or WebP only, 8 MB each), stores it in the
+private `captures` bucket under the workspace's folder with a generated name, and calls
+`create_job_capture()`, which writes the job (`capture_status = 'pending'`) and its `job_inputs`
+in one transaction as the signed-in user, so row-level security applies.
+
+The worker hears `job_capture_pending` (a one-minute scan covers missed notifications and reads
+stuck after a restart), claims the job by moving it to `reading`, opens links through
+`safeFetch` (public addresses only), downloads screenshots with the secret key and checks their
+bytes again, then runs the same `extractJob` as the bot and writes the result with `jobColumns`,
+so the web and the bot store jobs the same way. Users cannot set `reading` themselves.
+
+The review page (`/app/jobs/[id]`) waits while the job is read, then shows the fields to check;
+fields the model was unsure of are marked. Saving writes the corrections (a changed field counts
+as certain) and creates the application. Discard deletes the job and its screenshots.
+`pnpm dev:worker` runs the worker against the local stack with a free stand-in reader;
+`--live` uses OpenRouter.
+
 ## Documents and PDF
 
 - Six themes in `packages/documents`, each a set of CSS variables over one print stylesheet,

@@ -23,8 +23,8 @@ export const SCREENS: Screen[] = [
   { href: "/app/settings", label: "Settings", icon: Settings, tab: false },
 ];
 
-// An application's page belongs to the tracker.
+// An application's page and a new job belong to the tracker.
 export const isActive = (screen: Screen, path: string) =>
   screen.href === "/app"
-    ? path === "/app" || path.startsWith("/app/applications/")
+    ? path === "/app" || path.startsWith("/app/applications/") || path.startsWith("/app/jobs/")
     : path.startsWith(screen.href);

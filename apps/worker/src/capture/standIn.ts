@@ -1,0 +1,63 @@
+// A free stand-in for the extraction model, for running the worker locally without spending
+// money. It reads only obvious things (first line, "at Company", an email, bullet lines) and
+// marks everything as unsure, so the review form asks the user to check it all.
+import type { AiProvider, StructuredRequest, StructuredResult } from "@applyvue/ai/provider";
+import type { JobExtraction } from "@applyvue/core/pipeline/schema";
+
+const unsure = (value: string | null) => ({ value, confidence: value ? 0.4 : 0 });
+
+export function standInExtraction(text: string, images: number): JobExtraction {
+  const lines = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith("Page: "));
+  const company =
+    /\bat ([A-Z][\w&.-]*(?: [A-Z][\w&.-]*)*)/.exec(text)?.[1] ??
+    /([A-Z][\w&.-]*(?: [A-Z][\w&.-]*)*) is hiring/.exec(text)?.[1] ??
+    null;
+  const email = /[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/i.exec(text)?.[0] ?? null;
+  const bullets = lines
+    .filter((l) => /^[-*•]\s+/.test(l))
+    .map((l) => l.replace(/^[-*•]\s+/, ""))
+    .slice(0, 10);
+  return {
+    input_kind: lines.length || images ? "job_post" : "other",
+    message_text: text || null,
+    context: null,
+    role: unsure(lines[0]?.slice(0, 120) ?? null),
+    company: unsure(company),
+    contact_name: unsure(null),
+    contact_email: unsure(email),
+    contact_phone: unsure(null),
+    source_url: unsure(null),
+    deadline: unsure(null),
+    channel: email ? "email" : "form",
+    channel_confidence: 0.3,
+    requirements: bullets,
+    asks: [],
+    codes: [],
+    first_line_instruction: null,
+    screening_questions: lines.filter((l) => l.endsWith("?")).slice(0, 5),
+    form_fields: [],
+    language: "en",
+    unreadable: images ? ["screenshots (the stand-in reader cannot see images)"] : [],
+  };
+}
+
+/** Answers extraction requests with standInExtraction; anything else is refused. */
+export const standInProvider: AiProvider = {
+  generateStructured<T>(request: StructuredRequest<T>): Promise<StructuredResult<T>> {
+    if (request.schemaName !== "job_extraction") {
+      return Promise.reject(new Error(`the stand-in only reads jobs, not ${request.schemaName}`));
+    }
+    // The prompt wraps the post in <post> tags; only the post is read.
+    const post = /<post>\n([\s\S]*)\n<\/post>/.exec(request.text)?.[1] ?? "";
+    const data = standInExtraction(post, request.images?.length ?? 0);
+    return Promise.resolve({
+      data: request.schema.parse(data),
+      model: "stand-in",
+      usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
+      latencyMs: 0,
+    });
+  },
+};

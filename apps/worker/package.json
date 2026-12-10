@@ -13,7 +13,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "dev:local": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env scripts/dev-local.ts"
   },
   "dependencies": {
     "@applyvue/ai": "workspace:*",
@@ -28,6 +29,7 @@
     "@types/node": "^24.19.4",
     "@types/pg": "^8.23.1",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "tsx": "^4.23.15"
   }
 }

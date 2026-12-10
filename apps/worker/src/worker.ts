@@ -10,6 +10,7 @@ import {
   type DueFollowup,
   type Notify,
 } from "./followups.js";
+import { readCapture, type CaptureReaderOptions } from "./capture/read.js";
 import { readSource, type SourceReaderOptions } from "./sources/read.js";
 
 // Queue names. Every job that acts on a row carries a key so the same work is never queued twice.
@@ -19,6 +20,8 @@ export const QUEUES = {
   expireLinkTokens: "expire-link-tokens",
   scanSources: "sources-scan",
   readSource: "read-source",
+  scanCaptures: "captures-scan",
+  readCapture: "read-capture",
 } as const;
 
 export interface WorkerOptions {
@@ -30,6 +33,8 @@ export interface WorkerOptions {
   appUrl?: string | undefined;
   /** Reading CVs, websites and notes into library suggestions. Off when not given. */
   sources?: Omit<SourceReaderOptions, "logger" | "notify" | "appUrl"> | undefined;
+  /** Reading jobs captured on the web. Off when not given. */
+  captures?: Omit<CaptureReaderOptions, "logger"> | undefined;
 }
 
 export interface Worker {
@@ -119,8 +124,21 @@ export async function startWorker(options: WorkerOptions): Promise<Worker> {
     logger.info({ removed: row?.removed ?? 0 }, "expired link tokens removed");
   });
 
+  // Database notifications by channel, served by one listening connection.
+  const channels: Record<string, (id: string) => void> = {};
   if (options.sources) {
-    await startSourceReading(boss, db, options, options.sources);
+    channels.knowledge_source_pending = await startSourceReading(
+      boss,
+      db,
+      options,
+      options.sources,
+    );
+  }
+  if (options.captures) {
+    channels.job_capture_pending = await startCaptureReading(boss, db, options, options.captures);
+  }
+  if (Object.keys(channels).length) {
+    listener = listen(options.connectionString, channels, logger);
   }
 
   // Scan once now too: after a restart (Render's free service sleeps) reminders go out at once
@@ -144,7 +162,7 @@ async function startSourceReading(
   db: Db,
   options: WorkerOptions,
   sources: NonNullable<WorkerOptions["sources"]>,
-): Promise<void> {
+): Promise<(id: string) => void> {
   const { logger } = options;
   const reader: SourceReaderOptions = {
     ...sources,
@@ -180,23 +198,57 @@ async function startSourceReading(
   });
 
   // The database announces new sources so reading starts within seconds.
-  listener = listen(
-    options.connectionString,
-    "knowledge_source_pending",
-    (id) => {
-      void queue(id).catch((err: unknown) => {
-        logger.error({ err }, "could not queue a source");
-      });
-    },
-    logger,
-  );
+  return (id) => {
+    void queue(id).catch((err: unknown) => {
+      logger.error({ err }, "could not queue a source");
+    });
+  };
 }
 
-/** LISTEN on a channel with its own connection, reconnecting after errors. */
+async function startCaptureReading(
+  boss: PgBoss,
+  db: Db,
+  options: WorkerOptions,
+  captures: NonNullable<WorkerOptions["captures"]>,
+): Promise<(id: string) => void> {
+  const { logger } = options;
+  const reader: CaptureReaderOptions = { ...captures, logger };
+  await boss.createQueue(QUEUES.scanCaptures, { policy: "exclusive" });
+  await boss.createQueue(QUEUES.readCapture, {
+    policy: "exclusive",
+    retryLimit: 2,
+    retryDelay: 30,
+  });
+  const queue = (id: string) => boss.send(QUEUES.readCapture, { id }, { singletonKey: id });
+
+  await boss.work<{ id: string }>(QUEUES.readCapture, async (jobs) => {
+    for (const job of jobs) await readCapture(db, job.data.id, reader);
+  });
+
+  // Every minute: missed notifications, and reads stuck for ten minutes after a restart.
+  await boss.schedule(QUEUES.scanCaptures, "* * * * *");
+  await boss.work(QUEUES.scanCaptures, async () => {
+    await db.query(
+      `update public.jobs set capture_status = 'pending'
+       where capture_status = 'reading' and updated_at < now() - interval '10 minutes'`,
+    );
+    const pending = await db.query<{ id: string }>(
+      `select id from public.jobs where capture_status = 'pending' order by created_at limit 20`,
+    );
+    for (const row of pending) await queue(row.id);
+  });
+
+  return (id) => {
+    void queue(id).catch((err: unknown) => {
+      logger.error({ err }, "could not queue a capture");
+    });
+  };
+}
+
+/** LISTEN on channels with one connection of its own, reconnecting after errors. */
 function listen(
   connectionString: string,
-  channel: string,
-  onMessage: (payload: string) => void,
+  channels: Record<string, (payload: string) => void>,
   logger: Logger,
 ): { close(): void } {
   let closed = false;
@@ -205,7 +257,7 @@ function listen(
     if (closed) return;
     client = new pg.Client({ connectionString });
     client.on("notification", (msg) => {
-      if (msg.channel === channel && msg.payload) onMessage(msg.payload);
+      if (msg.payload) channels[msg.channel]?.(msg.payload);
     });
     client.on("error", (err) => {
       logger.warn({ err }, "listen connection lost; the minute scan covers the gap");
@@ -214,7 +266,14 @@ function listen(
     });
     client
       .connect()
-      .then(() => client?.query(`listen ${channel}`))
+      // Channel names are fixed in code, never user input.
+      .then(() =>
+        client?.query(
+          Object.keys(channels)
+            .map((c) => `listen ${c};`)
+            .join(" "),
+        ),
+      )
       .catch((err: unknown) => {
         logger.warn({ err }, "listen failed; the minute scan covers the gap");
         setTimeout(connect, 30_000).unref();

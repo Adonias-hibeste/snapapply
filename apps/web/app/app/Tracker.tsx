@@ -73,8 +73,8 @@ export function Tracker({
     return (
       <StateMessage icon={Inbox} title="No applications yet">
         {telegramLinked
-          ? "Send a job post or a screenshot to the Applyvue bot. Every draft shows up here."
-          : "Connect Telegram in Settings, then send the bot a job post or a screenshot. Every draft shows up here."}
+          ? "Add a job with New job, or send a post or a screenshot to the Applyvue bot."
+          : "Add a job with New job. You can also connect Telegram in Settings and send posts to the bot."}
       </StateMessage>
     );
   }

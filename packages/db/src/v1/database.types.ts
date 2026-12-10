@@ -330,6 +330,7 @@ export type Database = {
           id: string;
           job_id: string;
           kind: string;
+          position: number;
           storage_path: string | null;
           text: string | null;
           url: string | null;
@@ -341,6 +342,7 @@ export type Database = {
           id?: string;
           job_id: string;
           kind: string;
+          position?: number;
           storage_path?: string | null;
           text?: string | null;
           url?: string | null;
@@ -351,6 +353,7 @@ export type Database = {
           id?: string;
           job_id?: string;
           kind?: string;
+          position?: number;
           storage_path?: string | null;
           text?: string | null;
           url?: string | null;
@@ -372,6 +375,8 @@ export type Database = {
           budget_max_minor: number | null;
           budget_min_minor: number | null;
           budget_type: string | null;
+          capture_error: string | null;
+          capture_status: Database["public"]["Enums"]["capture_status"] | null;
           client_country: string | null;
           company: string | null;
           created_at: string;
@@ -396,6 +401,8 @@ export type Database = {
           budget_max_minor?: number | null;
           budget_min_minor?: number | null;
           budget_type?: string | null;
+          capture_error?: string | null;
+          capture_status?: Database["public"]["Enums"]["capture_status"] | null;
           client_country?: string | null;
           company?: string | null;
           created_at?: string;
@@ -419,6 +426,8 @@ export type Database = {
           budget_max_minor?: number | null;
           budget_min_minor?: number | null;
           budget_type?: string | null;
+          capture_error?: string | null;
+          capture_status?: Database["public"]["Enums"]["capture_status"] | null;
           client_country?: string | null;
           company?: string | null;
           created_at?: string;
@@ -1170,6 +1179,14 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      create_job_capture: {
+        Args: {
+          inputs: Json;
+          source: Database["public"]["Enums"]["job_source"];
+          workspace_id: string;
+        };
+        Returns: string;
+      };
       create_telegram_link_token: { Args: { token_hash: string }; Returns: string };
       list_my_sessions: {
         Args: Record<PropertyKey, never>;
@@ -1200,6 +1217,7 @@ export type Database = {
     };
     Enums: {
       application_stage: "drafted" | "sent" | "viewed" | "replied" | "interview" | "won" | "lost";
+      capture_status: "pending" | "reading" | "done" | "failed";
       fit_verdict: "apply" | "maybe" | "skip";
       followup_status: "scheduled" | "prompted" | "sent" | "snoozed" | "cancelled";
       job_source: "telegram" | "web_text" | "web_url" | "web_upload";
@@ -1317,6 +1335,7 @@ export const Constants = {
   public: {
     Enums: {
       application_stage: ["drafted", "sent", "viewed", "replied", "interview", "won", "lost"],
+      capture_status: ["pending", "reading", "done", "failed"],
       fit_verdict: ["apply", "maybe", "skip"],
       followup_status: ["scheduled", "prompted", "sent", "snoozed", "cancelled"],
       job_source: ["telegram", "web_text", "web_url", "web_upload"],

@@ -6,6 +6,7 @@ import {
   LogOut,
   Monitor,
   Moon,
+  Plus,
   Search,
   Sun,
   type LucideIcon,
@@ -92,6 +93,14 @@ export function CommandPalette({ apps }: { apps: PaletteApp[] }) {
       void setTheme(t);
     };
     return [
+      {
+        id: "new-job",
+        label: "New job",
+        hint: "Paste, link or screenshot",
+        group: "Go to",
+        icon: Plus,
+        run: go("/app/jobs/new"),
+      },
       ...SCREENS.map((s) => ({
         id: s.href,
         label: s.label,

@@ -9,11 +9,16 @@ export async function pdfText(data: Uint8Array): Promise<string> {
   return text.join("\n\n");
 }
 
-/** Downloads a file from the private "knowledge" bucket with the service key. */
-export function storageDownloader(supabaseUrl: string, secretKey: string) {
+/** Downloads a file from a private bucket with the secret key, refusing files over the limit. */
+export function storageDownloader(
+  supabaseUrl: string,
+  secretKey: string,
+  bucket: "knowledge" | "captures" = "knowledge",
+  maxBytes = 5 * 1024 * 1024,
+) {
   return async (path: string): Promise<Uint8Array> => {
     const url = new URL(
-      `/storage/v1/object/knowledge/${path.split("/").map(encodeURIComponent).join("/")}`,
+      `/storage/v1/object/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`,
       supabaseUrl,
     );
     const res = await fetch(url, {
@@ -22,7 +27,9 @@ export function storageDownloader(supabaseUrl: string, secretKey: string) {
     });
     if (!res.ok) throw new Error(`storage download failed: ${String(res.status)}`);
     const size = Number(res.headers.get("content-length") ?? 0);
-    if (size > 5 * 1024 * 1024) throw new Error("file too large");
-    return new Uint8Array(await res.arrayBuffer());
+    if (size > maxBytes) throw new Error("file too large");
+    const data = new Uint8Array(await res.arrayBuffer());
+    if (data.byteLength > maxBytes) throw new Error("file too large");
+    return data;
   };
 }
