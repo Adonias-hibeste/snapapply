@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(155);
+select plan(156);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data) values
   ('aaaaaaaa-0000-4000-8000-000000000001', 'ada.rls@pgtap.invalid', 'authenticated', 'authenticated', '{"full_name": "Ada Example"}'),
@@ -52,6 +52,11 @@ insert into public.processed_updates (update_id) values (2);
 insert into public.ai_runs (workspace_id, task, model, latency_ms, status) values (:'ws_b', 'test', 'test-model', 10, 'ok');
 insert into public.audit_events (workspace_id, action) values (:'ws_b', 'test');
 
+select is_empty(
+  $$select table_name::text from information_schema.role_table_grants
+    where table_schema = 'public' and grantee in ('authenticated', 'anon')
+      and privilege_type in ('TRUNCATE', 'REFERENCES', 'TRIGGER')$$,
+  'users hold no TRUNCATE, REFERENCES or TRIGGER on any table');
 select is(
   (select array_agg(tablename::text order by tablename) from pg_tables where schemaname = 'public'),
   array['ai_runs', 'applications', 'audit_events', 'brand_kits', 'drafts', 'fit_checks', 'followups', 'job_inputs', 'jobs', 'knowledge_sources', 'members', 'portfolio_items', 'processed_updates', 'profile_facts', 'profiles', 'reviews', 'stage_events', 'suggestions', 'telegram_link_tokens', 'telegram_links', 'telegram_messages', 'voice_profiles', 'voice_samples', 'workspace_flags', 'workspace_settings', 'workspaces'],
