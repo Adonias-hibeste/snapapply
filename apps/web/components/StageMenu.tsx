@@ -34,11 +34,14 @@ export function StageMenu({
   lostReason,
   onChange,
   disabled,
+  align = "right",
 }: {
   stage: Stage;
   lostReason?: string | null;
   onChange: (stage: Stage, lostReason?: LostReason) => void;
   disabled?: boolean;
+  /** Which edge the menu lines up with; "left" where the button sits at a left edge. */
+  align?: "left" | "right";
 }) {
   const [open, setOpen] = useState(false);
   const [askReason, setAskReason] = useState(false);
@@ -68,7 +71,7 @@ export function StageMenu({
   };
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative" data-stage-menu>
       <button
         type="button"
         disabled={disabled}
@@ -97,7 +100,7 @@ export function StageMenu({
               e.preventDefault();
               e.stopPropagation();
             }}
-            className="absolute right-0 z-30 mt-1 w-48 origin-top-right rounded-card border border-border bg-surface p-1 shadow-xl shadow-black/20"
+            className={`absolute z-30 mt-1 w-48 rounded-card ${align === "left" ? "left-0 origin-top-left" : "right-0 origin-top-right"} border border-border bg-surface p-1 shadow-xl shadow-black/20`}
           >
             {askReason ? (
               <>

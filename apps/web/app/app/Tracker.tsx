@@ -1,18 +1,28 @@
 "use client";
 
-import { Columns3, GitBranch, Inbox, List, Search, Send } from "lucide-react";
+import { AlarmClock, Columns3, GitBranch, Inbox, List, Search, Send, X } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useMemo, useState, type DragEvent } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState, type DragEvent, type MouseEvent } from "react";
 import { cx } from "@applyvue/ui/cx";
 import { StateMessage } from "@applyvue/ui/feedback";
 import { FitRing } from "@applyvue/ui/FitRing";
 import { rise } from "@applyvue/ui/motion";
+import { ApplicationDrawer } from "@/components/ApplicationDrawer";
 import { StageBadge, StageMenu } from "@/components/StageMenu";
 import { useStageChange } from "@/components/useStageChange";
 import type { AppSummary } from "@/lib/data/applications";
 import { shortDate } from "@/lib/format";
-import { LOST_REASONS, STAGE_LABELS, type LostReason, type Stage } from "@/lib/stages";
+import { CHANNELS, LOST_REASONS, STAGE_LABELS, type LostReason, type Stage } from "@/lib/stages";
+import {
+  NO_FILTERS,
+  applyFilters,
+  isFiltered,
+  readFilters,
+  writeFilters,
+  type Filters,
+} from "@/lib/tracker/filters";
 
 type View = "board" | "list";
 const VIEW_KEY = "applyvue.view";
@@ -25,14 +35,9 @@ function savedView(): View {
   }
 }
 
-function matches(app: AppSummary, query: string): boolean {
-  if (!query) return true;
-  const hay = [app.title, app.subtitle, app.contact, app.preview].join(" ").toLowerCase();
-  return query
-    .toLowerCase()
-    .split(/\s+/)
-    .every((w) => hay.includes(w));
-}
+/** A plain click opens the drawer; ⌘, Ctrl, Shift and middle clicks open the page as usual. */
+const plainClick = (e: MouseEvent) =>
+  e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
 // Viewed sits with Sent so the whole board fits a laptop screen.
 const COLUMNS: { key: string; label: string; stages: Stage[] }[] = [
@@ -53,12 +58,47 @@ export function Tracker({
 }) {
   const { items, change } = useStageChange(initial);
   const [view, setView] = useState<View>("board");
-  const [search, setSearch] = useState("");
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const filters = useMemo(() => readFilters(new URLSearchParams(params)), [params]);
+  // Typing updates the box at once; the address bar follows.
+  const [search, setSearch] = useState(filters.q);
+  const open = params.get("open");
   // The saved view is read after the first render, so the server and the browser agree.
   useEffect(() => {
     setView(savedView());
   }, []);
-  const apps = useMemo(() => items.filter((a) => matches(a, search.trim())), [items, search]);
+
+  const navigate = useCallback(
+    (next: URLSearchParams, push = false) => {
+      const query = next.toString();
+      const url = query ? `${pathname}?${query}` : pathname;
+      // The browser's own history API: Next keeps useSearchParams in step without asking the
+      // server for the page again, so typing in search stays instant.
+      if (push) window.history.pushState(null, "", url);
+      else window.history.replaceState(null, "", url);
+    },
+    [pathname],
+  );
+  const setFilters = (f: Filters) => {
+    navigate(writeFilters(new URLSearchParams(params), f));
+  };
+  // Opening pushes a history entry, so Back closes the drawer.
+  const openDrawer = (id: string) => {
+    const next = new URLSearchParams(params);
+    next.set("open", id);
+    navigate(next, true);
+  };
+  const closeDrawer = useCallback(() => {
+    const next = new URLSearchParams(params);
+    next.delete("open");
+    navigate(next);
+  }, [params, navigate]);
+
+  const live = { ...filters, q: search };
+  const apps = applyFilters(items, live);
+  const platforms = useMemo(() => [...new Set(items.map((a) => a.channel))].sort(), [items]);
+  const drawerApp = open ? items.find((a) => a.id === open) : undefined;
 
   const choose = (next: View) => {
     setView(next);
@@ -95,11 +135,70 @@ export function Tracker({
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
+              setFilters({ ...filters, q: e.target.value });
             }}
             placeholder="Search role, company, person"
             className="h-9 w-full rounded-card border border-border bg-surface pr-3 pl-9 text-body placeholder:text-muted focus:border-accent focus:outline-none"
           />
         </label>
+        <select
+          aria-label="Platform"
+          value={filters.platform ?? ""}
+          onChange={(e) => {
+            setFilters({ ...filters, platform: e.target.value || null });
+          }}
+          className="h-9 rounded-card border border-border bg-surface px-2 text-small"
+        >
+          <option value="">All platforms</option>
+          {platforms.map((p) => (
+            <option key={p} value={p}>
+              {CHANNELS[p] ?? p}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Fit"
+          value={filters.fit ?? ""}
+          onChange={(e) => {
+            setFilters({ ...filters, fit: (e.target.value || null) as Filters["fit"] });
+          }}
+          className="h-9 rounded-card border border-border bg-surface px-2 text-small"
+        >
+          <option value="">Any fit</option>
+          <option value="70">Fit 70+</option>
+          <option value="50">Fit 50+</option>
+          <option value="none">Not scored</option>
+        </select>
+        <button
+          type="button"
+          aria-pressed={filters.due}
+          onClick={() => {
+            setFilters({ ...filters, due: !filters.due });
+          }}
+          className={cx(
+            "inline-flex h-9 items-center gap-1.5 rounded-card border px-3 text-small",
+            filters.due
+              ? "border-accent/60 bg-accent/10 text-text"
+              : "border-border bg-surface text-muted hover:text-text",
+          )}
+        >
+          <AlarmClock size={14} aria-hidden /> Follow-up due
+        </button>
+        {isFiltered(live) && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("");
+              setFilters(NO_FILTERS);
+            }}
+            className="inline-flex h-9 items-center gap-1 px-2 text-small text-muted hover:text-text"
+          >
+            <X size={14} aria-hidden /> Clear
+            <span className="num">
+              ({apps.length} of {items.length})
+            </span>
+          </button>
+        )}
         <div
           role="radiogroup"
           aria-label="View"
@@ -140,20 +239,45 @@ export function Tracker({
 
       {apps.length === 0 ? (
         <StateMessage icon={Search} title="Nothing matches">
-          No application mentions “{search}”.
+          {search.trim()
+            ? `No application mentions “${search.trim()}” with these filters.`
+            : "No application matches these filters."}
         </StateMessage>
       ) : view === "board" ? (
-        <Board apps={apps} onChange={change} />
+        <Board apps={apps} onChange={change} onOpen={openDrawer} />
       ) : (
-        <ListView apps={apps} onChange={change} />
+        <ListView apps={apps} onChange={change} onOpen={openDrawer} />
       )}
+      <AnimatePresence>
+        {drawerApp && (
+          <ApplicationDrawer
+            key={drawerApp.id}
+            id={drawerApp.id}
+            stage={drawerApp.stage}
+            lostReason={drawerApp.lostReason}
+            onClose={closeDrawer}
+            onChange={(stage, reason) => {
+              change(drawerApp.id, stage, reason);
+            }}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
 type OnChange = (id: string, stage: Stage, lostReason?: LostReason) => void;
+type OnOpen = (id: string) => void;
 
-function Board({ apps, onChange }: { apps: AppSummary[]; onChange: OnChange }) {
+function Board({
+  apps,
+  onChange,
+  onOpen,
+}: {
+  apps: AppSummary[];
+  onChange: OnChange;
+  onOpen: OnOpen;
+}) {
   const [over, setOver] = useState<string | null>(null);
   // A card dropped on Lost waits here until the owner says how it ended.
   const [closing, setClosing] = useState<string | null>(null);
@@ -237,7 +361,7 @@ function Board({ apps, onChange }: { apps: AppSummary[]; onChange: OnChange }) {
               </AnimatePresence>
               <AnimatePresence mode="popLayout">
                 {cards.map((app, i) => (
-                  <BoardCard key={app.id} app={app} index={i} />
+                  <BoardCard key={app.id} app={app} index={i} onOpen={onOpen} />
                 ))}
               </AnimatePresence>
               {cards.length === 0 && (
@@ -253,7 +377,7 @@ function Board({ apps, onChange }: { apps: AppSummary[]; onChange: OnChange }) {
   );
 }
 
-function BoardCard({ app, index }: { app: AppSummary; index: number }) {
+function BoardCard({ app, index, onOpen }: { app: AppSummary; index: number; onOpen: OnOpen }) {
   return (
     <motion.div
       layout
@@ -268,6 +392,11 @@ function BoardCard({ app, index }: { app: AppSummary; index: number }) {
       <Link
         href={`/app/applications/${app.id}`}
         draggable
+        onClick={(e) => {
+          if (!plainClick(e)) return;
+          e.preventDefault();
+          onOpen(app.id);
+        }}
         onDragStart={(e: DragEvent) => {
           e.dataTransfer.setData("text/applyvue-id", app.id);
           e.dataTransfer.effectAllowed = "move";
@@ -306,13 +435,27 @@ function BoardCard({ app, index }: { app: AppSummary; index: number }) {
   );
 }
 
-function ListView({ apps, onChange }: { apps: AppSummary[]; onChange: OnChange }) {
+function ListView({
+  apps,
+  onChange,
+  onOpen,
+}: {
+  apps: AppSummary[];
+  onChange: OnChange;
+  onOpen: OnOpen;
+}) {
   return (
     <ul className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface">
       {apps.map((app, i) => (
         <motion.li key={app.id} variants={rise} initial="hidden" animate="show" custom={i}>
           <Link
             href={`/app/applications/${app.id}`}
+            onClick={(e) => {
+              // The stage menu inside the row handles its own clicks.
+              if (!plainClick(e) || (e.target as HTMLElement).closest("[data-stage-menu]")) return;
+              e.preventDefault();
+              onOpen(app.id);
+            }}
             className="flex items-center gap-3 px-4 py-3 transition-colors first:rounded-t-card last:rounded-b-card hover:bg-surface-2/60"
           >
             {app.fitScore !== null ? (

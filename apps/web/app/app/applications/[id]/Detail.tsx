@@ -31,7 +31,8 @@ import type { AppDetail, Version } from "@/lib/data/applications";
 import type { ProofSetup } from "@/lib/data/proof";
 import { ProofLinkCard } from "@/components/ProofLinkCard";
 import { WriteProposal } from "@/components/WriteProposal";
-import { longDate, relativeDay } from "@/lib/format";
+import { Timeline } from "@/components/Timeline";
+import { longDate } from "@/lib/format";
 import { channelLabel } from "@/lib/stages";
 
 export function Detail({
@@ -444,38 +445,6 @@ function Details({ app }: { app: AppDetail }) {
         </ul>
       )}
       {d.context && <p className="mt-3 text-small text-muted">{d.context}</p>}
-    </Card>
-  );
-}
-
-function Timeline({ items }: { items: AppDetail["timeline"] }) {
-  const now = new Date().toISOString();
-  return (
-    <Card title="Timeline">
-      <ol className="relative flex flex-col gap-3 pl-5 before:absolute before:top-1.5 before:bottom-1.5 before:left-[5px] before:w-px before:bg-border">
-        {items.map((item) => {
-          const future = item.at > now;
-          return (
-            <li key={`${item.kind}-${item.at}-${item.label}`} className="relative text-small">
-              <span
-                className={cx(
-                  "absolute top-1.5 -left-5 size-[11px] rounded-full border-2 border-surface",
-                  future
-                    ? "bg-border"
-                    : item.kind === "draft" || item.kind === "created"
-                      ? "bg-muted"
-                      : "bg-accent",
-                )}
-                aria-hidden
-              />
-              <p className={future ? "text-muted" : ""}>{item.label}</p>
-              <time className="text-caption text-muted" dateTime={item.at}>
-                {future ? relativeDay(item.at) : longDate(item.at)}
-              </time>
-            </li>
-          );
-        })}
-      </ol>
     </Card>
   );
 }

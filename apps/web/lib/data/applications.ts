@@ -153,7 +153,11 @@ export interface AppDetail extends AppSummary {
   drafts: Version[];
   proposal: Proposal | null;
   history: HistoryEntry[];
-  timeline: { at: string; kind: "created" | "draft" | "stage" | "followup"; label: string }[];
+  timeline: {
+    at: string;
+    kind: "created" | "draft" | "stage" | "followup" | "email" | "proof";
+    label: string;
+  }[];
 }
 
 export async function getApplication(db: Db, id: string): Promise<AppDetail | null> {
@@ -165,7 +169,9 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
          fit_checks(score, verdict, reasons, red_flags, created_at)),
        drafts(version, kind, channel, content, quality, instruction, created_at),
        followups(id, sequence, due_at, status),
-       stage_events(from_stage, to_stage, at),
+       stage_events(from_stage, to_stage, at, source),
+       email_sends(status, to_email, finished_at),
+       share_links(kind, created_at, views(first_at, visits)),
        documents(id, version, subject, content, draft_version,
          document_versions(id, version, source, label, draft_version, restored_from, created_at, saved_at,
            subject, content))`,
@@ -199,7 +205,13 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
       instruction: string | null;
       created_at: string;
     }[];
-    stage_events: { from_stage: Stage | null; to_stage: Stage; at: string }[];
+    stage_events: { from_stage: Stage | null; to_stage: Stage; at: string; source: string }[];
+    email_sends: { status: string; to_email: string; finished_at: string | null }[];
+    share_links: {
+      kind: string;
+      created_at: string;
+      views: { first_at: string; visits: number }[];
+    }[];
     documents: {
       id: string;
       version: number;
@@ -274,8 +286,28 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
     ...row.stage_events.map((e) => ({
       at: e.at,
       kind: "stage" as const,
-      label: `Moved to ${STAGE_LABELS[e.to_stage]}`,
+      label:
+        e.source === "client"
+          ? `${STAGE_LABELS[e.to_stage]} by the client`
+          : `Moved to ${STAGE_LABELS[e.to_stage]}`,
     })),
+    ...row.email_sends
+      .filter((m) => m.status === "sent" && m.finished_at)
+      .map((m) => ({
+        at: m.finished_at ?? "",
+        kind: "email" as const,
+        label: `Emailed to ${m.to_email}`,
+      })),
+    ...row.share_links.flatMap((l) => [
+      { at: l.created_at, kind: "proof" as const, label: "Proof page link made" },
+      // One entry per visitor's first look; later visits are counted on the proof card.
+      ...l.views.map((v) => ({
+        at: v.first_at,
+        kind: "proof" as const,
+        label:
+          v.visits > 1 ? `Proof page opened (${String(v.visits)} visits)` : "Proof page opened",
+      })),
+    ]),
     ...row.followups
       .filter((f) => OPEN_FOLLOWUP.has(f.status))
       .map((f) => ({
