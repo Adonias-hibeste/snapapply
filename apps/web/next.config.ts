@@ -42,7 +42,19 @@ const config: NextConfig = {
     return webpackConfig;
   },
   headers() {
-    return Promise.resolve([{ source: "/:path*", headers: securityHeaders }]);
+    return Promise.resolve([
+      { source: "/:path*", headers: securityHeaders },
+      // Proof pages: never indexed or cached, and the token never leaks in a Referer header
+      // when a client opens a project link. Later entries win for the same header.
+      {
+        source: "/p/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
+    ]);
   },
 };
 

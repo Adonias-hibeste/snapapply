@@ -653,6 +653,25 @@ profile the files' style is used, as before.
 - `noindex` header and meta, strict CSP, `frame-ancestors 'none'`.
 - View tracking writes to `views` (first, last, count, time on page) without cookies or PII beyond
   a hashed IP for rate limiting.
+- **Proof page (M3 step 5, built).** One live link per application (`share_links`, migration
+  1600), showing up to six Ready projects the user picks (the job's best matches to start),
+  with images, links and reviews, the user's name, headline and skills. A project moved back to
+  draft drops off the page.
+  - The token is `HMAC-SHA256(SHARE_LINK_SECRET, link id)`, cut to 128 bits. The database keeps
+    only its SHA-256, yet the owner can copy the link again. Changing the secret breaks every
+    link already sent.
+  - The page and view recording run with the secret key (`apps/web/lib/share/proof.ts`, the only
+    other place the lint rule allows it) through `proof_page` and `record_proof_view`, which only
+    `service_role` may call. Users create, change and turn off links through
+    `create_proof_link`, `set_proof_projects` and `revoke_share_link`.
+  - Views come from the page's script (`/p/{token}/ping`), so link previews in chat apps never
+    count. Pings from other sites and known bots are dropped. A new visit counts after 30 quiet
+    minutes; time on page grows by at most the time since the visitor was last seen. The owner
+    opening their own link sees a note and sends no pings.
+  - The first view of a sent application moves it to Viewed (`stage_events.source = 'client'`).
+  - Headers: `X-Robots-Tag: noindex, nofollow, noarchive`, `Referrer-Policy: no-referrer` (the
+    token never leaks when a client opens a project link), `no-store`. Unknown, turned-off and
+    expired links are the same 404.
 - Signing needs a 6-digit email code. Events are written to `audit_events` with UTC time, IP and
   user agent; the signed PDF hash is stored.
 

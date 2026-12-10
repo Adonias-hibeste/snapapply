@@ -937,6 +937,57 @@ export type Database = {
           },
         ];
       };
+      share_links: {
+        Row: {
+          application_id: string;
+          created_at: string;
+          created_by: string | null;
+          expires_at: string | null;
+          id: string;
+          kind: string;
+          project_ids: string[];
+          revoked_at: string | null;
+          scope: Database["public"]["Enums"]["share_scope"];
+          token_hash: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          expires_at?: string | null;
+          id?: string;
+          kind?: string;
+          project_ids?: string[];
+          revoked_at?: string | null;
+          scope?: Database["public"]["Enums"]["share_scope"];
+          token_hash: string;
+          workspace_id: string;
+        };
+        Update: {
+          application_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          expires_at?: string | null;
+          id?: string;
+          kind?: string;
+          project_ids?: string[];
+          revoked_at?: string | null;
+          scope?: Database["public"]["Enums"]["share_scope"];
+          token_hash?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "share_links_workspace_id_application_id_fkey";
+            columns: ["workspace_id", "application_id"];
+            isOneToOne: false;
+            referencedRelation: "applications";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
       stage_events: {
         Row: {
           application_id: string;
@@ -1140,6 +1191,52 @@ export type Database = {
           },
         ];
       };
+      views: {
+        Row: {
+          first_at: string;
+          last_at: string;
+          seconds: number;
+          share_link_id: string;
+          visitor: string;
+          visits: number;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          first_at?: string;
+          last_at?: string;
+          seconds?: number;
+          share_link_id: string;
+          visitor: string;
+          visits?: number;
+          workspace_id: string;
+        };
+        Update: {
+          first_at?: string;
+          last_at?: string;
+          seconds?: number;
+          share_link_id?: string;
+          visitor?: string;
+          visits?: number;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "views_share_link_id_fkey";
+            columns: ["share_link_id"];
+            isOneToOne: false;
+            referencedRelation: "share_links";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "views_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       voice_profiles: {
         Row: {
           built_at: string | null;
@@ -1319,6 +1416,15 @@ export type Database = {
         };
         Returns: string;
       };
+      create_proof_link: {
+        Args: {
+          p_application_id: string;
+          p_link_id: string;
+          p_project_ids: string[];
+          p_token_hash: string;
+        };
+        Returns: string;
+      };
       create_telegram_link_token: { Args: { token_hash: string }; Returns: string };
       list_my_sessions: {
         Args: Record<PropertyKey, never>;
@@ -1339,6 +1445,11 @@ export type Database = {
           rank: number;
         }[];
       };
+      proof_page: { Args: { p_token_hash: string }; Returns: Json };
+      record_proof_view: {
+        Args: { p_seconds?: number; p_token_hash: string; p_visitor: string };
+        Returns: undefined;
+      };
       redeem_telegram_link_token: {
         Args: { chat_id: number; telegram_user_id: number; token_hash: string };
         Returns: string;
@@ -1348,6 +1459,7 @@ export type Database = {
         Returns: number;
       };
       revoke_my_session: { Args: { session_id: string }; Returns: boolean };
+      revoke_share_link: { Args: { p_link_id: string }; Returns: undefined };
       save_ai_edit: {
         Args: {
           p_base_version: number;
@@ -1368,6 +1480,10 @@ export type Database = {
           lost_reason?: string;
           stage: Database["public"]["Enums"]["application_stage"];
         };
+        Returns: undefined;
+      };
+      set_proof_projects: {
+        Args: { p_link_id: string; p_project_ids: string[] };
         Returns: undefined;
       };
       snooze_followup: { Args: { days?: number; followup_id: string }; Returns: string };
@@ -1411,6 +1527,7 @@ export type Database = {
       job_source: "telegram" | "web_text" | "web_url" | "web_upload";
       member_role: "owner" | "admin" | "member";
       proof_status: "draft" | "ready";
+      share_scope: "view" | "comment" | "sign";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1533,6 +1650,7 @@ export const Constants = {
       job_source: ["telegram", "web_text", "web_url", "web_upload"],
       member_role: ["owner", "admin", "member"],
       proof_status: ["draft", "ready"],
+      share_scope: ["view", "comment", "sign"],
     },
   },
 } as const;

@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getApplication } from "@/lib/data/applications";
+import { getProofSetup } from "@/lib/data/proof";
 import { requireUser } from "@/lib/auth/session";
 import { Detail } from "./Detail";
 
@@ -15,7 +16,10 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
   if (!UUID.test(id)) notFound();
   const { supabase } = await requireUser();
   // Another workspace's application looks exactly like a missing one.
-  const app = await getApplication(supabase, id);
+  const [app, proof] = await Promise.all([
+    getApplication(supabase, id),
+    getProofSetup(supabase, id),
+  ]);
   if (!app) notFound();
   return (
     <div className="flex flex-col gap-5">
@@ -26,7 +30,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
         <ArrowLeft size={16} strokeWidth={1.75} aria-hidden />
         Tracker
       </Link>
-      <Detail app={app} />
+      <Detail app={app} proof={proof} />
     </div>
   );
 }

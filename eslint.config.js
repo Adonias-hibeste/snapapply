@@ -54,12 +54,17 @@ const boundaries = [
     ),
   },
   {
-    // The secret-key client skips row-level security. Only the AI routes use it, to write ai_runs.
+    // The secret-key client skips row-level security. Only the AI routes (to write ai_runs) and
+    // the public proof page (to open a link by its token) use it.
     files: ["apps/web/**"],
-    ignores: ["apps/web/lib/ai/**", "apps/web/lib/supabase/admin.ts"],
+    ignores: [
+      "apps/web/lib/ai/**",
+      "apps/web/lib/share/proof.ts",
+      "apps/web/lib/supabase/admin.ts",
+    ],
     rules: restrict(
       ["**/supabase/admin", "@/lib/supabase/admin"],
-      "only apps/web/lib/ai may use the secret-key client.",
+      "only apps/web/lib/ai and lib/share/proof.ts may use the secret-key client.",
     ),
   },
 ];

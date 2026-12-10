@@ -28,11 +28,13 @@ import { FitCard } from "@/components/FitCard";
 import { StageMenu } from "@/components/StageMenu";
 import { useStageChange } from "@/components/useStageChange";
 import type { AppDetail, Version } from "@/lib/data/applications";
+import type { ProofSetup } from "@/lib/data/proof";
+import { ProofLinkCard } from "@/components/ProofLinkCard";
 import { WriteProposal } from "@/components/WriteProposal";
 import { longDate, relativeDay } from "@/lib/format";
 import { channelLabel } from "@/lib/stages";
 
-export function Detail({ app: initial }: { app: AppDetail }) {
+export function Detail({ app: initial, proof }: { app: AppDetail; proof: ProofSetup }) {
   const { items, change, pending } = useStageChange([initial]);
   const app = items[0] ?? initial;
   const count = app.drafts.length;
@@ -209,6 +211,11 @@ export function Detail({ app: initial }: { app: AppDetail }) {
           {doc && app.history.length > 0 && (
             <motion.div variants={rise} initial="hidden" animate="show" custom={2}>
               <History entries={app.history} onRestore={restore} />
+            </motion.div>
+          )}
+          {app.kind === "application" && (
+            <motion.div variants={rise} initial="hidden" animate="show" custom={2}>
+              <ProofLinkCard applicationId={app.id} setup={proof} />
             </motion.div>
           )}
           {app.kind === "application" && (

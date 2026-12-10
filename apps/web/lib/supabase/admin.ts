@@ -4,8 +4,9 @@ import type { Database } from "@applyvue/db/v1/database.types";
 import { env } from "../env";
 
 /**
- * Skips row-level security. Only for rows users must not write themselves (ai_runs), and only
- * from apps/web/lib/ai (a lint rule enforces that). Never send it to the browser.
+ * Skips row-level security. Only for what users must not do themselves: write ai_runs
+ * (apps/web/lib/ai) and open public proof pages by token (apps/web/lib/share/proof.ts). A lint
+ * rule keeps it out of everything else. Never send it to the browser.
  */
 export function supabaseAdmin() {
   return createClient<Database>(env.supabaseUrl(), env.supabaseSecretKey(), {

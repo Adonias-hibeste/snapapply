@@ -21,5 +21,7 @@ export const env = {
     process.env.AI_MODE === "live" ||
     (process.env.NODE_ENV === "production" && process.env.AI_MODE !== "stand-in"),
   openRouterKey: () => required("OPENROUTER_API_KEY"),
+  /** Signs proof page links and hashes visitors. Changing it breaks every link already sent. */
+  shareSecret: () => required("SHARE_LINK_SECRET"),
   quickModel: () => process.env.MODEL_QUICK ?? "deepseek/deepseek-v4.1-flash",
 };
