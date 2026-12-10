@@ -28,7 +28,15 @@ function GoogleMark() {
   );
 }
 
-export function SignInForm({ next, error }: { next: string; error: string | null }) {
+export function SignInForm({
+  next,
+  error,
+  google,
+}: {
+  next: string;
+  error: string | null;
+  google: boolean;
+}) {
   const [state, sendLink, pending] = useActionState<EmailState, FormData>(signInWithEmail, {
     status: "idle",
   });
@@ -54,18 +62,22 @@ export function SignInForm({ next, error }: { next: string; error: string | null
   const message = state.status === "error" ? state.message : error;
   return (
     <div className="mt-8 space-y-4">
-      <form action={signInWithGoogle}>
-        <input type="hidden" name="next" value={next} />
-        <Button type="submit" className="w-full">
-          <GoogleMark />
-          Continue with Google
-        </Button>
-      </form>
-      <div className="flex items-center gap-3 text-caption text-muted" aria-hidden>
-        <span className="h-px flex-1 bg-border" />
-        or
-        <span className="h-px flex-1 bg-border" />
-      </div>
+      {google && (
+        <>
+          <form action={signInWithGoogle}>
+            <input type="hidden" name="next" value={next} />
+            <Button type="submit" className="w-full">
+              <GoogleMark />
+              Continue with Google
+            </Button>
+          </form>
+          <div className="flex items-center gap-3 text-caption text-muted" aria-hidden>
+            <span className="h-px flex-1 bg-border" />
+            or
+            <span className="h-px flex-1 bg-border" />
+          </div>
+        </>
+      )}
       <form action={sendLink} className="space-y-3">
         <input type="hidden" name="next" value={next} />
         <label className="block">
