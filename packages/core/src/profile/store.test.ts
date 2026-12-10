@@ -20,6 +20,9 @@ const library = {
     privateValues: [],
   },
   proofs: [{ id: "lib-app", project: "Library app", tags: [], built: "A library app" }],
+  hasProof: true,
+  style: null,
+  avoid: [],
 };
 
 describe("ProfileStore with a library", () => {
@@ -27,6 +30,17 @@ describe("ProfileStore with a library", () => {
     const loaded = await new ProfileStore(docs, () => Promise.resolve(library)).load();
     expect(loaded.profile.facts[0]?.text).toBe("Name: From Library");
     expect(loaded.proofs.map((p) => p.id)).toEqual(["lib-app"]);
+  });
+
+  it("uses the voice profile's style and adds its phrases to avoid", async () => {
+    const style = { rules: ["Short lines"], samples: [], guide: "- Tone: Warm" };
+    const loaded = await new ProfileStore(docs, () =>
+      Promise.resolve({ ...library, hasProof: false, style, avoid: ["Touch base"] }),
+    ).load();
+    expect(loaded.style).toEqual(style);
+    expect(loaded.banned).toContain("Touch base");
+    // No proof in the library yet: facts still come from the files.
+    expect(loaded.profile.facts[0]?.text).toBe("Name: From Files");
   });
 
   it("uses the files when the library is not linked or empty", async () => {

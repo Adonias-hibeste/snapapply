@@ -52,6 +52,11 @@ export async function startV1Worker(
       env.SUPABASE_V1_URL && env.SUPABASE_V1_SECRET_KEY
         ? { provider, model: env.MODEL_EXTRACT }
         : undefined,
+    // Voice profiles from the user's own messages, with the extraction model.
+    voice:
+      env.SUPABASE_V1_URL && env.SUPABASE_V1_SECRET_KEY
+        ? { provider, model: env.MODEL_EXTRACT }
+        : undefined,
     notify: ({ chatId, applicationId, text, url }) => {
       // The owner's chat drafts from Telegram, so it gets the same buttons as the old reminders.
       const keyboard =

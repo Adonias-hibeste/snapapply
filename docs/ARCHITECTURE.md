@@ -471,6 +471,25 @@ The review page shows what the user gave (screenshots, link, pasted text) beside
 Before hosting on Vercel: CV uploads (up to 5 MB, one request) are above Vercel's 4.5 MB request
 limit and need direct-to-storage uploads, and the app has no Content-Security-Policy header yet.
 
+## Voice profile (M2 step 4)
+
+The Voice screen (`/app/voice`) collects messages the user wrote (`voice_samples`, with the
+channel) and builds a voice profile from the 20 most recent once there are three. The worker
+(`apps/worker/src/voice/build.ts`, `build-voice` queue, `voice_profile_pending` notifications)
+runs `buildVoiceProfile` (`packages/ai/src/profile/voice.ts`):
+
+- The model gives the tone, openings, sign-offs, phrases used and avoided, and habits as rules.
+- Openings, sign-offs and phrases must appear in the samples (`[Name]` stands for any name) or
+  they are dropped. Sentence length and emoji use are measured in code.
+- The profile (`voice_profiles.profile`, shape in `packages/core/src/voice.ts`) is the user's to
+  edit; "Learn again" rebuilds it and replaces edits after a confirm. Users may request a build
+  but not mark one done.
+
+Drafts read it through the same loader as the library (`libraryForChat`): once a profile is
+built, `styleFromVoice` replaces the files' style (guide from the profile, the user's rules, the
+samples as examples), and the phrases to avoid join the global banned list. Without a built
+profile the files' style is used, as before.
+
 ## Documents and PDF
 
 - Six themes in `packages/documents`, each a set of CSS variables over one print stylesheet,

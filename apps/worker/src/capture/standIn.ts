@@ -81,6 +81,25 @@ export const standInProvider: AiProvider = {
         latencyMs: 0,
       });
     }
+    if (request.schemaName === "voice_profile") {
+      // First and last lines of each sample; the tone is left for the real model.
+      const bodies = [...request.text.matchAll(/<sample[^>]*>\n([\s\S]*?)\n<\/sample>/g)].map((m) =>
+        (m[1] ?? "").trim().split("\n"),
+      );
+      return Promise.resolve({
+        data: request.schema.parse({
+          tone: "Not judged by the stand-in reader.",
+          openings: bodies.map((lines) => lines[0]?.split(/[.!?]/)[0] ?? ""),
+          sign_offs: bodies.map((lines) => (lines.length > 1 ? (lines.at(-1) ?? "") : "")),
+          use_phrases: [],
+          avoid_phrases: ["I hope this email finds you well"],
+          rules: [],
+        }),
+        model: "stand-in",
+        usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
+        latencyMs: 0,
+      });
+    }
     if (request.schemaName !== "job_extraction") {
       return Promise.reject(new Error(`the stand-in only reads jobs, not ${request.schemaName}`));
     }

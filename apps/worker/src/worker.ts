@@ -12,6 +12,7 @@ import {
 } from "./followups.js";
 import { readCapture, type CaptureReaderOptions } from "./capture/read.js";
 import { scoreJob, type FitScorerOptions } from "./fit/score.js";
+import { buildVoice, type VoiceBuilderOptions } from "./voice/build.js";
 import { readSource, type SourceReaderOptions } from "./sources/read.js";
 
 // Queue names. Every job that acts on a row carries a key so the same work is never queued twice.
@@ -25,6 +26,8 @@ export const QUEUES = {
   readCapture: "read-capture",
   scanFits: "fits-scan",
   scoreFit: "score-fit",
+  scanVoices: "voices-scan",
+  buildVoice: "build-voice",
 } as const;
 
 export interface WorkerOptions {
@@ -40,6 +43,8 @@ export interface WorkerOptions {
   captures?: Omit<CaptureReaderOptions, "logger"> | undefined;
   /** Scoring jobs against the proof library. Off when not given. */
   fit?: Omit<FitScorerOptions, "logger"> | undefined;
+  /** Building voice profiles from the user's samples. Off when not given. */
+  voice?: Omit<VoiceBuilderOptions, "logger"> | undefined;
 }
 
 export interface Worker {
@@ -144,6 +149,9 @@ export async function startWorker(options: WorkerOptions): Promise<Worker> {
   }
   if (options.fit) {
     channels.job_fit_pending = await startFitScoring(boss, db, options, options.fit);
+  }
+  if (options.voice) {
+    channels.voice_profile_pending = await startVoiceBuilding(boss, db, options, options.voice);
   }
   if (Object.keys(channels).length) {
     listener = listen(options.connectionString, channels, logger);
@@ -285,6 +293,42 @@ async function startFitScoring(
   return (id) => {
     void queue(id).catch((err: unknown) => {
       logger.error({ err }, "could not queue a fit score");
+    });
+  };
+}
+
+async function startVoiceBuilding(
+  boss: PgBoss,
+  db: Db,
+  options: WorkerOptions,
+  voice: NonNullable<WorkerOptions["voice"]>,
+): Promise<(id: string) => void> {
+  const { logger } = options;
+  const builder: VoiceBuilderOptions = { ...voice, logger };
+  await boss.createQueue(QUEUES.scanVoices, { policy: "exclusive" });
+  await boss.createQueue(QUEUES.buildVoice, { policy: "exclusive", retryLimit: 2, retryDelay: 30 });
+  const queue = (id: string) => boss.send(QUEUES.buildVoice, { id }, { singletonKey: id });
+
+  await boss.work<{ id: string }>(QUEUES.buildVoice, async (jobs) => {
+    for (const job of jobs) await buildVoice(db, job.data.id, builder);
+  });
+
+  // Every minute: missed notifications, and builds stuck for ten minutes after a restart.
+  await boss.schedule(QUEUES.scanVoices, "* * * * *");
+  await boss.work(QUEUES.scanVoices, async () => {
+    await db.query(
+      `update public.voice_profiles set status = 'pending'
+       where status = 'building' and updated_at < now() - interval '10 minutes'`,
+    );
+    const pending = await db.query<{ workspace_id: string }>(
+      `select workspace_id from public.voice_profiles where status = 'pending' limit 20`,
+    );
+    for (const row of pending) await queue(row.workspace_id);
+  });
+
+  return (id) => {
+    void queue(id).catch((err: unknown) => {
+      logger.error({ err }, "could not queue a voice build");
     });
   };
 }

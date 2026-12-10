@@ -8,6 +8,7 @@ import {
   type LibraryProject,
   type ProjectLink,
 } from "@applyvue/core/library";
+import { MAX_VOICE_SAMPLES, parseVoiceProfile, styleFromVoice } from "@applyvue/core/voice";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "./database.types.js";
 
@@ -180,8 +181,26 @@ export function libraryForChat(db: Db, chatId: number) {
       .maybeSingle();
     if (error) throw new Error(`telegram_links lookup failed: ${error.code}`);
     if (!link) return null;
-    const { facts, projects } = await loadLibrary(db, link.workspace_id);
-    if (facts.length === 0 && projects.length === 0) return null;
-    return libraryToProfile(facts, projects);
+    const ws = link.workspace_id;
+    const [{ facts, projects }, voice, samples] = await Promise.all([
+      loadLibrary(db, ws),
+      db.from("voice_profiles").select("profile, built_at").eq("workspace_id", ws).maybeSingle(),
+      db
+        .from("voice_samples")
+        .select("channel, body")
+        .eq("workspace_id", ws)
+        .order("created_at", { ascending: false })
+        .limit(MAX_VOICE_SAMPLES),
+    ]);
+    if (voice.error) throw new Error(`voice_profiles lookup failed: ${voice.error.code}`);
+    if (samples.error) throw new Error(`voice_samples lookup failed: ${samples.error.code}`);
+    // A profile counts once it has been built (then edited or not).
+    const profile = voice.data?.built_at ? parseVoiceProfile(voice.data.profile) : null;
+    return {
+      ...libraryToProfile(facts, projects),
+      hasProof: facts.length > 0 || projects.length > 0,
+      style: profile ? styleFromVoice(profile, samples.data) : null,
+      avoid: profile?.avoidPhrases ?? [],
+    };
   };
 }

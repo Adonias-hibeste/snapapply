@@ -1023,26 +1023,32 @@ export type Database = {
       voice_profiles: {
         Row: {
           built_at: string | null;
+          error: string | null;
           model: string | null;
           profile: NonNullable<Json>;
           sample_count: number;
+          status: string | null;
           updated_at: string;
           workspace_id: string;
         };
         ComputedFields: never;
         Insert: {
           built_at?: string | null;
+          error?: string | null;
           model?: string | null;
           profile?: NonNullable<Json>;
           sample_count?: number;
+          status?: string | null;
           updated_at?: string;
           workspace_id: string;
         };
         Update: {
           built_at?: string | null;
+          error?: string | null;
           model?: string | null;
           profile?: NonNullable<Json>;
           sample_count?: number;
+          status?: string | null;
           updated_at?: string;
           workspace_id?: string;
         };

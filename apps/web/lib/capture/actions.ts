@@ -36,7 +36,7 @@ function readUrl(raw: string): string | null {
 
 /** Starts a capture from the New job form, then opens its page to watch it being read. */
 export async function captureJob(_prev: CaptureState, form: FormData): Promise<CaptureState> {
-  const text = field(form, "text").trim();
+  const text = field(form, "text").replace(/\r\n?/g, "\n").trim();
   const rawUrl = field(form, "url").trim();
   const files = form.getAll("images").filter((f): f is File => f instanceof File && f.size > 0);
 

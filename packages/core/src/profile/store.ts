@@ -12,10 +12,17 @@ export interface LoadedProfile {
 }
 
 /**
- * Facts and proof from the proof library, or null to use the markdown files (no library linked,
- * or nothing in it yet).
+ * What the account holds, or null to use the markdown files (no account linked). Facts and proof
+ * replace the files when the library has any; the style replaces the files' style once a voice
+ * profile is built; phrases to avoid are added to the banned list.
  */
-export type LibraryLoader = () => Promise<{ profile: Profile; proofs: Proof[] } | null>;
+export type LibraryLoader = () => Promise<{
+  profile: Profile;
+  proofs: Proof[];
+  hasProof: boolean;
+  style: Style | null;
+  avoid: string[];
+} | null>;
 
 export class ProfileStore {
   constructor(
@@ -37,8 +44,14 @@ export class ProfileStore {
     if (!this.library) return fromFiles;
     try {
       const library = await this.library();
-      // Style and banned phrases still live in the files.
-      return library ? { ...fromFiles, ...library } : fromFiles;
+      if (!library) return fromFiles;
+      return {
+        profile: library.hasProof ? library.profile : fromFiles.profile,
+        proofs: library.hasProof ? library.proofs : fromFiles.proofs,
+        // The global banned list stays; the user's own phrases to avoid are added to it.
+        banned: [...new Set([...fromFiles.banned, ...library.avoid])],
+        style: library.style ?? fromFiles.style,
+      };
     } catch (error) {
       // Drafting keeps working from the files if the library cannot be read.
       this.onLibraryError?.(error);
