@@ -16,4 +16,21 @@ export interface AccountLinks {
   // Uses the token once. Returns the workspace it linked, or null if it was invalid or expired.
   redeem(token: string, chatId: number, telegramUserId: number): Promise<string | null>;
   isLinked(chatId: number): Promise<boolean>;
+  // Saves a project description from a linked chat as a library source. False if not linked.
+  addProjectNote(chatId: number, text: string): Promise<boolean>;
+}
+
+export const PROJECT_NOTE_MIN = 20;
+export const PROJECT_NOTE_MAX = 20_000;
+
+/**
+ * The description in "/project …" or "new project: …", or "" for a bare "/project".
+ * null when the message is not a project note at all.
+ */
+export function parseProjectNote(text: string): string | null {
+  const match =
+    /^\/project(?:@\w+)?(?:\s+([\s\S]*))?$/i.exec(text.trim()) ??
+    /^new project\s*[:\-–—]\s*([\s\S]*)$/i.exec(text.trim());
+  if (!match) return null;
+  return (match[1] ?? "").trim();
 }

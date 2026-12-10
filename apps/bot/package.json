@@ -19,6 +19,7 @@
     "db:check": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env scripts/db-check.ts",
     "profile:push": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env scripts/profile-sync.ts push",
     "profile:pull": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env scripts/profile-sync.ts pull",
+    "import:library": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env scripts/import-library.ts",
     "webhook:set": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env scripts/set-webhook.ts"
   },
   "dependencies": {

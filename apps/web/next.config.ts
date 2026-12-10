@@ -23,6 +23,17 @@ const config: NextConfig = {
   // The design system ships TypeScript source.
   transpilePackages: ["@applyvue/ui", "@applyvue/core", "@applyvue/db"],
   poweredByHeader: false,
+  // CV uploads go through a server action; the default limit is 1 MB, CVs may be up to 5 MB.
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
+  // Shared packages are NodeNext TypeScript: their imports say "./facts.js" for "./facts.ts".
+  // Turbopack cannot map that, so the app builds with webpack, which can.
+  webpack(webpackConfig: { resolve: { extensionAlias?: Record<string, string[]> } }) {
+    webpackConfig.resolve.extensionAlias = {
+      ".js": [".ts", ".tsx", ".js"],
+      ".mjs": [".mts", ".mjs"],
+    };
+    return webpackConfig;
+  },
   headers() {
     return Promise.resolve([{ source: "/:path*", headers: securityHeaders }]);
   },

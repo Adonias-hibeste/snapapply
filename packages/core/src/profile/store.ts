@@ -11,19 +11,39 @@ export interface LoadedProfile {
   style: Style;
 }
 
+/**
+ * Facts and proof from the proof library, or null to use the markdown files (no library linked,
+ * or nothing in it yet).
+ */
+export type LibraryLoader = () => Promise<{ profile: Profile; proofs: Proof[] } | null>;
+
 export class ProfileStore {
-  constructor(private readonly docs: ProfileDocs) {}
+  constructor(
+    private readonly docs: ProfileDocs,
+    private readonly library?: LibraryLoader,
+    private readonly onLibraryError?: (error: unknown) => void,
+  ) {}
 
   async load(): Promise<LoadedProfile> {
     const [me, proofs, banned, style] = await Promise.all(
       DOC_NAMES.map((name) => this.docs.read(name)),
     );
-    return {
+    const fromFiles = {
       profile: parseProfile(me ?? ""),
       proofs: parseProofs(proofs ?? ""),
       banned: parseBanned(banned ?? ""),
       style: parseStyle(style ?? ""),
     };
+    if (!this.library) return fromFiles;
+    try {
+      const library = await this.library();
+      // Style and banned phrases still live in the files.
+      return library ? { ...fromFiles, ...library } : fromFiles;
+    } catch (error) {
+      // Drafting keeps working from the files if the library cannot be read.
+      this.onLibraryError?.(error);
+      return fromFiles;
+    }
   }
 
   async addSample(sample: Sample): Promise<number> {

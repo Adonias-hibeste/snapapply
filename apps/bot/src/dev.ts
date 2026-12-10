@@ -10,7 +10,7 @@ import { PACKAGE_ROOT } from "./paths.js";
 
 const env = loadEnv();
 const logger = createLogger({ level: env.LOG_LEVEL, pretty: true });
-const { bot, repo, draftFollowUp } = buildApp(env, logger);
+const { bot, repo, draftFollowUp, provider } = buildApp(env, logger);
 
 await assertDatabaseReady(repo);
 const { url: liveWebhook } = await bot.api.getWebhookInfo();
@@ -37,7 +37,7 @@ createServer(web.handle).listen(env.PORT, () => {
   logger.info({ port: env.PORT }, "app api listening");
 });
 
-const worker = await startV1Worker(env, bot.api, logger).catch((err: unknown) => {
+const worker = await startV1Worker(env, bot.api, logger, provider).catch((err: unknown) => {
   logger.error({ err }, "worker did not start");
   return undefined;
 });

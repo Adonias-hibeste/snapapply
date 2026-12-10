@@ -18,7 +18,9 @@ import type { Repository } from "@applyvue/core/repository";
 import { SupabaseRepository } from "@applyvue/db/supabaseRepository";
 import { ProfileStore } from "@applyvue/core/profile/store";
 import type { ProfileDocs } from "@applyvue/core/profile/docs";
+import type { AiProvider } from "@applyvue/ai/provider";
 import { DatabaseDocs } from "@applyvue/db/databaseDocs";
+import { libraryForChat } from "@applyvue/db/v1/library";
 import { FileDocs } from "@applyvue/db/fileDocs";
 
 export interface App {
@@ -28,6 +30,8 @@ export interface App {
   appUrl: string | undefined;
   // Drafts a follow-up from the app. The result arrives in the owner's Telegram chat.
   draftFollowUp: (id: string) => Promise<void>;
+  // The model provider, shared with the v1 worker for reading library sources.
+  provider: AiProvider;
 }
 
 // The companion app needs a public https address, because Telegram only opens Mini Apps over https.
@@ -66,8 +70,18 @@ export function buildApp(env: Env, logger: Logger): App {
   if (source === "database" && !databaseDocs) {
     throw new Error("PROFILE_SOURCE=database needs Supabase");
   }
+  // Once the owner links this chat on the web, drafts read facts and proof from the library
+  // there; until then (or if it is empty or unreachable) from the profile files.
+  const v1 =
+    env.SUPABASE_V1_URL && env.SUPABASE_V1_SECRET_KEY
+      ? createV1Db(env.SUPABASE_V1_URL, env.SUPABASE_V1_SECRET_KEY)
+      : undefined;
   const store = new ProfileStore(
     source === "database" && databaseDocs ? databaseDocs : new FileDocs(env.PROFILE_DIR),
+    v1 ? libraryForChat(v1, env.OWNER_TELEGRAM_ID) : undefined,
+    (err) => {
+      logger.warn({ err }, "library unavailable; drafting from the profile files");
+    },
   );
   const drafting = new Drafting({
     ai: {
@@ -106,7 +120,9 @@ export function buildApp(env: Env, logger: Logger): App {
     // Accounts from the v1 web app link their Telegram chat here.
     accountLinks:
       env.SUPABASE_V1_URL && env.SUPABASE_V1_SECRET_KEY
-        ? new SupabaseAccountLinks(createV1Db(env.SUPABASE_V1_URL, env.SUPABASE_V1_SECRET_KEY))
+        ? new SupabaseAccountLinks(
+            v1 ?? createV1Db(env.SUPABASE_V1_URL, env.SUPABASE_V1_SECRET_KEY),
+          )
         : undefined,
   });
   const chat = env.OWNER_TELEGRAM_ID;
@@ -130,5 +146,5 @@ export function buildApp(env: Env, logger: Logger): App {
     return Promise.resolve();
   };
 
-  return { bot, intake, repo, appUrl: appUrlFor(env), draftFollowUp };
+  return { bot, intake, repo, appUrl: appUrlFor(env), draftFollowUp, provider };
 }

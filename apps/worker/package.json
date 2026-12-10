@@ -16,9 +16,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@applyvue/ai": "workspace:*",
+    "@applyvue/core": "workspace:*",
     "pg": "^8.23.1",
     "pg-boss": "12.41.0",
-    "pino": "^10.4.0"
+    "pino": "^10.4.0",
+    "unpdf": "3.0.0"
   },
   "devDependencies": {
     "@applyvue/config": "workspace:*",

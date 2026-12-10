@@ -302,6 +302,45 @@ sequenceDiagram
   small rerank call.
 - **Evals** run in CI when files under `packages/ai/prompts` change, with a spending cap.
 
+## Proof library
+
+What drafts may say about the user. Built in M1 step 7 ahead of the cut-over, so the owner's
+profile moves into its final home once.
+
+- **Facts** (`profile_facts`): identity, skills, experience, education, links, rates. Each has a
+  stable `key` that drafts cite (the same ids the old `me.md` produced), a status (`draft` or
+  `ready`) and a private flag. Private facts are never put in drafts; they are only used to block.
+- **Projects** (`portfolio_items`): what was built, the problem, the result, role, client, period,
+  stack, tags and links. A project can only be `ready` once it says what was built. The library
+  shows what each project still lacks.
+- **Sources** (`knowledge_sources`): a CV (PDF in the private `knowledge` bucket under
+  `{workspace}/{source}/cv.pdf`), a website, pasted text, or a `/project` note from Telegram.
+  Users can add a source and ask for it to be read again; only the worker changes anything else.
+- **Suggestions** (`suggestions`): what reading a source proposes. Accepting a fact adds it as
+  ready; accepting a project adds it as a draft for the user to check; a suggestion for an existing
+  project only fills in what it lacks. Reading again replaces the source's open suggestions and
+  says so when nothing changed (content hash).
+
+Reading a source (`read-source` job): the database announces a new or re-read source with
+`NOTIFY`, a minute scan catches anything missed or stuck. Websites are fetched through
+`safeFetch`: http(s) on standard ports only, every resolved address checked at connect time and
+after each redirect (no private, loopback, link-local or metadata addresses), 2 MB and 10 s
+limits; up to four of the site's own project pages are read too. PDFs are checked by their first
+bytes and read with `unpdf`, loaded only when needed.
+
+Truth: the model (`suggestFromSource`) must quote its evidence, and code checks every suggestion
+against the source before the user sees it. A project or fact whose quote is not in the source is
+dropped; a fact's value must appear in the source; a sentence with a number the source does not
+have, or with mostly new words, is emptied. Every run is written to `ai_runs`.
+
+Drafting: the bot finds the owner's workspace through their linked Telegram chat and drafts from
+the library's ready facts and projects. If the chat is not linked, the library is empty or it
+cannot be read, drafting uses the profile files as before. Style and banned phrases still come
+from the files until voice moves over in M2.
+
+The web app builds with webpack (`next dev --webpack`): the shared packages are NodeNext
+TypeScript (`./facts.js` meaning `./facts.ts`), which Turbopack cannot resolve.
+
 ## Background jobs
 
 _Decision B:_ **pg-boss** (recommended) or Inngest.
@@ -311,7 +350,7 @@ _Decision B:_ **pg-boss** (recommended) or Inngest.
 - Inngest has a nicer dashboard and step functions, but adds a paid service at scale and an
   external dependency for every reminder.
 
-Jobs: `render-pdf`, `send-email`, `followup-due` (scheduled per application), `daily-digest`,
+Jobs: `render-pdf`, `send-email`, `followup-due` (scheduled per application), `read-source`, `daily-digest`,
 `embed-portfolio`, `draft-from-telegram`, `expire-share-links`, `delete-account`. Every job has an
 idempotency key (for example `followup:{applicationId}:{n}`).
 

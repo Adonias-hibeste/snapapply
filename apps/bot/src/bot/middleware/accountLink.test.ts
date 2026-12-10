@@ -2,7 +2,15 @@ import type { AccountLinks } from "@applyvue/core/accounts";
 import type { Context } from "grammy";
 import pino from "pino";
 import { describe, expect, it, vi } from "vitest";
-import { accountLink, LINK_FAILED, LINKED, LINKED_WAITING } from "./accountLink.js";
+import {
+  accountLink,
+  LINK_FAILED,
+  LINKED,
+  LINKED_WAITING,
+  NOTE_HOW,
+  NOTE_NOT_LINKED,
+  NOTE_SAVED,
+} from "./accountLink.js";
 
 const OWNER = 1;
 const TOKEN = "AAAAAAAAAAAAAAAAAAAAAA";
@@ -10,8 +18,16 @@ const TOKEN = "AAAAAAAAAAAAAAAAAAAAAA";
 function setup(result: { workspace?: string; linked?: boolean } = {}) {
   const redeem = vi.fn<AccountLinks["redeem"]>(() => Promise.resolve(result.workspace ?? null));
   const isLinked = vi.fn<AccountLinks["isLinked"]>(() => Promise.resolve(result.linked ?? false));
-  const links: AccountLinks = { redeem, isLinked };
-  return { redeem, isLinked, mw: accountLink(links, OWNER, pino({ level: "silent" })) };
+  const addProjectNote = vi.fn<AccountLinks["addProjectNote"]>(() =>
+    Promise.resolve(result.linked ?? false),
+  );
+  const links: AccountLinks = { redeem, isLinked, addProjectNote };
+  return {
+    redeem,
+    isLinked,
+    addProjectNote,
+    mw: accountLink(links, OWNER, pino({ level: "silent" })),
+  };
 }
 
 function ctx(fromId: number, text: string, type = "private") {
@@ -80,5 +96,36 @@ describe("accountLink", () => {
     const c = ctx(42, `/start link_${TOKEN}`, "group");
     await mw(c.value, vi.fn());
     expect(redeem).not.toHaveBeenCalled();
+  });
+
+  it("saves a project note from a linked chat", async () => {
+    const { addProjectNote, mw } = setup({ linked: true });
+    const c = ctx(42, "/project Built a booking app for a salon chain in Flutter.");
+    const next = vi.fn();
+    await mw(c.value, next);
+    expect(addProjectNote).toHaveBeenCalledWith(
+      42,
+      "Built a booking app for a salon chain in Flutter.",
+    );
+    expect(c.reply).toHaveBeenCalledWith(NOTE_SAVED);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("explains a bare /project", async () => {
+    const { addProjectNote, mw } = setup({ linked: true });
+    const c = ctx(42, "/project");
+    await mw(c.value, vi.fn());
+    expect(addProjectNote).not.toHaveBeenCalled();
+    expect(c.reply).toHaveBeenCalledWith(NOTE_HOW);
+  });
+
+  it("tells the owner to link first, and stays silent for strangers", async () => {
+    const { mw } = setup({ linked: false });
+    const owner = ctx(OWNER, "new project: Built a gym app with Kotlin for a chain.");
+    await mw(owner.value, vi.fn());
+    expect(owner.reply).toHaveBeenCalledWith(NOTE_NOT_LINKED);
+    const stranger = ctx(42, "new project: Built a gym app with Kotlin for a chain.");
+    await mw(stranger.value, vi.fn());
+    expect(stranger.reply).not.toHaveBeenCalled();
   });
 });

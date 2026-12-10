@@ -54,7 +54,7 @@ insert into public.audit_events (workspace_id, action) values (:'ws_b', 'test');
 
 select is(
   (select array_agg(tablename::text order by tablename) from pg_tables where schemaname = 'public'),
-  array['ai_runs', 'applications', 'audit_events', 'brand_kits', 'drafts', 'fit_checks', 'followups', 'job_inputs', 'jobs', 'members', 'portfolio_items', 'processed_updates', 'profiles', 'reviews', 'stage_events', 'telegram_link_tokens', 'telegram_links', 'telegram_messages', 'voice_profiles', 'voice_samples', 'workspace_flags', 'workspace_settings', 'workspaces'],
+  array['ai_runs', 'applications', 'audit_events', 'brand_kits', 'drafts', 'fit_checks', 'followups', 'job_inputs', 'jobs', 'knowledge_sources', 'members', 'portfolio_items', 'processed_updates', 'profile_facts', 'profiles', 'reviews', 'stage_events', 'suggestions', 'telegram_link_tokens', 'telegram_links', 'telegram_messages', 'voice_profiles', 'voice_samples', 'workspace_flags', 'workspace_settings', 'workspaces'],
   'every public table is listed in this test file'
 );
 select is(

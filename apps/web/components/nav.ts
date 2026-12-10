@@ -1,4 +1,11 @@
-import { BellRing, ChartColumn, Settings, SquareKanban, type LucideIcon } from "lucide-react";
+import {
+  BellRing,
+  ChartColumn,
+  Library,
+  Settings,
+  SquareKanban,
+  type LucideIcon,
+} from "lucide-react";
 
 export interface Screen {
   href: string;
@@ -11,7 +18,8 @@ export interface Screen {
 export const SCREENS: Screen[] = [
   { href: "/app", label: "Tracker", icon: SquareKanban, tab: true },
   { href: "/app/follow-ups", label: "Follow-ups", icon: BellRing, tab: true },
-  { href: "/app/stats", label: "Stats", icon: ChartColumn, tab: true },
+  { href: "/app/library", label: "Library", icon: Library, tab: true },
+  { href: "/app/stats", label: "Stats", icon: ChartColumn, tab: false },
   { href: "/app/settings", label: "Settings", icon: Settings, tab: false },
 ];
 

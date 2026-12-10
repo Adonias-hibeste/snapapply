@@ -24,4 +24,24 @@ export class SupabaseAccountLinks implements AccountLinks {
     if (error) throw new Error(`telegram_links lookup failed: ${error.code}`);
     return (count ?? 0) > 0;
   }
+
+  async addProjectNote(chatId: number, text: string): Promise<boolean> {
+    const { data: link, error } = await this.db
+      .from("telegram_links")
+      .select("workspace_id")
+      .eq("chat_id", chatId)
+      .maybeSingle();
+    if (error) throw new Error(`telegram_links lookup failed: ${error.code}`);
+    if (!link) return false;
+    const { error: insertError } = await this.db.from("knowledge_sources").insert({
+      workspace_id: link.workspace_id,
+      kind: "telegram",
+      body: text,
+      label: text.split("\n")[0]?.slice(0, 60) ?? "From Telegram",
+      // The worker tells this chat when it has read the note.
+      reply_chat_id: chatId,
+    });
+    if (insertError) throw new Error(`knowledge_sources insert failed: ${insertError.code}`);
+    return true;
+  }
 }

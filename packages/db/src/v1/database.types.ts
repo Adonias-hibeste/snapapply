@@ -447,6 +447,66 @@ export type Database = {
           },
         ];
       };
+      knowledge_sources: {
+        Row: {
+          body: string | null;
+          content_hash: string | null;
+          created_at: string;
+          error: string | null;
+          id: string;
+          kind: string;
+          label: string;
+          read_at: string | null;
+          reply_chat_id: number | null;
+          status: string;
+          storage_path: string | null;
+          updated_at: string;
+          url: string | null;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string | null;
+          content_hash?: string | null;
+          created_at?: string;
+          error?: string | null;
+          id?: string;
+          kind: string;
+          label?: string;
+          read_at?: string | null;
+          reply_chat_id?: number | null;
+          status?: string;
+          storage_path?: string | null;
+          updated_at?: string;
+          url?: string | null;
+          workspace_id: string;
+        };
+        Update: {
+          body?: string | null;
+          content_hash?: string | null;
+          created_at?: string;
+          error?: string | null;
+          id?: string;
+          kind?: string;
+          label?: string;
+          read_at?: string | null;
+          reply_chat_id?: number | null;
+          status?: string;
+          storage_path?: string | null;
+          updated_at?: string;
+          url?: string | null;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_sources_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       members: {
         Row: {
           created_at: string;
@@ -479,41 +539,65 @@ export type Database = {
       };
       portfolio_items: {
         Row: {
+          built: string;
+          client: string;
           created_at: string;
           id: string;
           image_paths: string[];
+          key: string | null;
           links: NonNullable<Json>;
+          period: string;
           position: number;
           problem: string;
           result: string;
+          role: string;
+          source_id: string | null;
           stack: string[];
+          status: Database["public"]["Enums"]["proof_status"];
+          tags: string[];
           title: string;
           updated_at: string;
           workspace_id: string;
         };
         ComputedFields: never;
         Insert: {
+          built?: string;
+          client?: string;
           created_at?: string;
           id?: string;
           image_paths?: string[];
+          key?: string | null;
           links?: NonNullable<Json>;
+          period?: string;
           position?: number;
           problem?: string;
           result?: string;
+          role?: string;
+          source_id?: string | null;
           stack?: string[];
+          status?: Database["public"]["Enums"]["proof_status"];
+          tags?: string[];
           title: string;
           updated_at?: string;
           workspace_id: string;
         };
         Update: {
+          built?: string;
+          client?: string;
           created_at?: string;
           id?: string;
           image_paths?: string[];
+          key?: string | null;
           links?: NonNullable<Json>;
+          period?: string;
           position?: number;
           problem?: string;
           result?: string;
+          role?: string;
+          source_id?: string | null;
           stack?: string[];
+          status?: Database["public"]["Enums"]["proof_status"];
+          tags?: string[];
           title?: string;
           updated_at?: string;
           workspace_id?: string;
@@ -525,6 +609,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "workspaces";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "portfolio_items_workspace_id_source_id_fkey";
+            columns: ["workspace_id", "source_id"];
+            isOneToOne: false;
+            referencedRelation: "knowledge_sources";
+            referencedColumns: ["workspace_id", "id"];
           },
         ];
       };
@@ -543,6 +634,70 @@ export type Database = {
           update_id?: number;
         };
         Relationships: [];
+      };
+      profile_facts: {
+        Row: {
+          created_at: string;
+          grouping: string;
+          id: string;
+          is_private: boolean;
+          key: string;
+          label: string;
+          position: number;
+          section: string;
+          source_id: string | null;
+          status: Database["public"]["Enums"]["proof_status"];
+          updated_at: string;
+          value: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          grouping?: string;
+          id?: string;
+          is_private?: boolean;
+          key: string;
+          label?: string;
+          position?: number;
+          section: string;
+          source_id?: string | null;
+          status?: Database["public"]["Enums"]["proof_status"];
+          updated_at?: string;
+          value: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          grouping?: string;
+          id?: string;
+          is_private?: boolean;
+          key?: string;
+          label?: string;
+          position?: number;
+          section?: string;
+          source_id?: string | null;
+          status?: Database["public"]["Enums"]["proof_status"];
+          updated_at?: string;
+          value?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profile_facts_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "profile_facts_workspace_id_source_id_fkey";
+            columns: ["workspace_id", "source_id"];
+            isOneToOne: false;
+            referencedRelation: "knowledge_sources";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
       };
       profiles: {
         Row: {
@@ -682,6 +837,68 @@ export type Database = {
             columns: ["workspace_id", "application_id"];
             isOneToOne: false;
             referencedRelation: "applications";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      suggestions: {
+        Row: {
+          created_at: string;
+          decided_at: string | null;
+          evidence: string;
+          id: string;
+          kind: string;
+          payload: NonNullable<Json>;
+          source_id: string;
+          status: string;
+          target_project_id: string | null;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          decided_at?: string | null;
+          evidence?: string;
+          id?: string;
+          kind: string;
+          payload: NonNullable<Json>;
+          source_id: string;
+          status?: string;
+          target_project_id?: string | null;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          decided_at?: string | null;
+          evidence?: string;
+          id?: string;
+          kind?: string;
+          payload?: NonNullable<Json>;
+          source_id?: string;
+          status?: string;
+          target_project_id?: string | null;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "suggestions_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "suggestions_workspace_id_source_id_fkey";
+            columns: ["workspace_id", "source_id"];
+            isOneToOne: false;
+            referencedRelation: "knowledge_sources";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "suggestions_workspace_id_target_project_id_fkey";
+            columns: ["workspace_id", "target_project_id"];
+            isOneToOne: false;
+            referencedRelation: "portfolio_items";
             referencedColumns: ["workspace_id", "id"];
           },
         ];
@@ -987,6 +1204,7 @@ export type Database = {
       followup_status: "scheduled" | "prompted" | "sent" | "snoozed" | "cancelled";
       job_source: "telegram" | "web_text" | "web_url" | "web_upload";
       member_role: "owner" | "admin" | "member";
+      proof_status: "draft" | "ready";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1103,6 +1321,7 @@ export const Constants = {
       followup_status: ["scheduled", "prompted", "sent", "snoozed", "cancelled"],
       job_source: ["telegram", "web_text", "web_url", "web_upload"],
       member_role: ["owner", "admin", "member"],
+      proof_status: ["draft", "ready"],
     },
   },
 } as const;

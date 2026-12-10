@@ -10,12 +10,15 @@ import {
   type DueFollowup,
   type Notify,
 } from "./followups.js";
+import { readSource, type SourceReaderOptions } from "./sources/read.js";
 
 // Queue names. Every job that acts on a row carries a key so the same work is never queued twice.
 export const QUEUES = {
   scanFollowups: "followups-scan",
   followupDue: "followup-due",
   expireLinkTokens: "expire-link-tokens",
+  scanSources: "sources-scan",
+  readSource: "read-source",
 } as const;
 
 export interface WorkerOptions {
@@ -25,6 +28,8 @@ export interface WorkerOptions {
   logger: Logger;
   /** Web app origin, for links in reminders. */
   appUrl?: string | undefined;
+  /** Reading CVs, websites and notes into library suggestions. Off when not given. */
+  sources?: Omit<SourceReaderOptions, "logger" | "notify" | "appUrl"> | undefined;
 }
 
 export interface Worker {
@@ -114,6 +119,10 @@ export async function startWorker(options: WorkerOptions): Promise<Worker> {
     logger.info({ removed: row?.removed ?? 0 }, "expired link tokens removed");
   });
 
+  if (options.sources) {
+    await startSourceReading(boss, db, options, options.sources);
+  }
+
   // Scan once now too: after a restart (Render's free service sleeps) reminders go out at once
   // instead of waiting for the next tick. The exclusive queue drops it if a scan is already queued or running.
   await boss.send(QUEUES.scanFollowups, {});
@@ -121,8 +130,101 @@ export async function startWorker(options: WorkerOptions): Promise<Worker> {
   logger.info("worker started");
   return {
     async stop() {
+      listener?.close();
       await boss.stop({ graceful: true, timeout: 20_000 });
       await pool.end();
+    },
+  };
+}
+
+let listener: { close(): void } | undefined;
+
+async function startSourceReading(
+  boss: PgBoss,
+  db: Db,
+  options: WorkerOptions,
+  sources: NonNullable<WorkerOptions["sources"]>,
+): Promise<void> {
+  const { logger } = options;
+  const reader: SourceReaderOptions = {
+    ...sources,
+    notify: options.notify,
+    appUrl: options.appUrl,
+    logger,
+  };
+  await boss.createQueue(QUEUES.scanSources, { policy: "exclusive" });
+  // One job per source at a time; a model or network failure retries twice.
+  await boss.createQueue(QUEUES.readSource, {
+    policy: "exclusive",
+    retryLimit: 2,
+    retryDelay: 30,
+  });
+  const queue = (id: string) => boss.send(QUEUES.readSource, { id }, { singletonKey: id });
+
+  await boss.work<{ id: string }>(QUEUES.readSource, async (jobs) => {
+    for (const job of jobs) await readSource(db, job.data.id, reader);
+  });
+
+  // Every minute: anything pending (a missed notification) and anything stuck in "reading" for
+  // ten minutes (the process stopped mid-read) is queued again.
+  await boss.schedule(QUEUES.scanSources, "* * * * *");
+  await boss.work(QUEUES.scanSources, async () => {
+    await db.query(
+      `update public.knowledge_sources set status = 'pending'
+       where status = 'reading' and updated_at < now() - interval '10 minutes'`,
+    );
+    const pending = await db.query<{ id: string }>(
+      `select id from public.knowledge_sources where status = 'pending' order by created_at limit 20`,
+    );
+    for (const row of pending) await queue(row.id);
+  });
+
+  // The database announces new sources so reading starts within seconds.
+  listener = listen(
+    options.connectionString,
+    "knowledge_source_pending",
+    (id) => {
+      void queue(id).catch((err: unknown) => {
+        logger.error({ err }, "could not queue a source");
+      });
+    },
+    logger,
+  );
+}
+
+/** LISTEN on a channel with its own connection, reconnecting after errors. */
+function listen(
+  connectionString: string,
+  channel: string,
+  onMessage: (payload: string) => void,
+  logger: Logger,
+): { close(): void } {
+  let closed = false;
+  let client: pg.Client | undefined;
+  const connect = () => {
+    if (closed) return;
+    client = new pg.Client({ connectionString });
+    client.on("notification", (msg) => {
+      if (msg.channel === channel && msg.payload) onMessage(msg.payload);
+    });
+    client.on("error", (err) => {
+      logger.warn({ err }, "listen connection lost; the minute scan covers the gap");
+      void client?.end().catch(() => undefined);
+      setTimeout(connect, 30_000).unref();
+    });
+    client
+      .connect()
+      .then(() => client?.query(`listen ${channel}`))
+      .catch((err: unknown) => {
+        logger.warn({ err }, "listen failed; the minute scan covers the gap");
+        setTimeout(connect, 30_000).unref();
+      });
+  };
+  connect();
+  return {
+    close() {
+      closed = true;
+      void client?.end().catch(() => undefined);
     },
   };
 }

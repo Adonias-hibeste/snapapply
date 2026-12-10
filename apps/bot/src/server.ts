@@ -15,7 +15,7 @@ if (!env.TELEGRAM_WEBHOOK_SECRET) {
   throw new Error("TELEGRAM_WEBHOOK_SECRET is required for webhook mode");
 }
 
-const { bot, intake, repo, appUrl, draftFollowUp } = buildApp(env, logger);
+const { bot, intake, repo, appUrl, draftFollowUp, provider } = buildApp(env, logger);
 await assertDatabaseReady(repo);
 await bot.init();
 
@@ -66,7 +66,7 @@ startFollowupScheduler(
 );
 
 // A worker that cannot start (database down, bad URL) must not take the bot down with it.
-const worker = await startV1Worker(env, bot.api, logger).catch((err: unknown) => {
+const worker = await startV1Worker(env, bot.api, logger, provider).catch((err: unknown) => {
   logger.error({ err }, "worker did not start");
   return undefined;
 });
