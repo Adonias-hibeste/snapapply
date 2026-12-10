@@ -1,4 +1,5 @@
 import type { Logger } from "pino";
+import { escapeHtml, type Mailer } from "@applyvue/core/mail";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -9,7 +10,10 @@ export interface DueFollowup {
   sequence: number;
   due_at: Date;
   sent_at: Date | null;
-  chat_id: string;
+  /** The linked Telegram chat, if any. */
+  chat_id: string | null;
+  /** The owner's address when email reminders are on. */
+  email: string | null;
   title: string | null;
   company: string | null;
 }
@@ -43,6 +47,29 @@ export function reminderText(due: DueFollowup, now: Date): string {
   return `No reply ${from}${since}. Want a short follow-up?`;
 }
 
+/** The reminder as an email to the user (never to the client). */
+export function reminderEmail(due: DueFollowup, now: Date, url: string | undefined) {
+  const line = reminderText(due, now);
+  const about = due.company
+    ? ` with ${due.company}`
+    : due.title
+      ? ` on "${due.title.slice(0, 80)}"`
+      : "";
+  const subject = `Follow up${about}?`;
+  const open = url ? `Open it in Applyvue to write a short follow-up: ${url}` : "";
+  return {
+    subject,
+    text: [line, open, "You get this because email reminders are on in Settings."]
+      .filter(Boolean)
+      .join("\n\n"),
+    html: [
+      `<p>${escapeHtml(line)}</p>`,
+      url ? `<p><a href="${escapeHtml(url)}">Write a follow-up in Applyvue</a></p>` : "",
+      `<p style="color:#777;font-size:12px">You get this because email reminders are on in Settings.</p>`,
+    ].join(""),
+  };
+}
+
 export function listDue(db: Db, now = new Date(), limit = 100): Promise<DueFollowup[]> {
   return db.query<DueFollowup>("select * from app.due_followups($1, $2)", [now, limit]);
 }
@@ -56,22 +83,38 @@ export async function promptFollowup(
   db: Db,
   due: DueFollowup,
   notify: Notify,
-  options: { appUrl?: string | undefined; now?: Date } = {},
+  options: { appUrl?: string | undefined; now?: Date; mailer?: Mailer | undefined } = {},
 ): Promise<boolean> {
+  const now = options.now ?? new Date();
+  const url = options.appUrl
+    ? new URL(`/app/applications/${due.application_id}`, options.appUrl).toString()
+    : undefined;
+  // Nowhere to send it (email only, and this worker has no mail set up): leave it open.
+  if (!due.chat_id && !(due.email && options.mailer)) return Promise.resolve(false);
   return db.transaction(async (tx) => {
     const [row] = await tx.query<{ marked: boolean }>(
       "select app.mark_followup_prompted($1, $2) as marked",
       [due.followup_id, due.due_at],
     );
     if (!row?.marked) return false;
-    await notify({
-      chatId: due.chat_id,
-      applicationId: due.application_id,
-      text: reminderText(due, options.now ?? new Date()),
-      url: options.appUrl
-        ? new URL(`/app/applications/${due.application_id}`, options.appUrl).toString()
-        : undefined,
-    });
+    // Email first: its idempotency key makes a retry safe, so a Telegram failure after it does
+    // not send the email twice.
+    if (due.email && options.mailer) {
+      await options.mailer.send({
+        fromName: "",
+        to: due.email,
+        ...reminderEmail(due, now, url),
+        idempotencyKey: followupJobKey(due),
+      });
+    }
+    if (due.chat_id) {
+      await notify({
+        chatId: due.chat_id,
+        applicationId: due.application_id,
+        text: reminderText(due, now),
+        url,
+      });
+    }
     return true;
   });
 }

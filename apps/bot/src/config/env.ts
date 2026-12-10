@@ -51,6 +51,9 @@ const envSchema = z
     SUPABASE_V1_DB_URL: optionalString,
     // Web app origin, for "Open" buttons in reminders. Telegram only accepts https links.
     APPLYVUE_WEB_URL: optionalString.pipe(z.url().optional()),
+    // Email reminders from the v1 worker; off unless both are set.
+    RESEND_API_KEY: optionalString,
+    MAIL_FROM: optionalString.pipe(z.email().optional()),
   })
   .superRefine((env, ctx) => {
     const supabaseVars = [env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY];

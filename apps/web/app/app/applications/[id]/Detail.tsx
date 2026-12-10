@@ -31,6 +31,7 @@ import type { AppDetail, Version } from "@/lib/data/applications";
 import type { ProofSetup } from "@/lib/data/proof";
 import { ProofLinkCard } from "@/components/ProofLinkCard";
 import { WriteProposal } from "@/components/WriteProposal";
+import { FollowupsCard } from "@/components/FollowupsCard";
 import { Timeline } from "@/components/Timeline";
 import { longDate } from "@/lib/format";
 import { channelLabel } from "@/lib/stages";
@@ -159,7 +160,8 @@ export function Detail({
             <motion.div variants={rise} initial="hidden" animate="show" custom={2}>
               <MessageCard
                 action={
-                  app.kind === "application" ? (
+                  // A follow-up is copied and sent as it is; it never replaces the proposal.
+                  app.kind === "application" && version.kind !== "followup" ? (
                     <Button
                       variant={doc ? "ghost" : "primary"}
                       icon={PenLine}
@@ -224,6 +226,9 @@ export function Detail({
               <History entries={app.history} onRestore={restore} />
             </motion.div>
           )}
+          <motion.div variants={rise} initial="hidden" animate="show" custom={2}>
+            <FollowupsCard app={app} />
+          </motion.div>
           {app.kind === "application" && (
             <motion.div variants={rise} initial="hidden" animate="show" custom={2}>
               <ProofLinkCard applicationId={app.id} setup={proof} />

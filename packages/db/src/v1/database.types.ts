@@ -64,6 +64,7 @@ export type Database = {
           draft_channel: string | null;
           draft_error: string | null;
           draft_instruction: string | null;
+          draft_kind: string | null;
           draft_status: Database["public"]["Enums"]["draft_status"] | null;
           id: string;
           job_id: string;
@@ -81,6 +82,7 @@ export type Database = {
           draft_channel?: string | null;
           draft_error?: string | null;
           draft_instruction?: string | null;
+          draft_kind?: string | null;
           draft_status?: Database["public"]["Enums"]["draft_status"] | null;
           id?: string;
           job_id: string;
@@ -97,6 +99,7 @@ export type Database = {
           draft_channel?: string | null;
           draft_error?: string | null;
           draft_instruction?: string | null;
+          draft_kind?: string | null;
           draft_status?: Database["public"]["Enums"]["draft_status"] | null;
           id?: string;
           job_id?: string;
@@ -1416,6 +1419,7 @@ export type Database = {
           created_at: string;
           default_tone: string;
           followup_days: number[];
+          reminder_email: boolean;
           updated_at: string;
           workspace_id: string;
         };
@@ -1426,6 +1430,7 @@ export type Database = {
           created_at?: string;
           default_tone?: string;
           followup_days?: number[];
+          reminder_email?: boolean;
           updated_at?: string;
           workspace_id: string;
         };
@@ -1435,6 +1440,7 @@ export type Database = {
           created_at?: string;
           default_tone?: string;
           followup_days?: number[];
+          reminder_email?: boolean;
           updated_at?: string;
           workspace_id?: string;
         };
@@ -1475,6 +1481,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      add_followup: { Args: { application_id: string; due: string }; Returns: string };
       create_job_capture: {
         Args: {
           inputs: Json;
@@ -1509,6 +1516,7 @@ export type Database = {
           user_agent: string;
         }[];
       };
+      mark_followup_sent: { Args: { followup_id: string }; Returns: undefined };
       match_projects: {
         Args: { max_results?: number; terms: string[]; workspace_id: string };
         Returns: {
@@ -1516,6 +1524,7 @@ export type Database = {
           rank: number;
         }[];
       };
+      move_followup: { Args: { due: string; followup_id: string }; Returns: undefined };
       proof_page: { Args: { p_token_hash: string }; Returns: Json };
       record_proof_view: {
         Args: { p_seconds?: number; p_token_hash: string; p_visitor: string };
@@ -1557,6 +1566,7 @@ export type Database = {
         Args: { p_link_id: string; p_project_ids: string[] };
         Returns: undefined;
       };
+      skip_followup: { Args: { followup_id: string }; Returns: undefined };
       snooze_followup: { Args: { days?: number; followup_id: string }; Returns: string };
       start_email_send: {
         Args: {

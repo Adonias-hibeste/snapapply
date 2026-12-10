@@ -5,7 +5,10 @@ import type { Logger } from "pino";
 import { generateDraft } from "@applyvue/ai/pipeline/draft";
 import type { AiProvider } from "@applyvue/ai/provider";
 import { storedExtraction } from "@applyvue/core/capture";
+import { docSchema, docToText } from "@applyvue/core/documents";
 import { draftColumns } from "@applyvue/core/draftRows";
+import type { DraftContent } from "@applyvue/core/pipeline/draftSchema";
+import { DraftContent as StoredDraft } from "@applyvue/core/records";
 import {
   FACT_SECTIONS,
   libraryToProfile,
@@ -117,6 +120,45 @@ export async function workspaceProfile(
   };
 }
 
+/**
+ * The message a follow-up builds on: the newest application or reply draft, with the text as the
+ * user last edited it in the proposal editor when there is one.
+ */
+async function sentMessage(
+  db: Db,
+  applicationId: string,
+): Promise<{ content: DraftContent; channel: string } | undefined> {
+  const [draft] = await db.query<{ content: unknown; channel: string }>(
+    `select content, channel from public.drafts
+     where application_id = $1 and kind in ('application', 'reply')
+     order by version desc limit 1`,
+    [applicationId],
+  );
+  // Saved drafts keep the record shape (subject, body, answers); the prompt needs only those.
+  const parsed = draft ? StoredDraft.safeParse(draft.content) : undefined;
+  if (!draft || !parsed?.success || !parsed.data.body) return undefined;
+  const [doc] = await db.query<{ subject: string | null; content: unknown }>(
+    `select subject, content from public.documents
+     where application_id = $1 and kind = 'proposal' limit 1`,
+    [applicationId],
+  );
+  const edited = doc ? docSchema.safeParse(doc.content) : undefined;
+  const stored = parsed.data;
+  return {
+    channel: draft.channel,
+    content: {
+      plan: { proof_ids: [], must_include: [], tone: "" },
+      subject: (edited?.success ? doc?.subject : null) ?? stored.subject,
+      body: edited?.success ? docToText(edited.data) : stored.body,
+      form_answers: stored.answers.map((a, i) => ({ number: i + 1, ...a })),
+      claims: [],
+      gaps: [],
+      fit_score: null,
+      fit_reasons: [],
+    },
+  };
+}
+
 export async function writeDraft(
   db: Db,
   applicationId: string,
@@ -127,12 +169,13 @@ export async function writeDraft(
     workspace_id: string;
     draft_channel: string | null;
     draft_instruction: string | null;
+    draft_kind: string | null;
     extraction: unknown;
     note: string | null;
   }>(
     `update public.applications a set draft_status = 'drafting', draft_error = null
      where a.id = $1 and a.draft_status = 'pending'
-     returning a.id, a.workspace_id, a.draft_channel, a.draft_instruction,
+     returning a.id, a.workspace_id, a.draft_channel, a.draft_instruction, a.draft_kind,
        (select j.extraction from public.jobs j where j.id = a.job_id) as extraction,
        (select j.extraction->>'note' from public.jobs j where j.id = a.job_id) as note`,
     [applicationId],
@@ -143,9 +186,22 @@ export async function writeDraft(
   try {
     const job = storedExtraction(row.extraction);
     if (!job) throw new DraftError("This job hasn't been read yet.");
-    const channel = isChannel(row.draft_channel) ? row.draft_channel : job.channel;
-    // A recruiter's message gets a reply; everything else gets an application.
-    const kind: DraftKind = job.input_kind === "recruiter_reply" ? "reply" : "application";
+    // A follow-up builds on what was sent; a recruiter's message gets a reply; everything else
+    // gets an application.
+    const previous = row.draft_kind === "followup" ? await sentMessage(db, row.id) : undefined;
+    if (row.draft_kind === "followup" && !previous) {
+      throw new DraftError("Write and send the first message before a follow-up.");
+    }
+    const kind: DraftKind = previous
+      ? "followup"
+      : job.input_kind === "recruiter_reply"
+        ? "reply"
+        : "application";
+    const channel = isChannel(row.draft_channel)
+      ? row.draft_channel
+      : previous && isChannel(previous.channel)
+        ? previous.channel
+        : job.channel;
 
     const profile = await workspaceProfile(db, row.workspace_id, matchTerms(job));
     if (profile.profile.facts.length === 0) throw new DraftError(NO_FACTS);
@@ -179,6 +235,7 @@ export async function writeDraft(
           profile,
           note: [row.note, tone].filter(Boolean).join("\n") || undefined,
           instruction: row.draft_instruction ?? undefined,
+          previous: previous?.content,
           previousOpening: last?.opening ?? undefined,
           incoming: kind === "reply" ? (job.message_text ?? undefined) : undefined,
         },
@@ -238,9 +295,10 @@ export async function writeDraft(
           options.draftModel,
         ],
       );
-      await tx.query(`update public.applications set draft_status = 'done' where id = $1`, [
-        row.id,
-      ]);
+      await tx.query(
+        `update public.applications set draft_status = 'done', draft_kind = null where id = $1`,
+        [row.id],
+      );
     });
     log.info(
       { rounds: result.rounds, unresolved: result.unresolved.length, channel, kind },
@@ -251,7 +309,8 @@ export async function writeDraft(
       error instanceof DraftError ? error.message : "Something went wrong while writing this.";
     if (!(error instanceof DraftError)) log.error({ err: error }, "drafting failed");
     await db.query(
-      `update public.applications set draft_status = 'failed', draft_error = $2 where id = $1`,
+      `update public.applications set draft_status = 'failed', draft_error = $2, draft_kind = null
+       where id = $1`,
       [row.id, message.slice(0, 300)],
     );
   }

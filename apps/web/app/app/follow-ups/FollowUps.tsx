@@ -1,8 +1,9 @@
 "use client";
 
-import { AlarmClockOff, BellRing } from "lucide-react";
+import { AlarmClockOff, BellRing, Check, MessageSquarePlus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Button } from "@applyvue/ui/Button";
 import { cx } from "@applyvue/ui/cx";
@@ -11,6 +12,7 @@ import { rise } from "@applyvue/ui/motion";
 import { useToast } from "@applyvue/ui/toast";
 import { useStageChange } from "@/components/useStageChange";
 import { snoozeFollowup } from "@/lib/app/actions";
+import { markFollowupSent, requestFollowupDraft } from "@/lib/app/followups";
 import type { AppSummary } from "@/lib/data/applications";
 import { relativeDay, shortDate } from "@/lib/format";
 
@@ -90,6 +92,7 @@ function Row({
   onNoReply: () => void;
 }) {
   const toast = useToast();
+  const router = useRouter();
   const [snoozing, start] = useTransition();
   const next = app.nextFollowup;
   return (
@@ -115,7 +118,40 @@ function Row({
       <span className={cx("num text-small", due ? "font-medium text-accent" : "text-muted")}>
         {next ? `Follow-up ${String(next.sequence)} · ${relativeDay(next.dueAt)}` : "No reminder"}
       </span>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
+        {next && due && (
+          <Button
+            variant="ghost"
+            icon={MessageSquarePlus}
+            disabled={snoozing}
+            onClick={() => {
+              start(async () => {
+                const result = await requestFollowupDraft(app.id);
+                if (result.ok) router.push(`/app/applications/${app.id}`);
+                else toast(result.error);
+              });
+            }}
+          >
+            Draft follow-up
+          </Button>
+        )}
+        {next && (
+          <Button
+            variant="ghost"
+            icon={Check}
+            disabled={snoozing}
+            onClick={() => {
+              start(async () => {
+                const result = await markFollowupSent(next.id, app.id);
+                toast(
+                  result.ok ? `Follow-up ${String(next.sequence)} marked as sent` : result.error,
+                );
+              });
+            }}
+          >
+            Sent it
+          </Button>
+        )}
         {next && (
           <Button
             variant="ghost"

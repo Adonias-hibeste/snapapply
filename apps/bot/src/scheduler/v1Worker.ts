@@ -1,6 +1,7 @@
 import { InlineKeyboard, type Api } from "grammy";
 import type { Logger } from "pino";
 import type { AiProvider } from "@applyvue/ai/provider";
+import { createMailer } from "@applyvue/core/mail";
 import { pdfText, storageDownloader } from "@applyvue/worker/sources/files";
 import { startWorker, type Worker } from "@applyvue/worker/worker";
 import { reminderKeyboard } from "../bot/tracking.js";
@@ -23,6 +24,15 @@ export async function startV1Worker(
     connectionString: env.SUPABASE_V1_DB_URL,
     appUrl,
     logger: logger.child({ part: "worker" }),
+    mailer:
+      env.RESEND_API_KEY && env.MAIL_FROM
+        ? createMailer({
+            live: true,
+            resendKey: env.RESEND_API_KEY,
+            from: env.MAIL_FROM,
+            mailpitUrl: "",
+          })
+        : undefined,
     // Reading CVs and websites needs the storage key to fetch uploaded files.
     sources:
       env.SUPABASE_V1_URL && env.SUPABASE_V1_SECRET_KEY

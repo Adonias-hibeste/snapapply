@@ -27,6 +27,7 @@ export async function requestDraft(
       draft_error: null,
       draft_channel: channel,
       draft_instruction: note || null,
+      draft_kind: null,
     })
     .eq("id", applicationId)
     // Not while one is already being written.

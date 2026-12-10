@@ -153,6 +153,9 @@ export interface AppDetail extends AppSummary {
   drafts: Version[];
   proposal: Proposal | null;
   history: HistoryEntry[];
+  /** Every reminder, in order, with its state; the open ones can be moved, skipped or marked sent. */
+  followups: { id: string; sequence: number; dueAt: string; status: string }[];
+  draftKind: "application" | "followup" | null;
   timeline: {
     at: string;
     kind: "created" | "draft" | "stage" | "followup" | "email" | "proof";
@@ -164,7 +167,7 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
   const { data, error } = await db
     .from("applications")
     .select(
-      `id, stage, lost_reason, sent_at, created_at, draft_status, draft_error,
+      `id, stage, lost_reason, sent_at, created_at, draft_status, draft_error, draft_kind,
        job:jobs!inner(id, title, company, extraction, deadline, fit_status, fit_error,
          fit_checks(score, verdict, reasons, red_flags, created_at)),
        drafts(version, kind, channel, content, quality, instruction, created_at),
@@ -183,6 +186,7 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
   const row = data as unknown as SummaryRow & {
     draft_status: AppDetail["draftStatus"];
     draft_error: string | null;
+    draft_kind: "application" | "followup" | null;
     job: SummaryRow["job"] & {
       id: string;
       deadline: string | null;
@@ -309,6 +313,13 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
       })),
     ]),
     ...row.followups
+      .filter((f) => f.status === "sent")
+      .map((f) => ({
+        at: f.due_at,
+        kind: "followup" as const,
+        label: `Follow-up ${String(f.sequence)} sent`,
+      })),
+    ...row.followups
       .filter((f) => OPEN_FOLLOWUP.has(f.status))
       .map((f) => ({
         at: f.due_at,
@@ -333,6 +344,10 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
     fitError: row.job.fit_error,
     draftStatus: row.draft_status,
     draftError: row.draft_error,
+    draftKind: row.draft_kind,
+    followups: [...row.followups]
+      .sort((a, b) => a.sequence - b.sequence)
+      .map((f) => ({ id: f.id, sequence: f.sequence, dueAt: f.due_at, status: f.status })),
     drafts: versions,
     proposal,
     history,

@@ -63,7 +63,14 @@ const projects = [
   },
 ];
 
-function fakeDb(rows: { facts: object[]; voice?: object[]; channel?: string | null }) {
+function fakeDb(rows: {
+  facts: object[];
+  voice?: object[];
+  channel?: string | null;
+  kind?: string | null;
+  sent?: object[];
+  doc?: object[];
+}) {
   const calls: { sql: string; params: unknown[] }[] = [];
   const db: Db = {
     query: <T>(sql: string, params: unknown[] = []) => {
@@ -76,11 +83,14 @@ function fakeDb(rows: { facts: object[]; voice?: object[]; channel?: string | nu
             workspace_id: "w1",
             draft_channel: rows.channel ?? null,
             draft_instruction: "Keep it short",
+            draft_kind: rows.kind ?? null,
             extraction: { job },
             note: null,
           },
         ]);
       if (sql.includes("from public.profile_facts")) return r(rows.facts);
+      if (sql.includes("kind in ('application', 'reply')")) return r(rows.sent ?? []);
+      if (sql.includes("from public.documents")) return r(rows.doc ?? []);
       if (sql.includes("match_projects")) return r(projects);
       if (sql.includes("from public.voice_profiles")) return r(rows.voice ?? []);
       if (sql.includes("from public.workspace_settings"))
@@ -132,6 +142,35 @@ describe("writeDraft", () => {
     expect(content.body).toContain("Lena Okafor");
     expect(calls.some((c) => c.sql.includes("draft_status = 'done'"))).toBe(true);
     expect(calls.some((c) => c.sql.includes("insert into public.ai_runs"))).toBe(true);
+  });
+
+  it("writes a follow-up on the sent message's channel, from the edited text", async () => {
+    const sent = {
+      channel: "linkedin_message",
+      content: { label: "Application", subject: null, body: "AI draft", answers: [], gaps: [] },
+    };
+    const doc = {
+      subject: null,
+      content: {
+        type: "doc",
+        content: [
+          { type: "paragraph", attrs: { id: "b1" }, content: [{ type: "text", text: "As sent" }] },
+        ],
+      },
+    };
+    const { db, calls } = fakeDb({ facts, kind: "followup", sent: [sent], doc: [doc] });
+    await writeDraft(db, "a1", options);
+    const insert = calls.find((c) => c.sql.includes("insert into public.drafts"));
+    expect(insert?.params.slice(0, 4)).toEqual(["w1", "a1", "followup", "linkedin_message"]);
+    const done = calls.find((c) => c.sql.includes("draft_status = 'done'"));
+    expect(done?.sql).toContain("draft_kind = null");
+  });
+
+  it("refuses a follow-up before anything was written", async () => {
+    const { db, calls } = fakeDb({ facts, kind: "followup" });
+    await writeDraft(db, "a1", options);
+    const failed = calls.find((c) => c.sql.includes("draft_status = 'failed'"));
+    expect(failed?.params[1]).toMatch(/first message/);
   });
 
   it("asks for Ready facts first when the library has none", async () => {

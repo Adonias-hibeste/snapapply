@@ -661,6 +661,15 @@ profile the files' style is used, as before.
 - AI speed: the Stats page shows p50/p95 time to first words and to finish per task over 30 days
   from `ai_runs`, with quick edits judged against the M3 targets once there are five runs.
 
+## Tracker and follow-ups (M4)
+
+- **Filters** (platform, fit band, follow-up due) and search live in the address bar (`?q=&platform=&fit=&due=1`), updated through the history API so typing never refetches the page. `lib/tracker/filters.ts` holds the rules and their tests.
+- **Drawer:** a plain click on a card or row opens `?open=<id>` over the tracker (stage, fit, proposal, contact details, timeline, via the `applicationOverview` server action). Back and Esc close it; modifier clicks open the full page.
+- **Timeline** adds emails sent, proof link made and opened, follow-ups sent, and stage changes made by the client.
+- **Follow-up schedule:** `mark_followup_sent`, `move_followup`, `add_followup`, `skip_followup` (security invoker, so row-level security decides). Moves keep reminders in date order; adding is limited to ten per application and to sent or viewed applications.
+- **Follow-up drafts:** the web sets `applications.draft_kind = 'followup'`; the worker's `write-draft` job finds the newest application or reply draft, uses the proposal document's text when there is one, and writes kind `followup` on that channel. `draft_kind` is cleared when the job ends.
+- **Reminders:** `app.due_followups` now returns a chat id (linked Telegram) and an email (the owner's sign-in address when `workspace_settings.reminder_email` is on). The worker emails first through the shared mailer in `packages/core/src/mail.ts` (Resend or Mailpit), then sends Telegram. A reminder with nowhere to go stays open.
+
 ## Documents and PDF
 
 - Six themes in `packages/documents`, each a set of CSS variables over one print stylesheet,

@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import pino from "pino";
 import { OpenRouterProvider } from "@applyvue/ai/openrouter";
+import { createMailer } from "@applyvue/core/mail";
 import { standInProvider } from "../src/capture/standIn.js";
 import { storageDownloader } from "../src/sources/files.js";
 import { startWorker } from "../src/worker.js";
@@ -45,6 +46,13 @@ const worker = await startWorker({
   connectionString: dbUrl,
   logger,
   appUrl: "http://localhost:3100",
+  // Email reminders land in the local Mailpit.
+  mailer: createMailer({
+    live: false,
+    resendKey: "",
+    from: "reminders@applyvue.test",
+    mailpitUrl: value("MAILPIT_URL"),
+  }),
   notify: (message) => {
     logger.info(
       { chat: message.chatId, chars: message.text.length },

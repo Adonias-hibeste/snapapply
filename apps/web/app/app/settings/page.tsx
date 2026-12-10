@@ -47,7 +47,7 @@ export default async function SettingsPage() {
         .eq("user_id", user.id),
       supabase
         .from("workspace_settings")
-        .select("followup_days, connection_note_limit, default_tone")
+        .select("followup_days, connection_note_limit, default_tone, reminder_email")
         .limit(1)
         .maybeSingle(),
     ]);
@@ -70,6 +70,7 @@ export default async function SettingsPage() {
             followupDays={settings.followup_days}
             noteLimit={settings.connection_note_limit}
             tone={settings.default_tone}
+            reminderEmail={settings.reminder_email}
           />
         </Card>
       )}

@@ -14,6 +14,7 @@ const due: DueFollowup = {
   due_at: new Date("2026-12-05T06:00:00Z"),
   sent_at: new Date("2026-12-01T06:00:00Z"),
   chat_id: "700",
+  email: null,
   title: "Flutter developer",
   company: "Acme",
 };
@@ -83,6 +84,56 @@ describe("promptFollowup", () => {
     const notify = vi.fn(() => Promise.reject(new Error("telegram down")));
     await expect(promptFollowup(db, due, notify, { now })).rejects.toThrow("telegram down");
     expect(steps).toEqual(["begin", "mark", "rollback"]);
+  });
+});
+
+describe("email reminders", () => {
+  const mail = { ...due, chat_id: null, email: "me@example.test" };
+  const mailer = (send = vi.fn(() => Promise.resolve({ id: "m1" }))) => ({
+    provider: "mailpit" as const,
+    send,
+  });
+
+  it("emails the user, with the application link and a stable key", async () => {
+    const { db } = fakeDb(true);
+    const notify = vi.fn(() => Promise.resolve());
+    const m = mailer();
+    await expect(
+      promptFollowup(db, mail, notify, { appUrl: "https://app.test", now, mailer: m }),
+    ).resolves.toBe(true);
+    expect(notify).not.toHaveBeenCalled();
+    expect(m.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "me@example.test",
+        fromName: "",
+        subject: "Follow up with Acme?",
+        idempotencyKey: followupJobKey(mail),
+        text: expect.stringContaining("https://app.test/app/applications/a1") as unknown,
+      }),
+    );
+  });
+
+  it("sends both when a chat is linked too, email first", async () => {
+    const { db } = fakeDb(true);
+    const order: string[] = [];
+    const notify = vi.fn(() => {
+      order.push("telegram");
+      return Promise.resolve();
+    });
+    const m = mailer(
+      vi.fn(() => {
+        order.push("email");
+        return Promise.resolve({ id: "m1" });
+      }),
+    );
+    await promptFollowup(db, { ...mail, chat_id: "700" }, notify, { now, mailer: m });
+    expect(order).toEqual(["email", "telegram"]);
+  });
+
+  it("leaves an email-only reminder open when there is no mailer", async () => {
+    const { db, steps } = fakeDb(true);
+    await expect(promptFollowup(db, mail, vi.fn(), { now })).resolves.toBe(false);
+    expect(steps).toEqual([]);
   });
 });
 

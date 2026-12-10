@@ -1,5 +1,6 @@
 import { PgBoss } from "pg-boss";
 import pg from "pg";
+import type { Mailer } from "@applyvue/core/mail";
 import type { Logger } from "pino";
 import {
   followupJobKey,
@@ -38,6 +39,8 @@ export interface WorkerOptions {
   connectionString: string;
   notify: Notify;
   logger: Logger;
+  /** Email for reminders; without it, reminders go to Telegram only. */
+  mailer?: Mailer | undefined;
   /** Web app origin, for links in reminders. */
   appUrl?: string | undefined;
   /** Reading CVs, websites and notes into library suggestions. Off when not given. */
@@ -126,7 +129,10 @@ export async function startWorker(options: WorkerOptions): Promise<Worker> {
         due_at: new Date(job.data.due_at),
         sent_at: job.data.sent_at ? new Date(job.data.sent_at) : null,
       };
-      const sent = await promptFollowup(db, due, options.notify, { appUrl: options.appUrl });
+      const sent = await promptFollowup(db, due, options.notify, {
+        appUrl: options.appUrl,
+        mailer: options.mailer,
+      });
       logger.info({ followup: due.followup_id, sent }, "follow-up reminder");
     }
   });
