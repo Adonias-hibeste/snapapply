@@ -4,7 +4,8 @@ services:
     runtime: node
     plan: free
     region: frankfurt
-    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm run build
+    # Render's /usr/bin is read-only, so corepack puts the pinned pnpm in a project folder.
+    buildCommand: mkdir -p .corepack-bin && corepack enable --install-directory .corepack-bin && export PATH="$PWD/.corepack-bin:$PATH" && pnpm install --frozen-lockfile --prod=false && pnpm run build
     startCommand: node apps/bot/dist/server.js
     healthCheckPath: /healthz
     envVars:
