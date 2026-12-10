@@ -33,6 +33,13 @@ const boundaries = [
     ),
   },
   {
+    files: ["packages/editor/**"],
+    rules: restrict(
+      ["@applyvue/ai/*", "@applyvue/db/*", "@applyvue/ui/*", "@applyvue/bot/*", ...FRAMEWORKS],
+      "editor may import core and Tiptap only.",
+    ),
+  },
+  {
     files: ["packages/db/**"],
     rules: restrict(
       ["@applyvue/ai/*", "@applyvue/ui/*", "@applyvue/bot/*", "react", "grammy", "hono", "@hono/*"],

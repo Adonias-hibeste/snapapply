@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(156);
+select plan(166);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data) values
   ('aaaaaaaa-0000-4000-8000-000000000001', 'ada.rls@pgtap.invalid', 'authenticated', 'authenticated', '{"full_name": "Ada Example"}'),
@@ -25,6 +25,8 @@ insert into public.fit_checks (id, workspace_id, job_id, score, verdict) values 
 insert into public.applications (id, workspace_id, job_id) values ('aaaaaaaa-0000-4000-8000-000000000007', :'ws_a', 'aaaaaaaa-0000-4000-8000-000000000004');
 insert into public.stage_events (id, workspace_id, application_id, to_stage) values ('aaaaaaaa-0000-4000-8000-000000000008', :'ws_a', 'aaaaaaaa-0000-4000-8000-000000000007', 'drafted');
 insert into public.drafts (id, workspace_id, application_id, version, kind, channel, content) values ('aaaaaaaa-0000-4000-8000-000000000009', :'ws_a', 'aaaaaaaa-0000-4000-8000-000000000007', 1, 'upwork', 'upwork', '{}');
+insert into public.documents (id, workspace_id, application_id, content) values ('aaaaaaaa-0000-4000-8000-000000000020', :'ws_a', 'aaaaaaaa-0000-4000-8000-000000000007', '{"type": "doc", "content": []}');
+insert into public.document_versions (workspace_id, document_id, version, source, content) values (:'ws_a', 'aaaaaaaa-0000-4000-8000-000000000020', 1, 'draft', '{"type": "doc", "content": []}');
 insert into public.followups (id, workspace_id, application_id, sequence, due_at) values ('aaaaaaaa-0000-4000-8000-000000000010', :'ws_a', 'aaaaaaaa-0000-4000-8000-000000000007', 1, now());
 insert into public.telegram_links (workspace_id, user_id, chat_id, telegram_user_id) values (:'ws_a', 'aaaaaaaa-0000-4000-8000-000000000001', 1, 1);
 insert into public.telegram_link_tokens (token_hash, workspace_id, user_id, expires_at) values (sha256('a'::bytea), :'ws_a', 'aaaaaaaa-0000-4000-8000-000000000001', now() + interval '1 hour');
@@ -44,6 +46,8 @@ insert into public.fit_checks (id, workspace_id, job_id, score, verdict) values 
 insert into public.applications (id, workspace_id, job_id) values ('bbbbbbbb-0000-4000-8000-000000000007', :'ws_b', 'bbbbbbbb-0000-4000-8000-000000000004');
 insert into public.stage_events (id, workspace_id, application_id, to_stage) values ('bbbbbbbb-0000-4000-8000-000000000008', :'ws_b', 'bbbbbbbb-0000-4000-8000-000000000007', 'drafted');
 insert into public.drafts (id, workspace_id, application_id, version, kind, channel, content) values ('bbbbbbbb-0000-4000-8000-000000000009', :'ws_b', 'bbbbbbbb-0000-4000-8000-000000000007', 1, 'upwork', 'upwork', '{}');
+insert into public.documents (id, workspace_id, application_id, content) values ('bbbbbbbb-0000-4000-8000-000000000020', :'ws_b', 'bbbbbbbb-0000-4000-8000-000000000007', '{"type": "doc", "content": []}');
+insert into public.document_versions (workspace_id, document_id, version, source, content) values (:'ws_b', 'bbbbbbbb-0000-4000-8000-000000000020', 1, 'draft', '{"type": "doc", "content": []}');
 insert into public.followups (id, workspace_id, application_id, sequence, due_at) values ('bbbbbbbb-0000-4000-8000-000000000010', :'ws_b', 'bbbbbbbb-0000-4000-8000-000000000007', 1, now());
 insert into public.telegram_links (workspace_id, user_id, chat_id, telegram_user_id) values (:'ws_b', 'bbbbbbbb-0000-4000-8000-000000000001', 2, 2);
 insert into public.telegram_link_tokens (token_hash, workspace_id, user_id, expires_at) values (sha256('b'::bytea), :'ws_b', 'bbbbbbbb-0000-4000-8000-000000000001', now() + interval '1 hour');
@@ -59,7 +63,7 @@ select is_empty(
   'users hold no TRUNCATE, REFERENCES or TRIGGER on any table');
 select is(
   (select array_agg(tablename::text order by tablename) from pg_tables where schemaname = 'public'),
-  array['ai_runs', 'applications', 'audit_events', 'brand_kits', 'drafts', 'fit_checks', 'followups', 'job_inputs', 'jobs', 'knowledge_sources', 'members', 'portfolio_items', 'processed_updates', 'profile_facts', 'profiles', 'reviews', 'stage_events', 'suggestions', 'telegram_link_tokens', 'telegram_links', 'telegram_messages', 'voice_profiles', 'voice_samples', 'workspace_flags', 'workspace_settings', 'workspaces'],
+  array['ai_runs', 'applications', 'audit_events', 'brand_kits', 'document_versions', 'documents', 'drafts', 'fit_checks', 'followups', 'job_inputs', 'jobs', 'knowledge_sources', 'members', 'portfolio_items', 'processed_updates', 'profile_facts', 'profiles', 'reviews', 'stage_events', 'suggestions', 'telegram_link_tokens', 'telegram_links', 'telegram_messages', 'voice_profiles', 'voice_samples', 'workspace_flags', 'workspace_settings', 'workspaces'],
   'every public table is listed in this test file'
 );
 select is(
@@ -179,6 +183,14 @@ select ok((select count(*) from public.stage_events where workspace_id = :'ws_a'
 select throws_ok($$update public.stage_events set workspace_id = workspace_id$$, '42501', null, 'stage_events: users cannot change rows');
 select throws_ok($$delete from public.stage_events$$, '42501', null, 'stage_events: users cannot delete rows');
 select throws_ok(format('insert into public.stage_events (workspace_id, application_id, to_stage) values (%L, %L, ''sent'')', :'ws_b', 'bbbbbbbb-0000-4000-8000-000000000007'), '42501', null, 'stage_events: cannot add rows to another workspace');
+select is((select count(*)::int from public.documents where workspace_id = :'ws_b'), 0, 'documents: other workspace rows are hidden');
+select ok((select count(*) from public.documents where workspace_id = :'ws_a') > 0, 'documents: own rows are visible');
+select throws_ok($$update public.documents set workspace_id = workspace_id$$, '42501', null, 'documents: users cannot change rows');
+select throws_ok($$delete from public.documents$$, '42501', null, 'documents: users cannot delete rows');
+select is((select count(*)::int from public.document_versions where workspace_id = :'ws_b'), 0, 'document_versions: other workspace rows are hidden');
+select ok((select count(*) from public.document_versions where workspace_id = :'ws_a') > 0, 'document_versions: own rows are visible');
+select throws_ok($$update public.document_versions set workspace_id = workspace_id$$, '42501', null, 'document_versions: users cannot change rows');
+select throws_ok($$delete from public.document_versions$$, '42501', null, 'document_versions: users cannot delete rows');
 select is((select count(*)::int from public.drafts where workspace_id = :'ws_b'), 0, 'drafts: other workspace rows are hidden');
 select ok((select count(*) from public.drafts where workspace_id = :'ws_a') > 0, 'drafts: own rows are visible');
 select throws_ok($$update public.drafts set workspace_id = workspace_id$$, '42501', null, 'drafts: users cannot change rows');
@@ -235,6 +247,8 @@ select throws_ok('select 1 from public.ai_runs', '42501', null, 'anon: ai_runs i
 select throws_ok('select 1 from public.applications', '42501', null, 'anon: applications is closed');
 select throws_ok('select 1 from public.audit_events', '42501', null, 'anon: audit_events is closed');
 select throws_ok('select 1 from public.brand_kits', '42501', null, 'anon: brand_kits is closed');
+select throws_ok('select 1 from public.document_versions', '42501', null, 'anon: document_versions is closed');
+select throws_ok('select 1 from public.documents', '42501', null, 'anon: documents is closed');
 select throws_ok('select 1 from public.drafts', '42501', null, 'anon: drafts is closed');
 select throws_ok('select 1 from public.fit_checks', '42501', null, 'anon: fit_checks is closed');
 select throws_ok('select 1 from public.followups', '42501', null, 'anon: followups is closed');

@@ -12,7 +12,12 @@ import {
   Wrench,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
+import { PenLine } from "lucide-react";
+import { useToast } from "@applyvue/ui/toast";
+import { History } from "@/components/proposal/History";
+import { ProposalEditor, type ProposalEditorHandle } from "@/components/proposal/ProposalEditor";
+import { restoreVersion, startProposal, type SavedDoc } from "@/lib/documents/actions";
 import { Button } from "@applyvue/ui/Button";
 import { Card } from "@applyvue/ui/Card";
 import { CopyButton } from "@applyvue/ui/CopyButton";
@@ -35,6 +40,43 @@ export function Detail({ app: initial }: { app: AppDetail }) {
   const [picked, setPicked] = useState<number | null>(null);
   const selected = picked !== null && picked < count ? picked : count - 1;
   const version = app.drafts[selected];
+
+  // The editor keeps its own text once open; it is replaced only when the user starts from a
+  // draft or restores a version, which remounts it (generation).
+  const [doc, setDoc] = useState<SavedDoc | null>(app.proposal);
+  const [generation, setGeneration] = useState(0);
+  const editorRef = useRef<ProposalEditorHandle>(null);
+  const [opening, startOpening] = useTransition();
+  const toast = useToast();
+  const replace = (next: SavedDoc) => {
+    setDoc(next);
+    setGeneration((g) => g + 1);
+  };
+  // Unsaved typing is saved first, so the version it replaces is in the history.
+  const flushed = async (): Promise<number | null> =>
+    editorRef.current ? editorRef.current.flush() : (doc?.version ?? null);
+
+  const useDraft = (draftVersion: number) => {
+    startOpening(async () => {
+      if (doc && (await flushed()) === null) {
+        toast("Save your changes first, then try again.");
+        return;
+      }
+      const result = await startProposal(app.id, draftVersion);
+      if (result.ok) replace(result.doc);
+      else toast(result.error);
+    });
+  };
+  const restore = async (entry: { id: string }) => {
+    const base = await flushed();
+    if (base === null) {
+      toast("Save your changes first, then try again.");
+      return;
+    }
+    const result = await restoreVersion(app.id, entry.id, base);
+    if (result.ok) replace(result.doc);
+    else toast(result.error);
+  };
 
   return (
     <>
@@ -89,9 +131,34 @@ export function Detail({ app: initial }: { app: AppDetail }) {
               {app.details.request}
             </motion.p>
           )}
+          {doc && (
+            <motion.div variants={rise} initial="hidden" animate="show" custom={2}>
+              <ProposalEditor
+                key={`${doc.id}:${String(generation)}`}
+                ref={editorRef}
+                doc={doc}
+                showSubject={doc.subject !== null || app.channel === "email"}
+              />
+            </motion.div>
+          )}
+          {doc && version && <h2 className="-mb-3 text-small font-medium text-muted">AI drafts</h2>}
           {version ? (
             <motion.div variants={rise} initial="hidden" animate="show" custom={2}>
               <MessageCard
+                action={
+                  app.kind === "application" ? (
+                    <Button
+                      variant={doc ? "ghost" : "primary"}
+                      icon={PenLine}
+                      disabled={opening}
+                      onClick={() => {
+                        useDraft(version.number);
+                      }}
+                    >
+                      {doc ? "Use this version" : "Edit"}
+                    </Button>
+                  ) : null
+                }
                 versions={app.drafts}
                 selected={selected}
                 onSelect={(i) => {
@@ -139,6 +206,11 @@ export function Detail({ app: initial }: { app: AppDetail }) {
         </div>
 
         <aside className="flex flex-col gap-5">
+          {doc && app.history.length > 0 && (
+            <motion.div variants={rise} initial="hidden" animate="show" custom={2}>
+              <History entries={app.history} onRestore={restore} />
+            </motion.div>
+          )}
           {app.kind === "application" && (
             <motion.div variants={rise} initial="hidden" animate="show" custom={2}>
               <FitCard
@@ -177,7 +249,9 @@ function MessageCard({
   selected,
   onSelect,
   version,
+  action,
 }: {
+  action?: React.ReactNode;
   versions: Version[];
   selected: number;
   onSelect: (i: number) => void;
@@ -218,6 +292,7 @@ function MessageCard({
           {label || channelLabel(version.channel)}
         </span>
         <CopyButton text={full} />
+        {action}
       </header>
       <AnimatePresence mode="wait">
         <motion.div

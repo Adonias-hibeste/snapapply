@@ -10,6 +10,7 @@ import {
 import type { supabaseServer } from "../supabase/server";
 import { storedExtraction } from "@applyvue/core/capture";
 import { channelLabel, STAGE_LABELS, type Stage } from "../stages";
+import { docSchema, docToText, type Doc } from "@applyvue/core/documents";
 
 // Every query here runs as the signed-in user, so row-level security limits it to their
 // workspace. Nothing in this file filters by workspace itself.
@@ -117,6 +118,29 @@ export interface Version {
   createdAt: string;
 }
 
+export interface Proposal {
+  id: string;
+  version: number;
+  subject: string | null;
+  content: Doc;
+  draftVersion: number | null;
+}
+
+export interface HistoryEntry {
+  id: string;
+  version: number;
+  source: "draft" | "autosave" | "restore";
+  draftVersion: number | null;
+  restoredFrom: number | null;
+  createdAt: string;
+  savedAt: string;
+  subject: string | null;
+  text: string;
+}
+
+/** History entries shown on the page; older ones stay in the database. */
+const HISTORY_SHOWN = 30;
+
 export interface AppDetail extends AppSummary {
   details: JobDetails & { deadline: string | null };
   jobId: string;
@@ -126,6 +150,8 @@ export interface AppDetail extends AppSummary {
   draftStatus: "pending" | "drafting" | "done" | "failed" | null;
   draftError: string | null;
   drafts: Version[];
+  proposal: Proposal | null;
+  history: HistoryEntry[];
   timeline: { at: string; kind: "created" | "draft" | "stage" | "followup"; label: string }[];
 }
 
@@ -138,7 +164,10 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
          fit_checks(score, verdict, reasons, red_flags, created_at)),
        drafts(version, kind, channel, content, quality, instruction, created_at),
        followups(id, sequence, due_at, status),
-       stage_events(from_stage, to_stage, at)`,
+       stage_events(from_stage, to_stage, at),
+       documents(id, version, subject, content, draft_version,
+         document_versions(id, version, source, draft_version, restored_from, created_at, saved_at,
+           subject, content))`,
     )
     .eq("id", id)
     .maybeSingle();
@@ -170,8 +199,55 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
       created_at: string;
     }[];
     stage_events: { from_stage: Stage | null; to_stage: Stage; at: string }[];
+    documents: {
+      id: string;
+      version: number;
+      subject: string | null;
+      content: unknown;
+      draft_version: number | null;
+      document_versions: {
+        id: string;
+        version: number;
+        source: HistoryEntry["source"];
+        draft_version: number | null;
+        restored_from: number | null;
+        created_at: string;
+        saved_at: string;
+        subject: string | null;
+        content: unknown;
+      }[];
+    }[];
   };
   const summary = summarize(row);
+  const docRow = row.documents[0];
+  const content = docRow ? docSchema.safeParse(docRow.content) : null;
+  const proposal: Proposal | null =
+    docRow && content?.success
+      ? {
+          id: docRow.id,
+          version: docRow.version,
+          subject: docRow.subject,
+          content: content.data,
+          draftVersion: docRow.draft_version,
+        }
+      : null;
+  const history: HistoryEntry[] = [...(docRow?.document_versions ?? [])]
+    .sort((a, b) => b.version - a.version)
+    .slice(0, HISTORY_SHOWN)
+    .map((v) => {
+      const doc = docSchema.safeParse(v.content);
+      return {
+        id: v.id,
+        version: v.version,
+        source: v.source,
+        draftVersion: v.draft_version,
+        restoredFrom: v.restored_from,
+        createdAt: v.created_at,
+        savedAt: v.saved_at,
+        subject: v.subject,
+        text: doc.success ? docToText(doc.data) : "",
+      };
+    });
   const fit = [...row.job.fit_checks].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const versions = [...row.drafts]
     .sort((a, b) => a.version - b.version)
@@ -223,6 +299,8 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
     draftStatus: row.draft_status,
     draftError: row.draft_error,
     drafts: versions,
+    proposal,
+    history,
     timeline,
   };
 }

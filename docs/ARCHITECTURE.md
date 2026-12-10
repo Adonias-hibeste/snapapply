@@ -584,6 +584,33 @@ profile the files' style is used, as before.
   edits. The root `.env` holds the real key, and `pnpm dev:v1` would otherwise pick it up.
 - `pnpm latency:v1 [--live]` measures p50 and p90 for first words and the whole edit.
 
+## Proposal editor (M3 step 3)
+
+- `documents` holds an application's proposal as ProseMirror JSON (`kind = 'proposal'`, one per
+  application) with a `version` that goes up on every save. `document_versions` is its history.
+  Users can read both but write only through three functions:
+  - `start_proposal(application, draft version, subject, content)` opens an AI draft in the
+    editor, the first time or in place of the current text.
+  - `save_document(document, base version, subject, content)` refuses a save whose base version
+    is old (`40001`). A second tab never overwrites newer text; it stops and asks for a reload.
+    Saves by the same person within ten minutes share one history entry, so history stays
+    readable.
+  - `restore_document_version(entry, base version)` puts an old entry back as a new version.
+    Nothing in the history is changed or removed.
+- The latest history entry always equals the document, so replacing the text never loses what
+  was there.
+- Blocks (paragraphs, lists, list items) carry stable ids from Tiptap's UniqueID extension, the
+  same 12-character ids `newBlockId` makes on the server. AI edits in step 4 point at them.
+- `packages/editor` holds the Tiptap setup. Only paragraphs, line breaks, lists, bold and italic
+  are allowed, since that is what survives pasting into LinkedIn, Upwork or email.
+  `@applyvue/core/documents` has the plain-JSON side: `docFromText`, `docToText` (for copying
+  and checks), `blockIds` and `docSchema`, which the server checks every save against.
+- Autosave runs a second after typing stops, one save at a time. It also saves when the tab is
+  hidden and warns before leaving with unsaved text. Failures that can pass are retried after
+  4 seconds, doubling to a minute; a refused document is not retried.
+- The document goes to the server action as a JSON string: ProseMirror's attribute objects have
+  no prototype, and React's server-action transport does not send them as plain data.
+
 ## Documents and PDF
 
 - Six themes in `packages/documents`, each a set of CSS variables over one print stylesheet,

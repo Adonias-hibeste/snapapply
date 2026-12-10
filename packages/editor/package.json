@@ -1,0 +1,31 @@
+{
+  "name": "@applyvue/editor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": {
+      "@applyvue/source": "./src/*.ts",
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@applyvue/core": "workspace:*",
+    "@tiptap/core": "3.35.2",
+    "@tiptap/extension-unique-id": "3.35.2",
+    "@tiptap/pm": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2"
+  },
+  "devDependencies": {
+    "@applyvue/config": "workspace:*",
+    "@types/node": "^24.19.4",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

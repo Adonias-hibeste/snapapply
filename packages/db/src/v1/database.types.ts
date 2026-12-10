@@ -198,6 +198,111 @@ export type Database = {
           },
         ];
       };
+      document_versions: {
+        Row: {
+          content: NonNullable<Json>;
+          created_at: string;
+          created_by: string | null;
+          document_id: string;
+          draft_version: number | null;
+          id: string;
+          restored_from: number | null;
+          saved_at: string;
+          source: Database["public"]["Enums"]["document_version_source"];
+          subject: string | null;
+          version: number;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content: NonNullable<Json>;
+          created_at?: string;
+          created_by?: string | null;
+          document_id: string;
+          draft_version?: number | null;
+          id?: string;
+          restored_from?: number | null;
+          saved_at?: string;
+          source: Database["public"]["Enums"]["document_version_source"];
+          subject?: string | null;
+          version: number;
+          workspace_id: string;
+        };
+        Update: {
+          content?: NonNullable<Json>;
+          created_at?: string;
+          created_by?: string | null;
+          document_id?: string;
+          draft_version?: number | null;
+          id?: string;
+          restored_from?: number | null;
+          saved_at?: string;
+          source?: Database["public"]["Enums"]["document_version_source"];
+          subject?: string | null;
+          version?: number;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "document_versions_workspace_id_document_id_fkey";
+            columns: ["workspace_id", "document_id"];
+            isOneToOne: false;
+            referencedRelation: "documents";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      documents: {
+        Row: {
+          application_id: string;
+          content: NonNullable<Json>;
+          created_at: string;
+          draft_version: number | null;
+          id: string;
+          kind: Database["public"]["Enums"]["document_kind"];
+          subject: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          version: number;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          content: NonNullable<Json>;
+          created_at?: string;
+          draft_version?: number | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["document_kind"];
+          subject?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+          workspace_id: string;
+        };
+        Update: {
+          application_id?: string;
+          content?: NonNullable<Json>;
+          created_at?: string;
+          draft_version?: number | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["document_kind"];
+          subject?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "documents_workspace_id_application_id_fkey";
+            columns: ["workspace_id", "application_id"];
+            isOneToOne: false;
+            referencedRelation: "applications";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
       drafts: {
         Row: {
           application_id: string;
@@ -1235,7 +1340,15 @@ export type Database = {
         Args: { chat_id: number; telegram_user_id: number; token_hash: string };
         Returns: string;
       };
+      restore_document_version: {
+        Args: { p_base_version: number; p_version_id: string };
+        Returns: number;
+      };
       revoke_my_session: { Args: { session_id: string }; Returns: boolean };
+      save_document: {
+        Args: { p_base_version: number; p_content: Json; p_document_id: string; p_subject: string };
+        Returns: number;
+      };
       set_application_stage: {
         Args: {
           application_id: string;
@@ -1245,10 +1358,39 @@ export type Database = {
         Returns: undefined;
       };
       snooze_followup: { Args: { days?: number; followup_id: string }; Returns: string };
+      start_proposal: {
+        Args: {
+          p_application_id: string;
+          p_content: Json;
+          p_draft_version: number;
+          p_subject: string;
+        };
+        Returns: {
+          application_id: string;
+          content: NonNullable<Json>;
+          created_at: string;
+          draft_version: number | null;
+          id: string;
+          kind: Database["public"]["Enums"]["document_kind"];
+          subject: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          version: number;
+          workspace_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "documents";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
     };
     Enums: {
       application_stage: "drafted" | "sent" | "viewed" | "replied" | "interview" | "won" | "lost";
       capture_status: "pending" | "reading" | "done" | "failed";
+      document_kind: "proposal";
+      document_version_source: "draft" | "autosave" | "restore";
       draft_status: "pending" | "drafting" | "done" | "failed";
       fit_status: "pending" | "scoring" | "done" | "failed";
       fit_verdict: "apply" | "maybe" | "skip";
@@ -1369,6 +1511,8 @@ export const Constants = {
     Enums: {
       application_stage: ["drafted", "sent", "viewed", "replied", "interview", "won", "lost"],
       capture_status: ["pending", "reading", "done", "failed"],
+      document_kind: ["proposal"],
+      document_version_source: ["draft", "autosave", "restore"],
       draft_status: ["pending", "drafting", "done", "failed"],
       fit_status: ["pending", "scoring", "done", "failed"],
       fit_verdict: ["apply", "maybe", "skip"],

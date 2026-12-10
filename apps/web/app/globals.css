@@ -3,3 +3,24 @@
 
 /* The design system ships source files; Tailwind scans them for class names. */
 @source "../../../packages/ui/src";
+
+/* The proposal editor's text: what the message will look like once pasted. */
+.proposal-editor {
+  @apply min-h-48 text-[15px] leading-7 outline-none;
+}
+.proposal-editor p + p,
+.proposal-editor p + ul,
+.proposal-editor p + ol,
+.proposal-editor ul + p,
+.proposal-editor ol + p {
+  @apply mt-4;
+}
+.proposal-editor ul {
+  @apply list-disc pl-6;
+}
+.proposal-editor ol {
+  @apply list-decimal pl-6;
+}
+.proposal-editor li p + p {
+  @apply mt-0;
+}

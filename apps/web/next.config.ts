@@ -21,7 +21,13 @@ const securityHeaders = [
 
 const config: NextConfig = {
   // The design system ships TypeScript source.
-  transpilePackages: ["@applyvue/ui", "@applyvue/core", "@applyvue/db", "@applyvue/ai"],
+  transpilePackages: [
+    "@applyvue/ui",
+    "@applyvue/core",
+    "@applyvue/db",
+    "@applyvue/ai",
+    "@applyvue/editor",
+  ],
   poweredByHeader: false,
   // Screenshots and project images are shrunk in the browser to 4 MB in total, so a request
   // stays under the host's 4.5 MB cap. CVs go straight to storage and never pass through here.
