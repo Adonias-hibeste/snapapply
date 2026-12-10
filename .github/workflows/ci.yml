@@ -5,13 +5,22 @@ on:
     branches: [main]
   pull_request:
 
+# The jobs only read the code. Nothing here can push, comment or change settings.
+permissions:
+  contents: read
+
+# Actions are pinned to full commit hashes so a moved tag cannot change what runs.
+# Renovate (renovate.json) proposes updates.
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: pnpm
@@ -21,14 +30,35 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm build:web
+      # Known vulnerabilities in what ships (production dependencies), high or critical.
+      - run: pnpm audit --prod --audit-level high
 
   # Row-level security tests for the v1 schema, against a throwaway local Postgres.
   database:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
           version: 3.4.0
       - run: supabase db start --workdir packages/db/v1
       - run: supabase test db --workdir packages/db/v1
+
+  # Keys, tokens and passwords anywhere in the history. The repository is public.
+  secrets:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The action lists a pull request's commits to scan only those.
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false
