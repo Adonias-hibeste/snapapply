@@ -16,9 +16,10 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
   if (!UUID.test(id)) notFound();
   const { supabase } = await requireUser();
   // Another workspace's application looks exactly like a missing one.
-  const [app, proof] = await Promise.all([
+  const [app, proof, { data: settings }] = await Promise.all([
     getApplication(supabase, id),
     getProofSetup(supabase, id),
+    supabase.from("workspace_settings").select("connection_note_limit").maybeSingle(),
   ]);
   if (!app) notFound();
   return (
@@ -30,7 +31,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
         <ArrowLeft size={16} strokeWidth={1.75} aria-hidden />
         Tracker
       </Link>
-      <Detail app={app} proof={proof} />
+      <Detail app={app} proof={proof} noteLimit={settings?.connection_note_limit ?? 200} />
     </div>
   );
 }

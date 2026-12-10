@@ -34,7 +34,15 @@ import { WriteProposal } from "@/components/WriteProposal";
 import { longDate, relativeDay } from "@/lib/format";
 import { channelLabel } from "@/lib/stages";
 
-export function Detail({ app: initial, proof }: { app: AppDetail; proof: ProofSetup }) {
+export function Detail({
+  app: initial,
+  proof,
+  noteLimit,
+}: {
+  app: AppDetail;
+  proof: ProofSetup;
+  noteLimit: number;
+}) {
   const { items, change, pending } = useStageChange([initial]);
   const app = items[0] ?? initial;
   const count = app.drafts.length;
@@ -140,6 +148,8 @@ export function Detail({ app: initial, proof }: { app: AppDetail; proof: ProofSe
                 ref={editorRef}
                 doc={doc}
                 showSubject={doc.subject !== null || app.channel === "email"}
+                channel={app.channel}
+                noteLimit={noteLimit}
               />
             </motion.div>
           )}

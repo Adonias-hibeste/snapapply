@@ -23,13 +23,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { CopyButton } from "@applyvue/ui/CopyButton";
 import { cx } from "@applyvue/ui/cx";
-import { docSchema, docToText } from "@applyvue/core/documents";
+import { docSchema, type Doc } from "@applyvue/core/documents";
+import { prepareSend } from "@applyvue/core/send";
 import { AiPreview } from "@applyvue/editor/aiEdit";
 import { proposalExtensions } from "@applyvue/editor/extensions";
 import { saveAiEdit, saveProposal, type SavedDoc } from "@/lib/documents/actions";
 import { AiTools } from "./AiTools";
+import { SendBar } from "./SendBar";
 
 const NO_TOOLS = {
   bold: false,
@@ -61,12 +62,12 @@ export interface ProposalEditorHandle {
  */
 export const ProposalEditor = forwardRef<
   ProposalEditorHandle,
-  { doc: SavedDoc; showSubject: boolean; children?: ReactNode }
->(function ProposalEditor({ doc, showSubject, children }, ref) {
+  { doc: SavedDoc; showSubject: boolean; channel: string; noteLimit: number; children?: ReactNode }
+>(function ProposalEditor({ doc, showSubject, channel, noteLimit, children }, ref) {
   const router = useRouter();
   const [status, setStatus] = useState<Status>("saved");
   const [subject, setSubject] = useState(doc.subject ?? "");
-  const [text, setText] = useState(() => docToText(doc.content));
+  const [current, setCurrent] = useState<Doc>(doc.content);
 
   const version = useRef(doc.version);
   const dirty = useRef<boolean>(false);
@@ -97,7 +98,7 @@ export const ProposalEditor = forwardRef<
     },
     onUpdate: ({ editor: e }) => {
       const parsed = docSchema.safeParse(e.getJSON());
-      setText(parsed.success ? docToText(parsed.data) : e.getText());
+      if (parsed.success) setCurrent(parsed.data);
       changed();
     },
   });
@@ -250,8 +251,9 @@ export const ProposalEditor = forwardRef<
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
   const tools = (active as typeof active | null) ?? NO_TOOLS;
 
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-  const copyText = showSubject && subject.trim() ? `Subject: ${subject.trim()}\n\n${text}` : text;
+  const send = prepareSend(current, showSubject ? subject : null, channel, {
+    connectionNoteLimit: noteLimit,
+  });
 
   return (
     <section className="overflow-hidden rounded-card border border-border bg-surface">
@@ -299,7 +301,6 @@ export const ProposalEditor = forwardRef<
         />
         <span className="ml-auto flex items-center gap-2">
           <SaveStatus status={status} />
-          <CopyButton text={copyText} />
         </span>
       </header>
 
@@ -343,7 +344,7 @@ export const ProposalEditor = forwardRef<
           <AiTools editor={editor} box={box} onAccepted={saveAi} />
           <EditorContent editor={editor} />
         </div>
-        <p className="num mt-5 text-caption text-muted">{words} words</p>
+        <SendBar send={send} channel={channel} subject={showSubject ? subject : null} />
         {children}
       </div>
     </section>
