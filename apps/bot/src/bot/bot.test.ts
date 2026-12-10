@@ -224,7 +224,12 @@ describe("job intake", () => {
     const { bot, intake, sent, repo } = setup(
       testJob({ contact_email: { value: null, confidence: 0 } }),
     );
-    await bot.handleUpdate(update(OWNER, { text: POST }));
+    // A post that says to email but gives no address (one that does is copied from the text).
+    await bot.handleUpdate(
+      update(OWNER, {
+        text: POST.replace("Email talent@kifiyaledger.example.", "Apply by email."),
+      }),
+    );
     await intake.idle();
     expect(sent.at(-1)).toContain("I see no address");
 
