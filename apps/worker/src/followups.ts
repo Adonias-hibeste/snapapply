@@ -89,8 +89,8 @@ export async function promptFollowup(
   const url = options.appUrl
     ? new URL(`/app/applications/${due.application_id}`, options.appUrl).toString()
     : undefined;
-  // Nowhere to send it (email only, and this worker has no mail set up): leave it open.
-  if (!due.chat_id && !(due.email && options.mailer)) return Promise.resolve(false);
+  // Marking it writes the in-app notification, so a reminder with no chat and no email still
+  // reaches the user.
   return db.transaction(async (tx) => {
     const [row] = await tx.query<{ marked: boolean }>(
       "select app.mark_followup_prompted($1, $2) as marked",

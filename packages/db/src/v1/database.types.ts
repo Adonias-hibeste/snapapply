@@ -742,6 +742,62 @@ export type Database = {
           },
         ];
       };
+      notifications: {
+        Row: {
+          application_id: string | null;
+          created_at: string;
+          id: string;
+          job_id: string | null;
+          kind: Database["public"]["Enums"]["notification_kind"];
+          read_at: string | null;
+          title: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id?: string | null;
+          created_at?: string;
+          id?: string;
+          job_id?: string | null;
+          kind: Database["public"]["Enums"]["notification_kind"];
+          read_at?: string | null;
+          title: string;
+          workspace_id: string;
+        };
+        Update: {
+          application_id?: string | null;
+          created_at?: string;
+          id?: string;
+          job_id?: string | null;
+          kind?: Database["public"]["Enums"]["notification_kind"];
+          read_at?: string | null;
+          title?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notifications_workspace_id_application_id_fkey";
+            columns: ["workspace_id", "application_id"];
+            isOneToOne: false;
+            referencedRelation: "applications";
+            referencedColumns: ["workspace_id", "id"];
+          },
+          {
+            foreignKeyName: "notifications_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_workspace_id_job_id_fkey";
+            columns: ["workspace_id", "job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
       portfolio_items: {
         Row: {
           built: string;
@@ -1517,6 +1573,7 @@ export type Database = {
         }[];
       };
       mark_followup_sent: { Args: { followup_id: string }; Returns: undefined };
+      mark_notifications_read: { Args: { ids?: string[] }; Returns: number };
       match_projects: {
         Args: { max_results?: number; terms: string[]; workspace_id: string };
         Returns: {
@@ -1617,6 +1674,13 @@ export type Database = {
       followup_status: "scheduled" | "prompted" | "sent" | "snoozed" | "cancelled";
       job_source: "telegram" | "web_text" | "web_url" | "web_upload";
       member_role: "owner" | "admin" | "member";
+      notification_kind:
+        | "proof_viewed"
+        | "followup_due"
+        | "draft_ready"
+        | "draft_failed"
+        | "job_read"
+        | "job_failed";
       proof_status: "draft" | "ready";
       share_scope: "view" | "comment" | "sign";
     };
@@ -1740,6 +1804,14 @@ export const Constants = {
       followup_status: ["scheduled", "prompted", "sent", "snoozed", "cancelled"],
       job_source: ["telegram", "web_text", "web_url", "web_upload"],
       member_role: ["owner", "admin", "member"],
+      notification_kind: [
+        "proof_viewed",
+        "followup_due",
+        "draft_ready",
+        "draft_failed",
+        "job_read",
+        "job_failed",
+      ],
       proof_status: ["draft", "ready"],
       share_scope: ["view", "comment", "sign"],
     },

@@ -130,10 +130,12 @@ describe("email reminders", () => {
     expect(order).toEqual(["email", "telegram"]);
   });
 
-  it("leaves an email-only reminder open when there is no mailer", async () => {
+  it("still marks it with no mailer and no chat: the app shows it", async () => {
     const { db, steps } = fakeDb(true);
-    await expect(promptFollowup(db, mail, vi.fn(), { now })).resolves.toBe(false);
-    expect(steps).toEqual([]);
+    const notify = vi.fn();
+    await expect(promptFollowup(db, mail, notify, { now })).resolves.toBe(true);
+    expect(notify).not.toHaveBeenCalled();
+    expect(steps).toEqual(["begin", "mark", "commit"]);
   });
 });
 

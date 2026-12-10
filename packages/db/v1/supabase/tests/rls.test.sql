@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(181);
+select plan(186);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data) values
   ('aaaaaaaa-0000-4000-8000-000000000001', 'ada.rls@pgtap.invalid', 'authenticated', 'authenticated', '{"full_name": "Ada Example"}'),
@@ -30,6 +30,7 @@ insert into public.document_versions (workspace_id, document_id, version, source
 insert into public.share_links (id, workspace_id, application_id, token_hash) values ('aaaaaaaa-0000-4000-8000-000000000030', :'ws_a', 'aaaaaaaa-0000-4000-8000-000000000007', sha256('link-a'::bytea));
 insert into public.views (share_link_id, visitor, workspace_id) values ('aaaaaaaa-0000-4000-8000-000000000030', '00000000000000000000000000000001', :'ws_a');
 insert into public.email_sends (workspace_id, application_id, document_id, document_version, to_email, subject, provider) values (:'ws_a', 'aaaaaaaa-0000-4000-8000-000000000007', 'aaaaaaaa-0000-4000-8000-000000000020', 1, 'c@example.test', 'Hi', 'mailpit');
+insert into public.notifications (workspace_id, kind, application_id, title) values (:'ws_a', 'draft_ready', 'aaaaaaaa-0000-4000-8000-000000000007', 'Draft ready');
 insert into public.followups (id, workspace_id, application_id, sequence, due_at) values ('aaaaaaaa-0000-4000-8000-000000000010', :'ws_a', 'aaaaaaaa-0000-4000-8000-000000000007', 1, now());
 insert into public.telegram_links (workspace_id, user_id, chat_id, telegram_user_id) values (:'ws_a', 'aaaaaaaa-0000-4000-8000-000000000001', 1, 1);
 insert into public.telegram_link_tokens (token_hash, workspace_id, user_id, expires_at) values (sha256('a'::bytea), :'ws_a', 'aaaaaaaa-0000-4000-8000-000000000001', now() + interval '1 hour');
@@ -54,6 +55,7 @@ insert into public.document_versions (workspace_id, document_id, version, source
 insert into public.share_links (id, workspace_id, application_id, token_hash) values ('bbbbbbbb-0000-4000-8000-000000000030', :'ws_b', 'bbbbbbbb-0000-4000-8000-000000000007', sha256('link-b'::bytea));
 insert into public.views (share_link_id, visitor, workspace_id) values ('bbbbbbbb-0000-4000-8000-000000000030', '00000000000000000000000000000002', :'ws_b');
 insert into public.email_sends (workspace_id, application_id, document_id, document_version, to_email, subject, provider) values (:'ws_b', 'bbbbbbbb-0000-4000-8000-000000000007', 'bbbbbbbb-0000-4000-8000-000000000020', 1, 'c@example.test', 'Hi', 'mailpit');
+insert into public.notifications (workspace_id, kind, application_id, title) values (:'ws_b', 'draft_ready', 'bbbbbbbb-0000-4000-8000-000000000007', 'Draft ready');
 insert into public.followups (id, workspace_id, application_id, sequence, due_at) values ('bbbbbbbb-0000-4000-8000-000000000010', :'ws_b', 'bbbbbbbb-0000-4000-8000-000000000007', 1, now());
 insert into public.telegram_links (workspace_id, user_id, chat_id, telegram_user_id) values (:'ws_b', 'bbbbbbbb-0000-4000-8000-000000000001', 2, 2);
 insert into public.telegram_link_tokens (token_hash, workspace_id, user_id, expires_at) values (sha256('b'::bytea), :'ws_b', 'bbbbbbbb-0000-4000-8000-000000000001', now() + interval '1 hour');
@@ -69,7 +71,7 @@ select is_empty(
   'users hold no TRUNCATE, REFERENCES or TRIGGER on any table');
 select is(
   (select array_agg(tablename::text order by tablename) from pg_tables where schemaname = 'public'),
-  array['ai_runs', 'applications', 'audit_events', 'brand_kits', 'document_versions', 'documents', 'drafts', 'email_sends', 'fit_checks', 'followups', 'job_inputs', 'jobs', 'knowledge_sources', 'members', 'portfolio_items', 'processed_updates', 'profile_facts', 'profiles', 'reviews', 'share_links', 'stage_events', 'suggestions', 'telegram_link_tokens', 'telegram_links', 'telegram_messages', 'views', 'voice_profiles', 'voice_samples', 'workspace_flags', 'workspace_settings', 'workspaces'],
+  array['ai_runs', 'applications', 'audit_events', 'brand_kits', 'document_versions', 'documents', 'drafts', 'email_sends', 'fit_checks', 'followups', 'job_inputs', 'jobs', 'knowledge_sources', 'members', 'notifications', 'portfolio_items', 'processed_updates', 'profile_facts', 'profiles', 'reviews', 'share_links', 'stage_events', 'suggestions', 'telegram_link_tokens', 'telegram_links', 'telegram_messages', 'views', 'voice_profiles', 'voice_samples', 'workspace_flags', 'workspace_settings', 'workspaces'],
   'every public table is listed in this test file'
 );
 select is(
@@ -258,6 +260,11 @@ select ok((select count(*) from public.email_sends where workspace_id = :'ws_a')
 select throws_ok($$update public.email_sends set workspace_id = workspace_id$$, '42501', null, 'email_sends: users cannot change rows');
 select throws_ok($$delete from public.email_sends$$, '42501', null, 'email_sends: users cannot delete rows');
 
+select is((select count(*)::int from public.notifications where workspace_id = :'ws_b'), 0, 'notifications: other workspace rows are hidden');
+select ok((select count(*) from public.notifications where workspace_id = :'ws_a') > 0, 'notifications: own rows are visible');
+select throws_ok($$update public.notifications set workspace_id = workspace_id$$, '42501', null, 'notifications: users cannot change rows');
+select throws_ok($$delete from public.notifications$$, '42501', null, 'notifications: users cannot delete rows');
+
 -- Anonymous visitors.
 reset role;
 set local role anon;
@@ -276,6 +283,7 @@ select throws_ok('select 1 from public.followups', '42501', null, 'anon: followu
 select throws_ok('select 1 from public.job_inputs', '42501', null, 'anon: job_inputs is closed');
 select throws_ok('select 1 from public.jobs', '42501', null, 'anon: jobs is closed');
 select throws_ok('select 1 from public.members', '42501', null, 'anon: members is closed');
+select throws_ok('select 1 from public.notifications', '42501', null, 'anon: notifications is closed');
 select throws_ok('select 1 from public.portfolio_items', '42501', null, 'anon: portfolio_items is closed');
 select throws_ok('select 1 from public.processed_updates', '42501', null, 'anon: processed_updates is closed');
 select throws_ok('select 1 from public.profiles', '42501', null, 'anon: profiles is closed');

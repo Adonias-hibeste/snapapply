@@ -668,6 +668,7 @@ profile the files' style is used, as before.
 - **Timeline** adds emails sent, proof link made and opened, follow-ups sent, and stage changes made by the client.
 - **Follow-up schedule:** `mark_followup_sent`, `move_followup`, `add_followup`, `skip_followup` (security invoker, so row-level security decides). Moves keep reminders in date order; adding is limited to ten per application and to sent or viewed applications.
 - **Follow-up drafts:** the web sets `applications.draft_kind = 'followup'`; the worker's `write-draft` job finds the newest application or reply draft, uses the proposal document's text when there is one, and writes kind `followup` on that channel. `draft_kind` is cleared when the job ends.
+- **Notifications:** table `notifications` (kind, title, application or job, read_at), written only by database triggers (`views` insert, `applications.draft_status`, `jobs.capture_status`) and `app.mark_followup_prompted`. Members read their workspace's rows; `mark_notifications_read(ids)` marks some or all. The bell (`components/NotificationBell.tsx`) polls a server action every minute while visible; the worker's daily job deletes rows older than 90 days.
 - **Reminders:** `app.due_followups` now returns a chat id (linked Telegram) and an email (the owner's sign-in address when `workspace_settings.reminder_email` is on). The worker emails first through the shared mailer in `packages/core/src/mail.ts` (Resend or Mailpit), then sends Telegram. A reminder with nowhere to go stays open.
 
 ## Documents and PDF

@@ -23,3 +23,13 @@ export function relativeDay(iso: string, now = new Date()): string {
 
 export const percent = (value: number | null) =>
   value === null ? "–" : `${String(Math.round(value * 100))}%`;
+
+/** "now", "5 min", "3 h", "2 d", then the date: for feeds where recent matters most. */
+export function timeAgo(iso: string, now = new Date()): string {
+  const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000);
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${String(minutes)} min`;
+  if (minutes < 24 * 60) return `${String(Math.floor(minutes / 60))} h`;
+  if (minutes < 7 * 24 * 60) return `${String(Math.floor(minutes / (24 * 60)))} d`;
+  return shortDate(iso);
+}

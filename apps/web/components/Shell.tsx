@@ -11,6 +11,7 @@ import { ToastProvider } from "@applyvue/ui/toast";
 import type { Theme } from "@/lib/app/actions";
 import { signOut } from "@/lib/auth/actions";
 import { CommandPalette, OPEN_PALETTE, type PaletteApp } from "./CommandPalette";
+import { NotificationBell } from "./NotificationBell";
 import { SCREENS, isActive, type Screen } from "./nav";
 import { ThemeSwitch } from "./ThemeSwitch";
 
@@ -138,13 +139,29 @@ export function Shell({
   children: ReactNode;
 }) {
   const [more, setMore] = useState(false);
+  // One bell at a time (sidebar or phone corner), so it polls once. Unknown until mounted.
+  const [desktop, setDesktop] = useState<boolean | null>(null);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1024px)");
+    const update = () => {
+      setDesktop(query.matches);
+    };
+    update();
+    query.addEventListener("change", update);
+    return () => {
+      query.removeEventListener("change", update);
+    };
+  }, []);
   return (
     <ToastProvider>
       <div className="min-h-dvh lg:grid lg:grid-cols-[232px_1fr]">
-        <aside className="sticky top-0 hidden h-dvh flex-col gap-5 border-r border-border p-4 lg:flex">
-          <Link href="/app" className="px-3 pt-1 text-text" aria-label="Applyvue home">
-            <Logo size={24} />
-          </Link>
+        <aside className="sticky top-0 z-40 hidden h-dvh flex-col gap-5 border-r border-border p-4 lg:flex">
+          <div className="flex items-center justify-between pl-3">
+            <Link href="/app" className="pt-1 text-text" aria-label="Applyvue home">
+              <Logo size={24} />
+            </Link>
+            {desktop === true && <NotificationBell side="left" />}
+          </div>
           <button
             type="button"
             onClick={openPalette}
@@ -169,7 +186,13 @@ export function Shell({
         </aside>
 
         <div className="flex min-w-0 flex-col pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-0">
-          <main className="w-full max-w-[1280px] flex-1 px-4 pt-6 pb-8 sm:px-6 lg:px-8 lg:pt-10">
+          {/* On phones the sidebar is hidden; the bell sits at the top right instead. */}
+          {desktop === false && (
+            <div className="fixed top-3 right-3 z-30 rounded-card bg-overlay backdrop-blur-xl lg:hidden">
+              <NotificationBell />
+            </div>
+          )}
+          <main className="w-full max-w-[1280px] flex-1 px-4 pt-16 pb-8 sm:px-6 lg:px-8 lg:pt-10">
             {children}
           </main>
         </div>

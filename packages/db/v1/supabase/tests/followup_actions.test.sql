@@ -31,7 +31,9 @@ select is(
   (select chat_id from app.due_followups(date_trunc('day', now()) + interval '12 hours') where application_id = 'aaaaaaaa-0a00-4000-8000-000000000011'),
   null::bigint, 'with no chat when Telegram is not linked');
 update public.workspace_settings set reminder_email = false where workspace_id = :'ws_a';
-select is((select count(*)::int from app.due_followups(date_trunc('day', now()) + interval '12 hours') where application_id = 'aaaaaaaa-0a00-4000-8000-000000000011'), 0, 'nothing is due when email is off and no chat is linked');
+select is(
+  (select email from app.due_followups(date_trunc('day', now()) + interval '12 hours') where application_id = 'aaaaaaaa-0a00-4000-8000-000000000011'),
+  null, 'with email off it is still due, for the app alone');
 update public.followups set status = 'prompted' where id = 'aaaaaaaa-0f00-4000-8000-000000000011';
 
 set local role authenticated;

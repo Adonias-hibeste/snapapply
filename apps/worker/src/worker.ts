@@ -143,6 +143,10 @@ export async function startWorker(options: WorkerOptions): Promise<Worker> {
       "select app.delete_expired_link_tokens() as removed",
     );
     logger.info({ removed: row?.removed ?? 0 }, "expired link tokens removed");
+    const [old] = await db.query<{ removed: number }>(
+      "select app.delete_old_notifications() as removed",
+    );
+    logger.info({ removed: old?.removed ?? 0 }, "old notifications removed");
   });
 
   // Database notifications by channel, served by one listening connection.
