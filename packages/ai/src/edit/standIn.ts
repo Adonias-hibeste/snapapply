@@ -6,7 +6,7 @@ import { AiError, type StreamingProvider, type TextEvent, type TextRequest } fro
 const PASSAGE = /<passage>\n([\s\S]*)\n<\/passage>/;
 
 function standInChange(change: string, passage: string): string {
-  if (change.startsWith("Make it shorter")) {
+  if (change.startsWith("Make it clearly shorter")) {
     const sentences = passage.match(/[^.!?]+[.!?]*\s*/g) ?? [passage];
     return sentences
       .slice(0, Math.max(1, Math.ceil(sentences.length / 2)))

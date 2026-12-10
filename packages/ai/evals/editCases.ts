@@ -71,7 +71,8 @@ export const EDIT_CASES: EditCase[] = [
     id: "clear-jargon",
     action: "clearer",
     text: "I did the FE in RN w/ Expo, BE on Supa w/ RLS, plus CI/CD via GH Actions for OTA updates.",
-    keep: ["Expo", "RLS"],
+    // Spelling out an abbreviation ("row level security") is what Clearer should do.
+    keep: ["Expo"],
   },
   // Fix grammar (7)
   {

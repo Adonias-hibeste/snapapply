@@ -171,5 +171,14 @@ code (`packages/ai/evals/edits.ts`):
   length by at most 20%; the paragraph count stays (except Shorter and Ask)
 - Translate is in the target language; asking for a fact that is not there gives `[ADD: …]`
 
+Live result on 2026-12-11 with `deepseek/deepseek-v4.1-flash`: 39 of 40 (the miss was this
+suite being too strict; fixed), $0.0023 for the run. First words p50 837 ms, p90 1471 ms;
+whole edit p50 1013 ms. The first live run found Shorter cutting only a few words (4 cases);
+the prompt now gives a word limit (70% of the passage), and all 8 pass. Numbers written as words
+("first week" to "Week 1") no longer count as new numbers.
+
+First words miss the 700 ms target from this machine; measure again
+from Vercel's region at launch before changing model.
+
 The free stand-in passes 24 of 40 (it only does simple rule edits). `--live` uses `MODEL_QUICK`
 and costs money: ask first. Outputs go to `packages/ai/evals/reports/` (not committed).

@@ -4,7 +4,9 @@ import { z } from "zod";
 import type { StreamingProvider, TextEvent } from "../provider.js";
 
 export const QUICK_ACTIONS = {
-  shorter: "Make it shorter. Keep the meaning and every fact; cut filler and repetition.",
+  // "Shorter" alone gave a few words less; people expect a visibly shorter text.
+  shorter:
+    "Make it clearly shorter: about two thirds of its length. Keep the meaning and every fact; cut filler, hedges and repetition, and merge sentences where you can.",
   clearer: "Make it clearer and easier to follow. Simple sentences, one idea each.",
   confident: "Make it sound more confident. Remove hedging such as 'I think' or 'maybe'.",
   friendlier: "Make it friendlier and warmer, still professional.",
@@ -44,13 +46,18 @@ Output only the edited passage: no quotes, labels, notes or explanations.`;
 const tag = (name: string, text: string) =>
   `<${name}>\n${text.replaceAll(`</${name}>`, "")}\n</${name}>`;
 
+const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
 export function quickEditText(input: QuickEditInput): string {
   const change =
     input.action === "ask"
       ? `Follow the user's instruction: ${input.instruction ?? "improve it"}`
       : input.action === "translate"
         ? `Translate it into ${input.instruction ?? "English"}.`
-        : QUICK_ACTIONS[input.action];
+        : input.action === "shorter"
+          ? // A word count works better than "shorter" or "two thirds" with small models.
+            `${QUICK_ACTIONS.shorter} Use at most ${String(Math.max(3, Math.round(wordCount(input.text) * 0.7)))} words.`
+          : QUICK_ACTIONS[input.action];
   return [
     `Change: ${change}`,
     input.context && `Reference only, do not edit or repeat:\n${tag("reference", input.context)}`,

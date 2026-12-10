@@ -27,6 +27,18 @@ describe("editWarnings", () => {
     ]);
   });
 
+  it("counts numbers written as words as the same number", () => {
+    expect(
+      check(
+        "In the first week I set up. In the second week I build.",
+        "Week 1: set up. Week 2: build.",
+      ).warnings,
+    ).toEqual([]);
+    expect(check("In the first week.", "Week 3.").warnings).toEqual([
+      "Adds a number: 3. Check it is true.",
+    ]);
+  });
+
   it("collects [ADD: …] marks as facts the user must give", () => {
     expect(check("I can help.", "I have [ADD: years of Flutter] of Flutter work.")).toEqual({
       warnings: [],

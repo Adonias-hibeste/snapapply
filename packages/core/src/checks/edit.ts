@@ -21,6 +21,39 @@ const added = (before: string[], after: string[]) => {
   return [...new Set(after.filter((x) => !had.has(x)))];
 };
 
+// Numbers written as words count as the same number ("first week" to "Week 1").
+const NUMBER_WORDS: Record<string, string> = {
+  one: "1",
+  first: "1",
+  once: "1",
+  two: "2",
+  second: "2",
+  twice: "2",
+  three: "3",
+  third: "3",
+  four: "4",
+  fourth: "4",
+  five: "5",
+  fifth: "5",
+  six: "6",
+  sixth: "6",
+  seven: "7",
+  seventh: "7",
+  eight: "8",
+  eighth: "8",
+  nine: "9",
+  ninth: "9",
+  ten: "10",
+  tenth: "10",
+  eleven: "11",
+  twelve: "12",
+};
+const writtenNumbers = (text: string): string[] =>
+  (text.toLowerCase().match(/[a-z]+/g) ?? []).flatMap((w) => {
+    const n = NUMBER_WORDS[w];
+    return n ? [n] : [];
+  });
+
 export const ADD_MARK = /\[ADD:\s*([^\]]+)\]/g;
 
 export function editWarnings({ before, after, banned }: EditCheckInput): EditWarnings {
@@ -30,9 +63,10 @@ export function editWarnings({ before, after, banned }: EditCheckInput): EditWar
 
   const amounts = added(findAmounts(before), findAmounts(prose));
   if (amounts.length) warnings.push(`Adds an amount: ${amounts.join(", ")}. Check it is right.`);
-  const numbers = added(findNumbers(before), findNumbers(prose)).filter(
-    (n) => !amounts.some((a) => a.includes(n)),
-  );
+  const numbers = added(
+    [...findNumbers(before), ...writtenNumbers(before)],
+    findNumbers(prose),
+  ).filter((n) => !amounts.some((a) => a.includes(n)));
   if (numbers.length) warnings.push(`Adds a number: ${numbers.join(", ")}. Check it is true.`);
   const emails = added(findEmails(before), findEmails(prose));
   if (emails.length) warnings.push(`Adds an email: ${emails.join(", ")}.`);
