@@ -54,6 +54,37 @@ Each post as text and as a rendered screenshot, 32 runs.
 Every model compared misread a code mixing `0/O` and `1/l` from a screenshot. Such values
 are therefore confirmed with the user whatever confidence the model reports.
 
+## v1: reading, matching and fit (`pnpm eval:v1`)
+
+30 made-up posts (`apps/worker/evals/posts.json`) against a made-up freelancer with 8 projects
+(`library.json`): all six channels, a recruiter reply, a non-job, a scam, unpaid work, low pay,
+an on-site visa limit, a passed deadline, a vague post, Amharic mixed with English, and jobs
+that do not fit (iOS, data science, Java, WordPress). Each post lists the fields it should
+yield, the projects that count as the right match, the verdicts that count as right and the
+red flags it contains. A unit test checks every expected name and email is in its post
+character for character.
+
+The runner uses the real `match_projects()` on the local stack inside a rolled-back
+transaction, as a signed-in user, so row-level security applies. Without `--live` the reader
+and judge are the free stand-in rules, so only matching is a real measurement. `--live` uses
+the model through OpenRouter and costs money: ask first.
+
+Free run, 2026-12-10:
+
+| Measure                                       | Result                  |
+| --------------------------------------------- | ----------------------- |
+| Best project ranked first (true requirements) | 21/22                   |
+| Best project in the top 3                     | 22/22                   |
+| Reading, verdicts, red flags                  | not measured (stand-in) |
+
+The miss: "Build an Uber clone with Flutter" ranked SalonBook above the delivery app, because
+the post never says delivery or tracking. Text search does not know synonyms; good tags help,
+and embeddings would fix it (D47).
+
+Two posts (`low-pay-store`, `unrealistic-clone`) expect Maybe or Skip although the rules take
+only 10 off per red flag, so a strong match with a flag still scores Apply. A live run will show
+whether the flag penalty should be larger.
+
 ## What the evaluations changed
 
 | Observed                                                                        | Change                                                                |

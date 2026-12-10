@@ -14,7 +14,8 @@
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "dev:local": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env scripts/dev-local.ts"
+    "dev:local": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env scripts/dev-local.ts",
+    "eval": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env evals/run.ts"
   },
   "dependencies": {
     "@applyvue/ai": "workspace:*",

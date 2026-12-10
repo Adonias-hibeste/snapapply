@@ -1,0 +1,100 @@
+{
+  "about": "A made-up freelancer, so anyone can rerun this. Not a real person.",
+  "facts": [
+    { "key": "identity.name", "section": "identity", "label": "Name", "value": "Noa Tesfaye" },
+    {
+      "key": "identity.title",
+      "section": "identity",
+      "label": "Title",
+      "value": "Mobile and web developer"
+    },
+    { "key": "skills.flutter", "section": "skills", "label": "", "value": "Flutter and Dart" },
+    { "key": "skills.firebase", "section": "skills", "label": "", "value": "Firebase" },
+    {
+      "key": "skills.supabase",
+      "section": "skills",
+      "label": "",
+      "value": "Supabase and PostgreSQL"
+    },
+    {
+      "key": "skills.nextjs",
+      "section": "skills",
+      "label": "",
+      "value": "Next.js, React and TypeScript"
+    },
+    { "key": "skills.node", "section": "skills", "label": "", "value": "Node.js" },
+    { "key": "skills.shopify", "section": "skills", "label": "", "value": "Shopify and Liquid" },
+    {
+      "key": "experience.years",
+      "section": "experience",
+      "label": "Years",
+      "value": "4 years of freelance work"
+    }
+  ],
+  "projects": [
+    {
+      "key": "salonbook",
+      "title": "SalonBook",
+      "built": "A booking app for a salon chain, with appointment reminders",
+      "result": "Used by 6 salons",
+      "stack": ["Flutter", "Supabase"],
+      "tags": ["booking", "appointments", "mobile-app"]
+    },
+    {
+      "key": "quickcart",
+      "title": "QuickCart",
+      "built": "A food delivery app with live order tracking on a map",
+      "result": "",
+      "stack": ["Flutter", "Firebase", "Google Maps"],
+      "tags": ["delivery", "maps", "tracking", "mobile-app"]
+    },
+    {
+      "key": "shopwave",
+      "title": "ShopWave",
+      "built": "A custom Shopify theme for a clothing brand",
+      "result": "",
+      "stack": ["Shopify", "Liquid"],
+      "tags": ["ecommerce", "shopify", "theme"]
+    },
+    {
+      "key": "leadbot",
+      "title": "LeadBot",
+      "built": "A WhatsApp sales agent that answers leads with OpenAI",
+      "result": "Replies within a minute",
+      "stack": ["Next.js", "Supabase", "OpenAI"],
+      "tags": ["ai-agent", "whatsapp", "chatbot", "real-estate"]
+    },
+    {
+      "key": "invoicely",
+      "title": "Invoicely",
+      "built": "A SaaS invoicing dashboard with Stripe subscriptions",
+      "result": "",
+      "stack": ["Next.js", "TypeScript", "PostgreSQL", "Stripe"],
+      "tags": ["saas", "dashboard", "payments", "subscriptions"]
+    },
+    {
+      "key": "payrecon",
+      "title": "PayRecon",
+      "built": "A payment reconciliation API for a fintech",
+      "result": "",
+      "stack": ["Node.js", "PostgreSQL"],
+      "tags": ["api", "backend", "payments", "fintech"]
+    },
+    {
+      "key": "launchsite",
+      "title": "LaunchSite",
+      "built": "Fast marketing landing pages with good SEO",
+      "result": "",
+      "stack": ["Next.js", "Tailwind"],
+      "tags": ["landing-page", "marketing", "seo"]
+    },
+    {
+      "key": "pricewatch",
+      "title": "PriceWatch",
+      "built": "A scraper that collects prices from supplier sites every night",
+      "result": "",
+      "stack": ["Node.js", "Playwright"],
+      "tags": ["scraping", "automation", "data"]
+    }
+  ]
+}

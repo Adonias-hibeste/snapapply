@@ -4,5 +4,5 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: { conditions: ["@applyvue/source", "import", "node", "default"] },
   ssr: { resolve: { conditions: ["@applyvue/source", "import", "node", "default"] } },
-  test: { include: ["src/**/*.test.ts"], environment: "node" },
+  test: { include: ["src/**/*.test.ts", "evals/**/*.test.ts"], environment: "node" },
 });

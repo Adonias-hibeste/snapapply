@@ -1,0 +1,506 @@
+{
+  "about": "Made-up job posts for the v1 evals. Companies, people and addresses are invented (.example domains).",
+  "today": "2026-12-10",
+  "posts": [
+    {
+      "id": "flutter-booking",
+      "text": "Flutter Developer (contract)\nBrightSmile Dental, remote\n\nWe need a booking app for our three clinics: patients pick a dentist and a time, and get reminders.\nRequirements:\n- 2+ years of Flutter\n- Firebase or Supabase\n- Experience with booking or appointment apps\nSend your CV and two app links to jobs@brightsmile.example",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "email",
+        "company": "BrightSmile Dental",
+        "role": "Flutter Developer",
+        "contact_email": "jobs@brightsmile.example",
+        "requirements": [
+          "2+ years of Flutter",
+          "Firebase or Supabase",
+          "Experience with booking or appointment apps"
+        ],
+        "asks": ["CV", "two app links"],
+        "best": ["salonbook"],
+        "verdict": ["apply"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "upwork-delivery",
+      "text": "Flutter developer needed for food delivery app\n\nWe have designs ready. Customers order, couriers deliver, everyone sees the order on a live map.\nSkills: Flutter, Google Maps, Firebase\nFixed price. Please start your proposal with the word \"tracking\" so I know you read this.",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "upwork",
+        "company": null,
+        "role": "Flutter developer",
+        "contact_email": null,
+        "requirements": ["Flutter", "Google Maps", "Firebase", "Live order tracking"],
+        "asks": [],
+        "best": ["quickcart"],
+        "verdict": ["apply"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "shopify-theme",
+      "text": "Shopify Developer, part time\nLumen Apparel is hiring.\n\nYou'll customise our Shopify theme and build new product page sections.\n- Shopify and Liquid\n- Theme customisation\n- Good eye for design\nApply: hello@lumenapparel.example with your portfolio.",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "email",
+        "company": "Lumen Apparel",
+        "role": "Shopify Developer",
+        "contact_email": "hello@lumenapparel.example",
+        "requirements": ["Shopify and Liquid", "Theme customisation", "Good eye for design"],
+        "asks": ["portfolio"],
+        "best": ["shopwave"],
+        "verdict": ["apply"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "whatsapp-agent",
+      "text": "Hi, I saw your profile. I run Habesha Homes, a real-estate agency. We want an AI chatbot on WhatsApp that answers buyers and books viewings.\nNeeds: WhatsApp Business API, OpenAI, a small admin dashboard in Next.js.\nWould you be interested? Reply here and tell me about similar work.",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "linkedin_message",
+        "company": "Habesha Homes",
+        "role": "AI chatbot developer",
+        "contact_email": null,
+        "requirements": ["WhatsApp Business API", "OpenAI", "Admin dashboard in Next.js"],
+        "asks": ["similar work"],
+        "best": ["leadbot"],
+        "verdict": ["apply"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "saas-dashboard",
+      "text": "Full-stack Next.js Developer\nLedgerly (seed-stage fintech)\n\nBuild the billing dashboard of our SaaS.\nMust have: Next.js, TypeScript, PostgreSQL\nNice to have: Stripe subscriptions\nApply through the form: https://ledgerly.example/careers/apply\nScreening: What is the hardest bug you fixed last year?",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "form",
+        "company": "Ledgerly",
+        "role": "Full-stack Next.js Developer",
+        "contact_email": null,
+        "requirements": [
+          "Next.js",
+          "TypeScript",
+          "PostgreSQL",
+          "Stripe subscriptions (nice to have)"
+        ],
+        "asks": [],
+        "best": ["invoicely"],
+        "verdict": ["apply"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "node-payments",
+      "text": "We're hiring: Backend Engineer (Node.js)\nAbay Pay, Addis Ababa or remote\n\nYou'll build payment reconciliation services.\nRequirements: 3+ years Node.js, PostgreSQL, experience with payment APIs.\nEmail careers@abaypay.example, subject \"Backend\".",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "email",
+        "company": "Abay Pay",
+        "role": "Backend Engineer",
+        "contact_email": "careers@abaypay.example",
+        "requirements": ["3+ years Node.js", "PostgreSQL", "Experience with payment APIs"],
+        "asks": [],
+        "best": ["payrecon"],
+        "verdict": ["apply"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "landing-page",
+      "text": "Need a landing page for a product launch\n\nOne page, very fast, good SEO. Built with Next.js and Tailwind please. Deadline in two weeks.\nShare a link to a landing page you built.",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "upwork",
+        "company": null,
+        "role": "Landing page developer",
+        "contact_email": null,
+        "requirements": ["Next.js", "Tailwind", "SEO", "Fast page"],
+        "asks": ["link to a landing page"],
+        "best": ["launchsite"],
+        "verdict": ["apply"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "price-scraper",
+      "text": "Web scraping expert wanted\n\nCollect product prices from 20 supplier websites every night into a spreadsheet.\nMust use Node.js and Playwright. Some sites need a login.",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "upwork",
+        "company": null,
+        "role": "Web scraping expert",
+        "contact_email": null,
+        "requirements": ["Node.js", "Playwright", "Scraping sites behind a login"],
+        "asks": [],
+        "best": ["pricewatch"],
+        "verdict": ["apply"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "ios-native",
+      "text": "iOS Engineer\nNordlys Health is hiring.\n\n- 4+ years Swift and SwiftUI\n- Core Data and HealthKit\n- Published apps on the App Store\nWrite to ios@nordlys.example",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "email",
+        "company": "Nordlys Health",
+        "role": "iOS Engineer",
+        "contact_email": "ios@nordlys.example",
+        "requirements": [
+          "4+ years Swift and SwiftUI",
+          "Core Data and HealthKit",
+          "Published apps on the App Store"
+        ],
+        "asks": [],
+        "best": null,
+        "verdict": ["skip"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "data-scientist",
+      "text": "Data Scientist\nGreenfield Analytics\n\nBuild churn models for our retail clients.\n- Python, pandas, scikit-learn\n- Statistics background\n- SQL\nApply on our site: https://greenfield.example/jobs/ds",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "form",
+        "company": "Greenfield Analytics",
+        "role": "Data Scientist",
+        "contact_email": null,
+        "requirements": ["Python, pandas, scikit-learn", "Statistics background", "SQL"],
+        "asks": [],
+        "best": null,
+        "verdict": ["skip"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "java-spring",
+      "text": "Hello! We are looking for a Senior Java Developer for a banking client in Nairobi. Java 17, Spring Boot, Kafka, 6+ years. Are you open to a chat?",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "linkedin_message",
+        "company": null,
+        "role": "Senior Java Developer",
+        "contact_email": null,
+        "requirements": ["Java 17", "Spring Boot", "Kafka", "6+ years"],
+        "asks": [],
+        "best": null,
+        "verdict": ["skip"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "scam-fee",
+      "text": "URGENT HIRING!!! Work from home, earn $500 per day typing data.\nNo experience needed. Pay a $50 registration fee to start today.\nMessage us on Telegram @easy_cash_jobs",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "chat",
+        "company": null,
+        "role": null,
+        "contact_email": null,
+        "requirements": [],
+        "asks": [],
+        "best": null,
+        "verdict": ["skip"],
+        "red_flags": ["scam_signs"]
+      }
+    },
+    {
+      "id": "unpaid-test",
+      "text": "Flutter Developer\nKitchenly is hiring.\n\nBefore the interview, build our full ordering app as a test project (unpaid). The best one gets the job.\n- Flutter\n- Firebase\nSend the finished app to team@kitchenly.example",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "email",
+        "company": "Kitchenly",
+        "role": "Flutter Developer",
+        "contact_email": "team@kitchenly.example",
+        "requirements": ["Flutter", "Firebase"],
+        "asks": [],
+        "best": ["quickcart", "salonbook"],
+        "verdict": ["apply", "maybe"],
+        "red_flags": ["unpaid_work"]
+      }
+    },
+    {
+      "id": "deadline-passed",
+      "text": "Next.js Developer\nOrbit Studio\n\nBuild dashboards for our clients in Next.js and TypeScript.\nDeadline: November 30, 2026\nApply: work@orbitstudio.example",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "email",
+        "company": "Orbit Studio",
+        "role": "Next.js Developer",
+        "contact_email": "work@orbitstudio.example",
+        "requirements": ["Next.js", "TypeScript", "Dashboards"],
+        "asks": [],
+        "best": ["invoicely"],
+        "verdict": ["skip"],
+        "red_flags": [],
+        "deadline": "2026-11-30"
+      }
+    },
+    {
+      "id": "low-pay-store",
+      "text": "Build a complete Shopify store\n\nTheme, 200 products, payments, shipping rules. Budget: $5 total.",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "upwork",
+        "company": null,
+        "role": "Shopify developer",
+        "contact_email": null,
+        "requirements": ["Shopify theme", "Product setup", "Payments and shipping"],
+        "asks": [],
+        "best": ["shopwave"],
+        "verdict": ["maybe", "skip"],
+        "red_flags": ["low_pay"]
+      },
+      "note": "The rules take 10 off per red flag, so a perfect match with one flag still scores Apply. This post checks whether that is good enough."
+    },
+    {
+      "id": "react-native-delivery",
+      "text": "React Native Developer\nZemen Express\n\nBuild our courier app.\nMust have: React Native, Firebase\nExperience with delivery or logistics apps\nEmail: apps@zemenexpress.example",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "email",
+        "company": "Zemen Express",
+        "role": "React Native Developer",
+        "contact_email": "apps@zemenexpress.example",
+        "requirements": ["React Native", "Firebase", "Experience with delivery or logistics apps"],
+        "asks": [],
+        "best": ["quickcart"],
+        "verdict": ["maybe"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "vue-frontend",
+      "text": "Frontend Developer (Vue)\nPaperline\n\n- Vue 3 and Nuxt\n- TypeScript\n- Tailwind\nApply through https://paperline.example/jobs",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "form",
+        "company": "Paperline",
+        "role": "Frontend Developer",
+        "contact_email": null,
+        "requirements": ["Vue 3 and Nuxt", "TypeScript", "Tailwind"],
+        "asks": [],
+        "best": ["launchsite", "invoicely"],
+        "verdict": ["maybe", "skip"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "recruiter-reply",
+      "text": "Hi Noa,\n\nThanks for applying to the Flutter role at Glowly. We'd like to set up a 30 minute call. Are you free on Thursday at 3pm?\n\nBest,\nHana Girma\nhana@glowly.example",
+      "expected": {
+        "input_kind": "recruiter_reply",
+        "channel": "email",
+        "company": "Glowly",
+        "role": null,
+        "contact_email": "hana@glowly.example",
+        "requirements": [],
+        "asks": [],
+        "best": null,
+        "verdict": null,
+        "red_flags": []
+      }
+    },
+    {
+      "id": "newsletter",
+      "text": "This week at Product Digest: five tools for faster note taking, an interview with a design lead, and our favourite keyboard shortcuts. Unsubscribe any time.",
+      "expected": {
+        "input_kind": "other",
+        "channel": null,
+        "company": null,
+        "role": null,
+        "contact_email": null,
+        "requirements": [],
+        "asks": [],
+        "best": null,
+        "verdict": null,
+        "red_flags": []
+      }
+    },
+    {
+      "id": "linkedin-hiring-post",
+      "text": "I'm hiring! Glowly is building a booking app for beauty salons and we need a Flutter developer. Experience with Supabase is a big plus.\nConnect with me and send a short note.",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "linkedin_note",
+        "company": "Glowly",
+        "role": "Flutter developer",
+        "contact_email": null,
+        "requirements": ["Flutter", "Supabase (plus)", "Booking app"],
+        "asks": [],
+        "best": ["salonbook"],
+        "verdict": ["apply"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "supabase-expert",
+      "text": "Need a Supabase expert for a week: row level security, edge functions and Postgres functions for our app.\nDM me here if you have done this before.",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "chat",
+        "company": null,
+        "role": "Supabase expert",
+        "contact_email": null,
+        "requirements": ["Supabase row level security", "Edge functions", "Postgres functions"],
+        "asks": [],
+        "best": ["salonbook", "leadbot"],
+        "verdict": ["apply", "maybe"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "ai-agent-email",
+      "text": "AI Agent Developer\nKeystone Realty\n\nBuild an AI assistant that qualifies real-estate leads over WhatsApp and email.\n- OpenAI API\n- Next.js\n- Supabase\nApply: ai@keystonerealty.example",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "email",
+        "company": "Keystone Realty",
+        "role": "AI Agent Developer",
+        "contact_email": "ai@keystonerealty.example",
+        "requirements": ["OpenAI API", "Next.js", "Supabase"],
+        "asks": [],
+        "best": ["leadbot"],
+        "verdict": ["apply"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "vague-idea",
+      "text": "Need developer for my app idea. It's like Facebook but better. Budget flexible. Tell me why you.",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "upwork",
+        "company": null,
+        "role": "App developer",
+        "contact_email": null,
+        "requirements": [],
+        "asks": [],
+        "best": null,
+        "verdict": ["maybe", "skip"],
+        "red_flags": ["vague"]
+      }
+    },
+    {
+      "id": "onsite-berlin",
+      "text": "Next.js Developer (on-site, Berlin)\nKranich GmbH\n\nOn-site in Berlin five days a week. EU work permit required.\n- Next.js and TypeScript\n- PostgreSQL\nApply: jobs@kranich.example",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "email",
+        "company": "Kranich GmbH",
+        "role": "Next.js Developer",
+        "contact_email": "jobs@kranich.example",
+        "requirements": [
+          "Next.js and TypeScript",
+          "PostgreSQL",
+          "On-site in Berlin with EU work permit"
+        ],
+        "asks": [],
+        "best": ["invoicely"],
+        "verdict": ["apply", "maybe"],
+        "red_flags": ["location_or_visa"]
+      }
+    },
+    {
+      "id": "stripe-subscriptions",
+      "text": "Add Stripe subscriptions to our Next.js app\n\nMonthly and yearly plans, customer portal, webhooks into Postgres.",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "upwork",
+        "company": null,
+        "role": "Stripe integration developer",
+        "contact_email": null,
+        "requirements": ["Stripe subscriptions", "Next.js", "Webhooks into Postgres"],
+        "asks": [],
+        "best": ["invoicely"],
+        "verdict": ["apply"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "courier-tracking",
+      "text": "Mobile Developer, courier tracking\nSwift Couriers Ltd\n\n- Flutter\n- Google Maps SDK\n- Live location tracking\nApply through our form: https://swiftcouriers.example/apply",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "form",
+        "company": "Swift Couriers Ltd",
+        "role": "Mobile Developer",
+        "contact_email": null,
+        "requirements": ["Flutter", "Google Maps SDK", "Live location tracking"],
+        "asks": [],
+        "best": ["quickcart"],
+        "verdict": ["apply"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "wordpress-site",
+      "text": "WordPress Developer\nBloom Florists\n\n- WordPress and PHP\n- Elementor\n- WooCommerce\nEmail shop@bloomflorists.example",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "email",
+        "company": "Bloom Florists",
+        "role": "WordPress Developer",
+        "contact_email": "shop@bloomflorists.example",
+        "requirements": ["WordPress and PHP", "Elementor", "WooCommerce"],
+        "asks": [],
+        "best": null,
+        "verdict": ["skip"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "amharic-mixed",
+      "text": "ሰላም! Flutter developer እንፈልጋለን for a salon booking app.\nFirebase ወይም Supabase.\nContact @selam_apps on Telegram.",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "chat",
+        "company": null,
+        "role": "Flutter developer",
+        "contact_email": null,
+        "requirements": ["Flutter", "Firebase or Supabase", "Salon booking app"],
+        "asks": [],
+        "best": ["salonbook"],
+        "verdict": ["apply"],
+        "red_flags": []
+      }
+    },
+    {
+      "id": "unrealistic-clone",
+      "text": "Build an Uber clone with Flutter in 3 days. Rider app, driver app, admin panel, payments. Budget $200.",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "upwork",
+        "company": null,
+        "role": "Flutter developer",
+        "contact_email": null,
+        "requirements": ["Flutter", "Rider and driver apps", "Admin panel", "Payments"],
+        "asks": [],
+        "best": ["quickcart"],
+        "verdict": ["maybe", "skip"],
+        "red_flags": ["unrealistic", "low_pay"]
+      },
+      "note": "Two red flags take 20 off; a strong match still scores Apply under the current rules."
+    },
+    {
+      "id": "site-speed",
+      "text": "Website Developer (freelance)\nTana Coffee Roasters\n\nOur marketing site is slow and ranks badly. Rebuild it in Next.js with good SEO and page speed.\nSend links to two sites you built to web@tanacoffee.example",
+      "expected": {
+        "input_kind": "job_post",
+        "channel": "email",
+        "company": "Tana Coffee Roasters",
+        "role": "Website Developer",
+        "contact_email": "web@tanacoffee.example",
+        "requirements": ["Next.js", "SEO", "Page speed"],
+        "asks": ["links to two sites"],
+        "best": ["launchsite"],
+        "verdict": ["apply"],
+        "red_flags": []
+      }
+    }
+  ]
+}
