@@ -20,6 +20,7 @@ import { ProfileStore } from "@applyvue/core/profile/store";
 import type { ProfileDocs } from "@applyvue/core/profile/docs";
 import type { AiProvider } from "@applyvue/ai/provider";
 import { DatabaseDocs } from "@applyvue/db/databaseDocs";
+import { LinkedRepository } from "@applyvue/db/v1/applications";
 import { libraryForChat } from "@applyvue/db/v1/library";
 import { FileDocs } from "@applyvue/db/fileDocs";
 
@@ -32,6 +33,8 @@ export interface App {
   draftFollowUp: (id: string) => Promise<void>;
   // The model provider, shared with the v1 worker for reading library sources.
   provider: AiProvider;
+  // True once jobs live on the v1 schema, where the worker sends the reminders.
+  oldRemindersPaused: () => Promise<boolean>;
 }
 
 // The companion app needs a public https address, because Telegram only opens Mini Apps over https.
@@ -76,6 +79,13 @@ export function buildApp(env: Env, logger: Logger): App {
     env.SUPABASE_V1_URL && env.SUPABASE_V1_SECRET_KEY
       ? createV1Db(env.SUPABASE_V1_URL, env.SUPABASE_V1_SECRET_KEY)
       : undefined;
+  // Jobs and drafts go to the v1 schema (the web tracker) once the owner's chat is linked.
+  const linked = v1
+    ? new LinkedRepository(repo, v1, env.OWNER_TELEGRAM_ID, (err) => {
+        logger.warn({ err }, "v1 link lookup failed; keeping the last answer");
+      })
+    : undefined;
+  if (linked) repo = linked;
   const store = new ProfileStore(
     source === "database" && databaseDocs ? databaseDocs : new FileDocs(env.PROFILE_DIR),
     v1 ? libraryForChat(v1, env.OWNER_TELEGRAM_ID) : undefined,
@@ -146,5 +156,13 @@ export function buildApp(env: Env, logger: Logger): App {
     return Promise.resolve();
   };
 
-  return { bot, intake, repo, appUrl: appUrlFor(env), draftFollowUp, provider };
+  return {
+    bot,
+    intake,
+    repo,
+    appUrl: appUrlFor(env),
+    draftFollowUp,
+    provider,
+    oldRemindersPaused: () => linked?.usesV1() ?? Promise.resolve(false),
+  };
 }

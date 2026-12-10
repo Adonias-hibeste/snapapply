@@ -369,7 +369,31 @@ Built so far (M1 step 6), in `apps/worker`, started inside the bot process when
 
 All queues use the `exclusive` policy: one queued or running job per key. The worker's functions
 live in the `app` schema, which the API does not expose, and only the database owner can run them.
-The owner's old reminders (`apps/bot/src/scheduler/followups.ts`) keep running until the cut-over.
+The owner's old reminders (`apps/bot/src/scheduler/followups.ts`) run only while the owner's chat
+is not linked; after that the worker sends them, with the bot's Draft follow-up, No reply and
+Snooze buttons.
+
+## Cut-over of the bot (M1 step 7)
+
+`LinkedRepository` (`packages/db/src/v1/applications.ts`) is the bot's store. It checks at most
+once a minute whether the owner's chat is in `telegram_links`. Until it is, everything goes to the
+old database as before. Once it is, `V1Repository` writes there instead, so the web tracker shows
+every job the bot drafts:
+
+- A bot job is a `jobs` row plus one `applications` row; the bot's job id is the application id.
+  `jobs.extraction` holds what the web shows and the bot's full extraction under `job`; each
+  `drafts.content` holds the web fields and the bot's full draft under `draft`, so both read back
+  unchanged.
+- Statuses map to stages: offer is won, rejected and no reply are lost with the reason
+  "Rejected" or "No reply". Stage changes go through `set_application_stage`, the function the
+  web app uses, so follow-ups are scheduled and cancelled the same way.
+- If the link lookup fails the last answer is kept, so a network blip does not split the history.
+
+`import:history <email> --hosted` copies the old jobs, drafts, status changes, a pending reminder
+and the bot's message links into the workspace with their original dates. It checks first that
+every job reads back unchanged and writes nothing otherwise; jobs carry `imported_from`, so a
+rerun only adds new ones. Run it after linking the chat, so nothing is created in the old
+database afterwards.
 
 ## Documents and PDF
 

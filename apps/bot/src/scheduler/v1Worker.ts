@@ -3,12 +3,13 @@ import type { Logger } from "pino";
 import type { AiProvider } from "@applyvue/ai/provider";
 import { pdfText, storageDownloader } from "@applyvue/worker/sources/files";
 import { startWorker, type Worker } from "@applyvue/worker/worker";
+import { reminderKeyboard } from "../bot/tracking.js";
 import type { Env } from "../config/env.js";
 
 /**
  * Starts the v1 background worker inside this process when its database is configured. It sends
- * reminders for accounts linked on the web app; the owner's old reminders keep running from
- * scheduler/followups.ts until the cut-over.
+ * reminders for accounts linked on the web app, the owner's included once their chat is linked;
+ * until then the owner's reminders come from scheduler/followups.ts.
  */
 export async function startV1Worker(
   env: Env,
@@ -32,9 +33,16 @@ export async function startV1Worker(
             pdfText,
           }
         : undefined,
-    notify: ({ chatId, text, url }) =>
-      api.sendMessage(chatId, text, {
-        ...(url ? { reply_markup: new InlineKeyboard().url("Open in Applyvue", url) } : {}),
-      }),
+    notify: ({ chatId, applicationId, text, url }) => {
+      // The owner's chat drafts from Telegram, so it gets the same buttons as the old reminders.
+      const keyboard =
+        applicationId && chatId === String(env.OWNER_TELEGRAM_ID)
+          ? reminderKeyboard(applicationId).row()
+          : new InlineKeyboard();
+      if (url) keyboard.url("Open in Applyvue", url);
+      return api.sendMessage(chatId, text, {
+        ...(keyboard.inline_keyboard.flat().length ? { reply_markup: keyboard } : {}),
+      });
+    },
   });
 }

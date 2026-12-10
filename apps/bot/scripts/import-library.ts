@@ -11,38 +11,13 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { factsFromMarkdown, projectsFromProofs } from "@applyvue/core/library";
-import { createV1Db } from "@applyvue/db/v1/client";
 import { importLibrary } from "@applyvue/db/v1/library";
 import { loadEnv } from "../src/config/env.js";
+import { v1Account } from "./v1Account.js";
 
 const args = process.argv.slice(2).filter((a) => a !== "--");
-const email = args.find((a) => !a.startsWith("--"));
-const hosted = args.includes("--hosted");
 const env = loadEnv();
-const url = env.SUPABASE_V1_URL ?? "";
-const key = env.SUPABASE_V1_SECRET_KEY ?? "";
-if (!email || !url || !key) {
-  throw new Error(
-    "usage: import:library <email> [--hosted], with SUPABASE_V1_URL and SUPABASE_V1_SECRET_KEY set",
-  );
-}
-// A hosted project is only written to when asked for by name.
-const local = /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(url);
-if (!local && !hosted) throw new Error(`${url} is not local; pass --hosted to import there.`);
-if (local && hosted) throw new Error("--hosted was passed but SUPABASE_V1_URL is local.");
-
-const db = createV1Db(url, key);
-const { data: users, error: usersError } = await db.auth.admin.listUsers({ perPage: 1000 });
-if (usersError) throw usersError;
-const user = users.users.find((u) => u.email?.toLowerCase() === email.toLowerCase());
-if (!user) throw new Error("No account with that email: sign in to the web app once first.");
-const { data: member, error: memberError } = await db
-  .from("members")
-  .select("workspace_id")
-  .eq("user_id", user.id)
-  .eq("role", "owner")
-  .single();
-if (memberError) throw new Error(`workspace lookup failed: ${memberError.code}`);
+const { db, workspaceId } = await v1Account(env, args, "import:library <email> [--hosted]");
 
 const [me, proofs] = await Promise.all([
   readFile(join(env.PROFILE_DIR, "me.md"), "utf8"),
@@ -50,7 +25,7 @@ const [me, proofs] = await Promise.all([
 ]);
 const facts = factsFromMarkdown(me);
 const projects = projectsFromProofs(proofs);
-const added = await importLibrary(db, member.workspace_id, facts, projects);
+const added = await importLibrary(db, workspaceId, facts, projects);
 
 console.log(
   `facts: ${String(added.facts)} added, ${String(facts.length - added.facts)} already there`,

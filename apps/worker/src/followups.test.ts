@@ -64,6 +64,7 @@ describe("promptFollowup", () => {
     ).resolves.toBe(true);
     expect(notify).toHaveBeenCalledWith({
       chatId: "700",
+      applicationId: "a1",
       text: "No reply from Acme in 4 days. Want a short follow-up?",
       url: "https://app.test/app/applications/a1",
     });

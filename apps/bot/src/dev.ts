@@ -10,7 +10,7 @@ import { PACKAGE_ROOT } from "./paths.js";
 
 const env = loadEnv();
 const logger = createLogger({ level: env.LOG_LEVEL, pretty: true });
-const { bot, repo, draftFollowUp, provider } = buildApp(env, logger);
+const { bot, repo, draftFollowUp, provider, oldRemindersPaused } = buildApp(env, logger);
 
 await assertDatabaseReady(repo);
 const { url: liveWebhook } = await bot.api.getWebhookInfo();
@@ -49,6 +49,7 @@ startFollowupScheduler(
   repo,
   (text, keyboard) => bot.api.sendMessage(env.OWNER_TELEGRAM_ID, text, { reply_markup: keyboard }),
   logger,
+  oldRemindersPaused,
 );
 
 await bot.start({

@@ -50,12 +50,15 @@ export function startFollowupScheduler(
   repo: Repository,
   notify: Notify,
   logger: Logger,
+  // True while the v1 worker sends the reminders instead (the owner's chat is linked).
+  paused: () => Promise<boolean> = () => Promise.resolve(false),
 ): () => void {
   let running = false;
   const tick = async () => {
     if (running) return;
     running = true;
     try {
+      if (await paused()) return;
       const asked = await runFollowups(repo, notify);
       if (asked) logger.info({ asked }, "follow-up reminders sent");
     } catch (error) {

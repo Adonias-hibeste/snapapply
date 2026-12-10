@@ -22,6 +22,8 @@ export interface Db {
 
 export interface Reminder {
   chatId: string;
+  /** Set for follow-up reminders, so the bot can add its buttons. */
+  applicationId?: string | undefined;
   text: string;
   /** Link to the application in the web app, when the app URL is known. */
   url?: string | undefined;
@@ -64,6 +66,7 @@ export async function promptFollowup(
     if (!row?.marked) return false;
     await notify({
       chatId: due.chat_id,
+      applicationId: due.application_id,
       text: reminderText(due, options.now ?? new Date()),
       url: options.appUrl
         ? new URL(`/app/applications/${due.application_id}`, options.appUrl).toString()

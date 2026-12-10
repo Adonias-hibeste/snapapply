@@ -15,7 +15,10 @@ if (!env.TELEGRAM_WEBHOOK_SECRET) {
   throw new Error("TELEGRAM_WEBHOOK_SECRET is required for webhook mode");
 }
 
-const { bot, intake, repo, appUrl, draftFollowUp, provider } = buildApp(env, logger);
+const { bot, intake, repo, appUrl, draftFollowUp, provider, oldRemindersPaused } = buildApp(
+  env,
+  logger,
+);
 await assertDatabaseReady(repo);
 await bot.init();
 
@@ -63,6 +66,7 @@ startFollowupScheduler(
   repo,
   (text, keyboard) => bot.api.sendMessage(env.OWNER_TELEGRAM_ID, text, { reply_markup: keyboard }),
   logger,
+  oldRemindersPaused,
 );
 
 // A worker that cannot start (database down, bad URL) must not take the bot down with it.
