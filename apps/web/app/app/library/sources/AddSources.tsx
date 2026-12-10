@@ -5,7 +5,7 @@ import { FileText, Globe, PencilLine } from "lucide-react";
 import { Button } from "@applyvue/ui/Button";
 import { useToast } from "@applyvue/ui/toast";
 import type { FormState } from "@/lib/library/actions";
-import { addText, addWebsite, uploadCv } from "@/lib/library/sourceActions";
+import { addText, addWebsite, finishCvUpload, startCvUpload } from "@/lib/library/sourceActions";
 
 const input =
   "w-full rounded-card border border-border bg-surface px-3 text-body outline-none transition-colors placeholder:text-muted focus:border-accent";
@@ -31,6 +31,34 @@ function useSourceForm(action: Action, done: string) {
     });
   };
   return { state, pending, ref, onSubmit };
+}
+
+/** Runs in the browser: gets an upload link, sends the PDF to storage, then has it checked. */
+async function uploadCv(_prev: FormState, form: FormData): Promise<FormState> {
+  const file = form.get("cv");
+  if (!(file instanceof File) || file.size === 0) {
+    return { status: "error", message: "Choose your CV as a PDF." };
+  }
+  const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+  if (String.fromCharCode(...head) !== "%PDF-") {
+    return { status: "error", message: "That file is not a PDF." };
+  }
+  const start = await startCvUpload(file.size);
+  if (!start.ok) return { status: "error", message: start.error };
+  try {
+    const res = await fetch(start.url, {
+      method: "PUT",
+      headers: { "content-type": "application/pdf", "x-upsert": "false" },
+      body: file,
+    });
+    if (!res.ok) throw new Error(String(res.status));
+  } catch {
+    return {
+      status: "error",
+      message: "Couldn't upload the PDF. Check your connection and try again.",
+    };
+  }
+  return finishCvUpload(start.id, file.name);
 }
 
 function Panel({

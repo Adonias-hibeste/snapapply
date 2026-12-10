@@ -67,33 +67,46 @@ export async function addText(_prev: FormState, form: FormData): Promise<FormSta
   return { status: "saved" };
 }
 
-export async function uploadCv(_prev: FormState, form: FormData): Promise<FormState> {
-  const file = form.get("cv");
-  if (!(file instanceof File) || file.size === 0) {
-    return { status: "error", message: "Choose your CV as a PDF." };
-  }
-  if (file.size > MAX_CV_BYTES) return { status: "error", message: "The PDF must be under 5 MB." };
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  // Checked by content, not by the name or the type the browser reports.
-  if (Buffer.from(bytes.subarray(0, 5)).toString("latin1") !== "%PDF-") {
-    return { status: "error", message: "That file is not a PDF." };
-  }
+// A CV goes from the browser straight to storage, so it never passes through the app server
+// (hosts cap request bodies at about 4.5 MB). The server picks the path, hands out a one-time
+// upload link for it, and checks the stored file before it joins the library.
 
+export async function startCvUpload(
+  size: number,
+): Promise<{ ok: true; id: string; url: string } | { ok: false; error: string }> {
+  if (!Number.isFinite(size) || size <= 0) return { ok: false, error: "Choose your CV as a PDF." };
+  if (size > MAX_CV_BYTES) return { ok: false, error: "The PDF must be under 5 MB." };
   const { supabase, workspaceId } = await requireWorkspace();
   const id = randomUUID();
   // The stored name never comes from the user's file name.
-  const path = `${workspaceId}/${id}/cv.pdf`;
-  const upload = await supabase.storage
+  const { data, error } = await supabase.storage
     .from("knowledge")
-    .upload(path, bytes, { contentType: "application/pdf", upsert: false });
-  if (upload.error) return { status: "error", message: "Couldn't upload the PDF. Try again." };
+    .createSignedUploadUrl(`${workspaceId}/${id}/cv.pdf`);
+  if (error) return { ok: false, error: "Couldn't start the upload. Try again." };
+  return { ok: true, id, url: data.signedUrl };
+}
 
+export async function finishCvUpload(id: string, fileName: string): Promise<FormState> {
+  if (!UUID.test(id)) return { status: "error", message: "Couldn't upload the PDF. Try again." };
+  const { supabase, workspaceId } = await requireWorkspace();
+  const path = `${workspaceId}/${id}/cv.pdf`;
+  const { data: file } = await supabase.storage.from("knowledge").download(path);
+  if (!file) return { status: "error", message: "Couldn't upload the PDF. Try again." };
+  const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+  // Checked by content, not by the name or the type the browser reports.
+  if (file.size > MAX_CV_BYTES || Buffer.from(head).toString("latin1") !== "%PDF-") {
+    await supabase.storage.from("knowledge").remove([path]);
+    return {
+      status: "error",
+      message: file.size > MAX_CV_BYTES ? "The PDF must be under 5 MB." : "That file is not a PDF.",
+    };
+  }
   const { error } = await supabase.from("knowledge_sources").insert({
     id,
     workspace_id: workspaceId,
     kind: "cv",
     storage_path: path,
-    label: clip(file.name.replace(/\.pdf$/i, ""), 120) || "CV",
+    label: clip(fileName.replace(/\.pdf$/i, ""), 120) || "CV",
   });
   if (error) {
     await supabase.storage.from("knowledge").remove([path]);

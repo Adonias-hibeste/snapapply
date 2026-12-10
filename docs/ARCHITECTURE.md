@@ -524,6 +524,21 @@ profile the files' style is used, as before.
 - Measured locally with the stand-in reader: 188 seconds from asking for the sign-in link to
   an Apply score, typing every field.
 
+## Before hosting: CV upload and Content Security Policy
+
+- CV upload goes straight from the browser to Supabase Storage, so it never passes through the
+  app server (Vercel caps a request at 4.5 MB; CVs may be 5 MB). `startCvUpload` checks the size
+  and returns a one-time signed upload link for a path the server chooses
+  (`{workspace}/{id}/cv.pdf`); the browser PUTs the file; `finishCvUpload` downloads it, checks
+  it is a PDF under 5 MB (removing it otherwise) and adds the source. The `knowledge` bucket
+  also enforces 5 MB and PDF. Server actions now accept 4.5 MB, matching the host.
+- Content Security Policy, set per request in `proxy.ts` (`lib/csp.ts`): scripts only with a
+  fresh nonce (`'strict-dynamic'`), which Next.js adds to its own scripts; Supabase is the only
+  other origin (signed image links, CV uploads); no framing, no plugins, forms only to the app.
+  Styles allow inline (`<style>` from Next.js and components; styles cannot run code). Pages
+  are all rendered per request already, which nonces need. Development adds `'unsafe-eval'`
+  and the hot-reload socket.
+
 ## Documents and PDF
 
 - Six themes in `packages/documents`, each a set of CSS variables over one print stylesheet,
