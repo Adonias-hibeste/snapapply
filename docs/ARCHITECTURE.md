@@ -637,6 +637,28 @@ profile the files' style is used, as before.
 - `pnpm eval:edits [--live]` runs 40 made-up cases checked by code, and prints first-word and
   whole-edit latency.
 
+## Sending (M3 step 6)
+
+- `prepareSend` (`packages/core/src/send.ts`) shapes the saved proposal for its channel: plain
+  text (a LinkedIn connection note becomes one line), simple HTML for email, and the length
+  against the platform's hard limit. Blockers: `[ADD: …]` facts (subject included), an empty
+  text, an email without a subject, a text over the limit. Nothing goes out while one is listed.
+- Copy: the bar under the editor copies for the channel; email copies HTML and plain text, and
+  the subject on its own. Marking as sent stays the user's click.
+- Email (ADR 0009): Send email… saves, shows To (copied exactly from the post), From ("name via
+  Applyvue" on the app's address), Reply-To (the user's own address), the subject and the body,
+  and sends that saved version on Send now. The server reads the document from the database,
+  never the browser's text.
+  - `email_sends` (migration 1700) logs every send. `start_email_send` claims the current
+    version only, refuses one already sent or being sent and more than 30 a day per workspace;
+    `finish_email_send` records the result and moves a drafted application to Sent.
+  - Resend in production or with `MAIL_MODE=live`, the local Mailpit otherwise. The idempotency
+    key is the document version, so a retry after a timeout cannot send twice.
+- Telegram: replying to a draft message with an instruction revises that draft's job, not the
+  newest one (test in `apps/bot`).
+- AI speed: the Stats page shows p50/p95 time to first words and to finish per task over 30 days
+  from `ai_runs`, with quick edits judged against the M3 targets once there are five runs.
+
 ## Documents and PDF
 
 - Six themes in `packages/documents`, each a set of CSS variables over one print stylesheet,
