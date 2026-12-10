@@ -39,3 +39,9 @@ Format: date · decision · reason · status (open / accepted / rejected).
 - **D30 Demo mode with a fictional persona.** `DEMO=1 pnpm dev:api` serves invented applications for Sam Okello, the same made-up person the evaluations use. Screenshots and the demo video never show real names or messages, and the app shows no demo label so the video looks like everyday use.
 - **D31 Six board columns.** Rejected and No reply share a Closed column, so the whole pipeline fits a laptop screen. Dropping a card there asks how it ended.
 - **D32 Renamed to Applyvue.** Product name, logo and texts changed. The Render service, its URL, the GitHub repository and the Telegram username keep the old name, since changing them would break the running bot.
+
+## 2026-12-10
+
+- **D33 v1 SaaS build approved.** The owner approved the audit, architecture and roadmap (`docs/AUDIT.md`, `ARCHITECTURE.md`, `ROADMAP.md`) and the recommended decisions, recorded as ADRs 0001 to 0009 in `docs/adr/`. · accepted
+- **D34 Sending rule changed** (ADR 0009). App email through Resend only after the user clicks Send, or transactional mail the user set up. Upwork, LinkedIn, Telegram, WhatsApp and Gmail stay draft only. · accepted
+- **D35 Free hosting until two paying clients** (ADR 0005), replacing the paid plans in the architecture's first draft. · accepted
