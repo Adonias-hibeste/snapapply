@@ -35,7 +35,9 @@
     "profile:push": "pnpm --filter @applyvue/bot profile:push",
     "profile:pull": "pnpm --filter @applyvue/bot profile:pull",
     "webhook:set": "pnpm --filter @applyvue/bot webhook:set",
-    "dev:v1:cloud": "pnpm --filter @applyvue/web dev:cloud"
+    "dev:v1:cloud": "pnpm --filter @applyvue/web dev:cloud",
+    "storybook": "pnpm --filter @applyvue/ui storybook",
+    "build:storybook": "pnpm --filter @applyvue/ui build-storybook"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -7,3 +7,4 @@ video
 .next
 next-env.d.ts
 **/supabase/.temp
+storybook-static

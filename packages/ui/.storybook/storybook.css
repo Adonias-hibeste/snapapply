@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@import "../src/tokens.css";
+
+/* Tailwind scans the components and their stories for class names. */
+@source "../src";

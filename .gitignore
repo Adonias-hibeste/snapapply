@@ -22,3 +22,4 @@ screenshots/
 next-env.d.ts
 *.tsbuildinfo
 .corepack-bin/
+storybook-static

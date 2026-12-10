@@ -183,6 +183,19 @@ UI (React) → server action or /api/v1 route → Zod parse → core use-case
 - **Headers:** `X-Frame-Options: DENY`, `nosniff`, strict referrer, HSTS, no `X-Powered-By`.
   A content security policy comes with milestone 2, when the editor's needs are known.
 
+## Design system
+
+`packages/ui` holds the tokens (`tokens.css`: colours for both themes, type scale, radii, as
+Tailwind theme variables) and the shared components (Button, Card, CopyButton, FitRing, Logo,
+StateMessage and Skeleton, toasts, motion presets). It ships TypeScript source; the web app
+transpiles it and Tailwind scans it for class names.
+
+Storybook (`pnpm storybook`, port 6006) shows every component with a story per state, in dark
+and light (toolbar), plus a tokens page. CI builds it, so a broken story fails the check. App
+screens stay in `apps/web`; a pattern moves into `packages/ui` once two screens need it.
+Accessible primitives for menus, dialogs and popovers come from Radix when the first of them
+moves into the package (the command palette and stage menu are the candidates).
+
 ## Domain model
 
 Full table list follows section 8 of the brief. The parts that matter for design:

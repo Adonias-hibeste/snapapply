@@ -56,6 +56,7 @@ export default tseslint.config(
       "**/node_modules",
       "**/.turbo",
       "**/.next",
+      "**/storybook-static",
       "**/next-env.d.ts",
       "**/supabase/.temp",
       "video",
