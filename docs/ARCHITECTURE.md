@@ -654,6 +654,8 @@ profile the files' style is used, as before.
     `finish_email_send` records the result and moves a drafted application to Sent.
   - Resend in production or with `MAIL_MODE=live`, the local Mailpit otherwise. The idempotency
     key is the document version, so a retry after a timeout cannot send twice.
+- Gmail drafts are deferred (D59): `gmail.compose` is a restricted scope that needs a paid
+  yearly assessment for public use.
 - Telegram: replying to a draft message with an instruction revises that draft's job, not the
   newest one (test in `apps/bot`).
 - AI speed: the Stats page shows p50/p95 time to first words and to finish per task over 30 days

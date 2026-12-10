@@ -63,7 +63,7 @@ posts with expected fields.
 - Telegram: reply to a draft with an instruction, get the revised draft.
 - Proof page `/p/{token}` with view tracking and `noindex`.
 - Send: smart copy, Gmail draft (`gmail.compose`), and send by email through Resend (after
-  decision H).
+  decision H). Gmail drafts deferred until after two paying clients (D59).
 - Internal latency dashboard from `ai_runs`.
 
 Exit: quick actions reach first tokens in under 700 ms at p50 and finish a paragraph in under
