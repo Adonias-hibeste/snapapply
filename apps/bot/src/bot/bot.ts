@@ -6,6 +6,8 @@ import type { Drafting } from "./drafting.js";
 import type { Tracking } from "./tracking.js";
 import type { Intake, Reply, ReplyOptions } from "./intake.js";
 import { allowlist } from "./middleware/allowlist.js";
+import { accountLink } from "./middleware/accountLink.js";
+import type { AccountLinks } from "@applyvue/core/accounts";
 import { dedupe, type UpdateStore } from "./middleware/dedupe.js";
 import type { ProfileCommands } from "./profileCommands.js";
 import type { SampleChannel } from "@applyvue/core/profile/style";
@@ -21,6 +23,7 @@ export interface BotDeps {
   logger: Logger;
   botInfo?: BotFullInfo;
   appUrl?: string | undefined;
+  accountLinks?: AccountLinks | undefined;
 }
 
 export const WELCOME = [
@@ -96,11 +99,19 @@ async function sampleChannel(drafting: Drafting): Promise<SampleChannel | null> 
 export function createBot(deps: BotDeps): Bot {
   const { token, ownerId, updates, intake, drafting, tracking, profiles, logger, botInfo, appUrl } =
     deps;
+  const { accountLinks } = deps;
   const appButton = appUrl ? new InlineKeyboard().webApp("Open app", appUrl) : undefined;
   const bot = new Bot(token, botInfo ? { botInfo } : {});
 
-  bot.use(allowlist(ownerId));
-  bot.use(dedupe(updates));
+  if (accountLinks) {
+    // Dedupe first so a retried /start link_… is not redeemed twice.
+    bot.use(dedupe(updates));
+    bot.use(accountLink(accountLinks, ownerId, logger));
+    bot.use(allowlist(ownerId));
+  } else {
+    bot.use(allowlist(ownerId));
+    bot.use(dedupe(updates));
+  }
 
   bot.command("start", (ctx) =>
     ctx.reply(WELCOME, { parse_mode: "HTML", ...(appButton ? { reply_markup: appButton } : {}) }),

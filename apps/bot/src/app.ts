@@ -7,6 +7,8 @@ import { Intake, type Reply } from "./bot/intake.js";
 import { MemoryUpdateStore, type UpdateStore } from "./bot/middleware/dedupe.js";
 import type { Env } from "./config/env.js";
 import { createDb } from "@applyvue/db/client";
+import { createV1Db } from "@applyvue/db/v1/client";
+import { SupabaseAccountLinks } from "@applyvue/db/v1/accountLinks";
 import { SupabaseUpdateStore } from "@applyvue/db/updateStore";
 import { ProfileCommands } from "./bot/profileCommands.js";
 import { Drafting } from "./bot/drafting.js";
@@ -101,6 +103,11 @@ export function buildApp(env: Env, logger: Logger): App {
     profiles,
     logger,
     appUrl: appUrlFor(env),
+    // Accounts from the v1 web app link their Telegram chat here.
+    accountLinks:
+      env.SUPABASE_V1_URL && env.SUPABASE_V1_SECRET_KEY
+        ? new SupabaseAccountLinks(createV1Db(env.SUPABASE_V1_URL, env.SUPABASE_V1_SECRET_KEY))
+        : undefined,
   });
   const chat = env.OWNER_TELEGRAM_ID;
   const toOwner: Reply = async (text, options) =>

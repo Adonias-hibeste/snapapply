@@ -43,6 +43,10 @@ const envSchema = z
 
     SUPABASE_URL: optionalString.pipe(z.url().optional()),
     SUPABASE_SERVICE_ROLE_KEY: optionalString,
+
+    // v1 project: used only to link Telegram chats to web accounts until the cut-over.
+    SUPABASE_V1_URL: optionalString.pipe(z.url().optional()),
+    SUPABASE_V1_SECRET_KEY: optionalString,
   })
   .superRefine((env, ctx) => {
     const supabaseVars = [env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY];

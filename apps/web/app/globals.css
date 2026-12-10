@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@import "@applyvue/ui/tokens.css";
+
+/* The design system ships source files; Tailwind scans them for class names. */
+@source "../../../packages/ui/src";

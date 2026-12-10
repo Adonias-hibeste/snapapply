@@ -16,3 +16,8 @@ screenshots/
 **/evals/reports/
 
 /apps/bot/profile/
+
+# Next.js
+.next/
+next-env.d.ts
+*.tsbuildinfo

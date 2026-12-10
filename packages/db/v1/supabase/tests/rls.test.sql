@@ -7,8 +7,8 @@ set search_path = public, extensions;
 select plan(155);
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data) values
-  ('aaaaaaaa-0000-4000-8000-000000000001', 'ada@example.test', 'authenticated', 'authenticated', '{"full_name": "Ada Example"}'),
-  ('bbbbbbbb-0000-4000-8000-000000000001', 'ben@example.test', 'authenticated', 'authenticated', '{"full_name": "Ben Example"}');
+  ('aaaaaaaa-0000-4000-8000-000000000001', 'ada.rls@pgtap.invalid', 'authenticated', 'authenticated', '{"full_name": "Ada Example"}'),
+  ('bbbbbbbb-0000-4000-8000-000000000001', 'ben.rls@pgtap.invalid', 'authenticated', 'authenticated', '{"full_name": "Ben Example"}');
 select workspace_id as ws_a from public.members where user_id = 'aaaaaaaa-0000-4000-8000-000000000001' \gset
 select workspace_id as ws_b from public.members where user_id = 'bbbbbbbb-0000-4000-8000-000000000001' \gset
 

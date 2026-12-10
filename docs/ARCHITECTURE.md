@@ -159,6 +159,30 @@ UI (React) → server action or /api/v1 route → Zod parse → core use-case
 - Not created yet, on purpose: `job_sources` (v1.5 saved sources) and portfolio embeddings
   (the vector size depends on the embedding model chosen in milestone 2).
 
+## Sign-in and account security
+
+- **Sign-in:** email magic link and Google, both through Supabase Auth with PKCE. The link and
+  the Google redirect come back to `/auth/callback`, which swaps the one-time code for a session
+  on the server. The `next` parameter only accepts same-site paths.
+- **Session cookies are `httpOnly`.** Only server code (server components, server actions,
+  `proxy.ts`) talks to Supabase Auth, so page scripts cannot read the session. `proxy.ts`
+  refreshes the session on every app request; the browser's user agent and address are passed
+  on so the session list shows real devices.
+- **Two-factor (TOTP)** is optional per user. It is enforced in two places: the web app sends a
+  first-step session to `/mfa`, and the database itself (`app.session_meets_mfa()`, called by
+  every workspace rule) shows nothing to a first-step session once the user has a verified
+  factor. So calling the API directly with only the email link gets nothing.
+- **Sessions:** Settings lists where the user is signed in (`list_my_sessions()`), can sign one
+  out (`revoke_my_session()`, audited) or all others.
+- **Telegram linking:** Settings makes a random 16-byte token, puts it in a
+  `t.me/<bot>?start=link_<token>` link, and stores only its SHA-256 (10 minutes, one use, a new
+  one replaces the old). The bot redeems it with the secret key
+  (`redeem_telegram_link_token()`, audited). One chat links to one account. Until the
+  cut-over, a linked chat that is not the owner's gets a short "connected" reply and no
+  drafting, because the drafting pipeline still reads the owner's profile.
+- **Headers:** `X-Frame-Options: DENY`, `nosniff`, strict referrer, HSTS, no `X-Powered-By`.
+  A content security policy comes with milestone 2, when the editor's needs are known.
+
 ## Domain model
 
 Full table list follows section 8 of the brief. The parts that matter for design:

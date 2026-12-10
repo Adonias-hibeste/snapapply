@@ -953,7 +953,24 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      create_telegram_link_token: { Args: { token_hash: string }; Returns: string };
+      list_my_sessions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          aal: string;
+          created_at: string;
+          id: string;
+          ip: string;
+          is_current: boolean;
+          refreshed_at: string;
+          user_agent: string;
+        }[];
+      };
+      redeem_telegram_link_token: {
+        Args: { chat_id: number; telegram_user_id: number; token_hash: string };
+        Returns: string;
+      };
+      revoke_my_session: { Args: { session_id: string }; Returns: boolean };
     };
     Enums: {
       application_stage: "drafted" | "sent" | "viewed" | "replied" | "interview" | "won" | "lost";

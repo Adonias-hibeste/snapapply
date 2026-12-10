@@ -9,9 +9,11 @@
   "packageManager": "pnpm@10.34.9",
   "scripts": {
     "dev": "pnpm --filter @applyvue/bot dev",
+    "dev:v1": "pnpm --filter @applyvue/web dev",
     "dev:web": "pnpm --filter @applyvue/bot dev:web",
     "dev:api": "pnpm --filter @applyvue/bot dev:api",
-    "build": "turbo run build && node scripts/render-shim.mjs",
+    "build": "turbo run build --filter=!@applyvue/web && node scripts/render-shim.mjs",
+    "build:web": "turbo run build --filter=@applyvue/web",
     "start": "node apps/bot/dist/server.js",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
