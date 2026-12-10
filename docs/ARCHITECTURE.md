@@ -315,6 +315,23 @@ Jobs: `render-pdf`, `send-email`, `followup-due` (scheduled per application), `d
 `embed-portfolio`, `draft-from-telegram`, `expire-share-links`, `delete-account`. Every job has an
 idempotency key (for example `followup:{applicationId}:{n}`).
 
+Built so far (M1 step 6), in `apps/worker`, started inside the bot process when
+`SUPABASE_V1_DB_URL` is set:
+
+- `followups-scan` runs every 10 minutes and once at startup. It asks the database
+  (`app.due_followups`) which reminders are due: sent or viewed applications, a linked Telegram
+  chat, and 9:00 or later in the user's time zone. One row per application, the latest overdue
+  reminder.
+- `followup-due` sends one reminder. It marks the reminder prompted and calls Telegram inside one
+  transaction (`app.mark_followup_prompted` checks the due time it saw), so a failed send retries
+  and a repeated job sends nothing. Older open reminders of that application are cancelled.
+  Key: `followup:{followupId}:{dueAt}`, so a snoozed reminder gets a new job.
+- `expire-link-tokens` runs daily and deletes Telegram link tokens a day past expiry.
+
+All queues use the `exclusive` policy: one queued or running job per key. The worker's functions
+live in the `app` schema, which the API does not expose, and only the database owner can run them.
+The owner's old reminders (`apps/bot/src/scheduler/followups.ts`) keep running until the cut-over.
+
 ## Documents and PDF
 
 - Six themes in `packages/documents`, each a set of CSS variables over one print stylesheet,

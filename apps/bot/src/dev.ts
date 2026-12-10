@@ -2,6 +2,7 @@ import { assertDatabaseReady, buildApp } from "./app.js";
 import { loadEnv } from "./config/env.js";
 import { createLogger } from "./logger.js";
 import { startFollowupScheduler } from "./scheduler/followups.js";
+import { startV1Worker } from "./scheduler/v1Worker.js";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { createWeb } from "./http/web.js";
@@ -36,8 +37,13 @@ createServer(web.handle).listen(env.PORT, () => {
   logger.info({ port: env.PORT }, "app api listening");
 });
 
-process.once("SIGINT", () => void bot.stop());
-process.once("SIGTERM", () => void bot.stop());
+const worker = await startV1Worker(env, bot.api, logger).catch((err: unknown) => {
+  logger.error({ err }, "worker did not start");
+  return undefined;
+});
+const stop = () => void Promise.all([bot.stop(), worker?.stop()]);
+process.once("SIGINT", stop);
+process.once("SIGTERM", stop);
 
 startFollowupScheduler(
   repo,

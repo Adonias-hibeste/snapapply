@@ -5,6 +5,7 @@ import { createWebhookServer, WEBHOOK_PATH } from "./http/webhookServer.js";
 import { createWeb } from "./http/web.js";
 import { createLogger } from "./logger.js";
 import { startFollowupScheduler } from "./scheduler/followups.js";
+import { startV1Worker } from "./scheduler/v1Worker.js";
 import { PACKAGE_ROOT } from "./paths.js";
 
 const env = loadEnv();
@@ -64,11 +65,18 @@ startFollowupScheduler(
   logger,
 );
 
+// A worker that cannot start (database down, bad URL) must not take the bot down with it.
+const worker = await startV1Worker(env, bot.api, logger).catch((err: unknown) => {
+  logger.error({ err }, "worker did not start");
+  return undefined;
+});
+
 const shutdown = (signal: string): void => {
   logger.info({ signal }, "shutting down");
   server.close();
   void drain()
     .then(() => intake.idle())
+    .then(() => worker?.stop())
     .then(() => process.exit(0));
   setTimeout(() => process.exit(1), 25_000).unref();
 };

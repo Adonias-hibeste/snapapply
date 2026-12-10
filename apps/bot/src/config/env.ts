@@ -47,6 +47,10 @@ const envSchema = z
     // v1 project: used only to link Telegram chats to web accounts until the cut-over.
     SUPABASE_V1_URL: optionalString.pipe(z.url().optional()),
     SUPABASE_V1_SECRET_KEY: optionalString,
+    // Direct Postgres connection for the background worker (pg-boss). Unset: no worker runs.
+    SUPABASE_V1_DB_URL: optionalString,
+    // Web app origin, for "Open" buttons in reminders. Telegram only accepts https links.
+    APPLYVUE_WEB_URL: optionalString.pipe(z.url().optional()),
   })
   .superRefine((env, ctx) => {
     const supabaseVars = [env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY];
