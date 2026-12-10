@@ -20,3 +20,14 @@ jobs:
       - run: pnpm format:check
       - run: pnpm test
       - run: pnpm build
+
+  # Row-level security tests for the v1 schema, against a throwaway local Postgres.
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+      - run: supabase db start --workdir packages/db/v1
+      - run: supabase test db --workdir packages/db/v1

@@ -1,0 +1,1082 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      ai_runs: {
+        Row: {
+          cost_micro_usd: number;
+          created_at: string;
+          error_kind: string | null;
+          first_token_ms: number | null;
+          id: string;
+          input_tokens: number;
+          latency_ms: number;
+          model: string;
+          output_tokens: number;
+          status: string;
+          task: string;
+          workspace_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cost_micro_usd?: number;
+          created_at?: string;
+          error_kind?: string | null;
+          first_token_ms?: number | null;
+          id?: string;
+          input_tokens?: number;
+          latency_ms: number;
+          model: string;
+          output_tokens?: number;
+          status: string;
+          task: string;
+          workspace_id?: string | null;
+        };
+        Update: {
+          cost_micro_usd?: number;
+          created_at?: string;
+          error_kind?: string | null;
+          first_token_ms?: number | null;
+          id?: string;
+          input_tokens?: number;
+          latency_ms?: number;
+          model?: string;
+          output_tokens?: number;
+          status?: string;
+          task?: string;
+          workspace_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_runs_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      applications: {
+        Row: {
+          connects: number | null;
+          created_at: string;
+          id: string;
+          job_id: string;
+          lost_reason: string | null;
+          platform: string | null;
+          sent_at: string | null;
+          stage: Database["public"]["Enums"]["application_stage"];
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          connects?: number | null;
+          created_at?: string;
+          id?: string;
+          job_id: string;
+          lost_reason?: string | null;
+          platform?: string | null;
+          sent_at?: string | null;
+          stage?: Database["public"]["Enums"]["application_stage"];
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          connects?: number | null;
+          created_at?: string;
+          id?: string;
+          job_id?: string;
+          lost_reason?: string | null;
+          platform?: string | null;
+          sent_at?: string | null;
+          stage?: Database["public"]["Enums"]["application_stage"];
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "applications_workspace_id_job_id_fkey";
+            columns: ["workspace_id", "job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      audit_events: {
+        Row: {
+          action: string;
+          actor_user_id: string | null;
+          at: string;
+          data: NonNullable<Json>;
+          id: string;
+          ip: unknown;
+          target_id: string | null;
+          target_type: string | null;
+          user_agent: string | null;
+          workspace_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_user_id?: string | null;
+          at?: string;
+          data?: NonNullable<Json>;
+          id?: string;
+          ip?: unknown;
+          target_id?: string | null;
+          target_type?: string | null;
+          user_agent?: string | null;
+          workspace_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          actor_user_id?: string | null;
+          at?: string;
+          data?: NonNullable<Json>;
+          id?: string;
+          ip?: unknown;
+          target_id?: string | null;
+          target_type?: string | null;
+          user_agent?: string | null;
+          workspace_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "audit_events_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      brand_kits: {
+        Row: {
+          accent: string;
+          font_pair: string;
+          logo_path: string | null;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accent?: string;
+          font_pair?: string;
+          logo_path?: string | null;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          accent?: string;
+          font_pair?: string;
+          logo_path?: string | null;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "brand_kits_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: true;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      drafts: {
+        Row: {
+          application_id: string;
+          channel: string;
+          content: NonNullable<Json>;
+          created_at: string;
+          id: string;
+          instruction: string | null;
+          kind: string;
+          model: string | null;
+          quality: NonNullable<Json>;
+          version: number;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          channel: string;
+          content: NonNullable<Json>;
+          created_at?: string;
+          id?: string;
+          instruction?: string | null;
+          kind: string;
+          model?: string | null;
+          quality?: NonNullable<Json>;
+          version: number;
+          workspace_id: string;
+        };
+        Update: {
+          application_id?: string;
+          channel?: string;
+          content?: NonNullable<Json>;
+          created_at?: string;
+          id?: string;
+          instruction?: string | null;
+          kind?: string;
+          model?: string | null;
+          quality?: NonNullable<Json>;
+          version?: number;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "drafts_workspace_id_application_id_fkey";
+            columns: ["workspace_id", "application_id"];
+            isOneToOne: false;
+            referencedRelation: "applications";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      fit_checks: {
+        Row: {
+          created_at: string;
+          id: string;
+          job_id: string;
+          model: string | null;
+          reasons: NonNullable<Json>;
+          red_flags: NonNullable<Json>;
+          score: number;
+          verdict: Database["public"]["Enums"]["fit_verdict"];
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          job_id: string;
+          model?: string | null;
+          reasons?: NonNullable<Json>;
+          red_flags?: NonNullable<Json>;
+          score: number;
+          verdict: Database["public"]["Enums"]["fit_verdict"];
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          job_id?: string;
+          model?: string | null;
+          reasons?: NonNullable<Json>;
+          red_flags?: NonNullable<Json>;
+          score?: number;
+          verdict?: Database["public"]["Enums"]["fit_verdict"];
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fit_checks_workspace_id_job_id_fkey";
+            columns: ["workspace_id", "job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      followups: {
+        Row: {
+          application_id: string;
+          created_at: string;
+          due_at: string;
+          id: string;
+          sequence: number;
+          status: Database["public"]["Enums"]["followup_status"];
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          created_at?: string;
+          due_at: string;
+          id?: string;
+          sequence: number;
+          status?: Database["public"]["Enums"]["followup_status"];
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          application_id?: string;
+          created_at?: string;
+          due_at?: string;
+          id?: string;
+          sequence?: number;
+          status?: Database["public"]["Enums"]["followup_status"];
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "followups_workspace_id_application_id_fkey";
+            columns: ["workspace_id", "application_id"];
+            isOneToOne: false;
+            referencedRelation: "applications";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      job_inputs: {
+        Row: {
+          created_at: string;
+          id: string;
+          job_id: string;
+          kind: string;
+          storage_path: string | null;
+          text: string | null;
+          url: string | null;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          job_id: string;
+          kind: string;
+          storage_path?: string | null;
+          text?: string | null;
+          url?: string | null;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          job_id?: string;
+          kind?: string;
+          storage_path?: string | null;
+          text?: string | null;
+          url?: string | null;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "job_inputs_workspace_id_job_id_fkey";
+            columns: ["workspace_id", "job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      jobs: {
+        Row: {
+          budget_currency: string | null;
+          budget_max_minor: number | null;
+          budget_min_minor: number | null;
+          budget_type: string | null;
+          client_country: string | null;
+          company: string | null;
+          created_at: string;
+          created_by: string | null;
+          deadline: string | null;
+          deliverables: string[];
+          extraction: NonNullable<Json>;
+          id: string;
+          language: string | null;
+          payment_verified: boolean | null;
+          platform: string | null;
+          screening_questions: string[];
+          skills: string[];
+          source: Database["public"]["Enums"]["job_source"];
+          title: string | null;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          budget_currency?: string | null;
+          budget_max_minor?: number | null;
+          budget_min_minor?: number | null;
+          budget_type?: string | null;
+          client_country?: string | null;
+          company?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deadline?: string | null;
+          deliverables?: string[];
+          extraction?: NonNullable<Json>;
+          id?: string;
+          language?: string | null;
+          payment_verified?: boolean | null;
+          platform?: string | null;
+          screening_questions?: string[];
+          skills?: string[];
+          source: Database["public"]["Enums"]["job_source"];
+          title?: string | null;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          budget_currency?: string | null;
+          budget_max_minor?: number | null;
+          budget_min_minor?: number | null;
+          budget_type?: string | null;
+          client_country?: string | null;
+          company?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deadline?: string | null;
+          deliverables?: string[];
+          extraction?: NonNullable<Json>;
+          id?: string;
+          language?: string | null;
+          payment_verified?: boolean | null;
+          platform?: string | null;
+          screening_questions?: string[];
+          skills?: string[];
+          source?: Database["public"]["Enums"]["job_source"];
+          title?: string | null;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "jobs_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      members: {
+        Row: {
+          created_at: string;
+          role: Database["public"]["Enums"]["member_role"];
+          user_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          role?: Database["public"]["Enums"]["member_role"];
+          user_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          role?: Database["public"]["Enums"]["member_role"];
+          user_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "members_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      portfolio_items: {
+        Row: {
+          created_at: string;
+          id: string;
+          image_paths: string[];
+          links: NonNullable<Json>;
+          position: number;
+          problem: string;
+          result: string;
+          stack: string[];
+          title: string;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          image_paths?: string[];
+          links?: NonNullable<Json>;
+          position?: number;
+          problem?: string;
+          result?: string;
+          stack?: string[];
+          title: string;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          image_paths?: string[];
+          links?: NonNullable<Json>;
+          position?: number;
+          problem?: string;
+          result?: string;
+          stack?: string[];
+          title?: string;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "portfolio_items_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      processed_updates: {
+        Row: {
+          at: string;
+          update_id: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          at?: string;
+          update_id: number;
+        };
+        Update: {
+          at?: string;
+          update_id?: number;
+        };
+        Relationships: [];
+      };
+      profiles: {
+        Row: {
+          created_at: string;
+          currency: string;
+          display_name: string;
+          headline: string | null;
+          hourly_rate_minor: number | null;
+          onboarded_at: string | null;
+          project_minimum_minor: number | null;
+          skills: string[];
+          timezone: string;
+          updated_at: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          currency?: string;
+          display_name?: string;
+          headline?: string | null;
+          hourly_rate_minor?: number | null;
+          onboarded_at?: string | null;
+          project_minimum_minor?: number | null;
+          skills?: string[];
+          timezone?: string;
+          updated_at?: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          currency?: string;
+          display_name?: string;
+          headline?: string | null;
+          hourly_rate_minor?: number | null;
+          onboarded_at?: string | null;
+          project_minimum_minor?: number | null;
+          skills?: string[];
+          timezone?: string;
+          updated_at?: string;
+          user_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profiles_workspace_id_user_id_fkey";
+            columns: ["workspace_id", "user_id"];
+            isOneToOne: true;
+            referencedRelation: "members";
+            referencedColumns: ["workspace_id", "user_id"];
+          },
+        ];
+      };
+      reviews: {
+        Row: {
+          author_name: string;
+          author_title: string | null;
+          body: string;
+          created_at: string;
+          id: string;
+          portfolio_item_id: string | null;
+          source_url: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_name: string;
+          author_title?: string | null;
+          body: string;
+          created_at?: string;
+          id?: string;
+          portfolio_item_id?: string | null;
+          source_url: string;
+          workspace_id: string;
+        };
+        Update: {
+          author_name?: string;
+          author_title?: string | null;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          portfolio_item_id?: string | null;
+          source_url?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reviews_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reviews_workspace_id_portfolio_item_id_fkey";
+            columns: ["workspace_id", "portfolio_item_id"];
+            isOneToOne: false;
+            referencedRelation: "portfolio_items";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      stage_events: {
+        Row: {
+          application_id: string;
+          at: string;
+          from_stage: Database["public"]["Enums"]["application_stage"] | null;
+          id: string;
+          source: string;
+          to_stage: Database["public"]["Enums"]["application_stage"];
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          at?: string;
+          from_stage?: Database["public"]["Enums"]["application_stage"] | null;
+          id?: string;
+          source?: string;
+          to_stage: Database["public"]["Enums"]["application_stage"];
+          workspace_id: string;
+        };
+        Update: {
+          application_id?: string;
+          at?: string;
+          from_stage?: Database["public"]["Enums"]["application_stage"] | null;
+          id?: string;
+          source?: string;
+          to_stage?: Database["public"]["Enums"]["application_stage"];
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stage_events_workspace_id_application_id_fkey";
+            columns: ["workspace_id", "application_id"];
+            isOneToOne: false;
+            referencedRelation: "applications";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      telegram_link_tokens: {
+        Row: {
+          created_at: string;
+          expires_at: string;
+          token_hash: string;
+          used_at: string | null;
+          user_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          expires_at: string;
+          token_hash: string;
+          used_at?: string | null;
+          user_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          expires_at?: string;
+          token_hash?: string;
+          used_at?: string | null;
+          user_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "telegram_link_tokens_workspace_id_user_id_fkey";
+            columns: ["workspace_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
+            referencedColumns: ["workspace_id", "user_id"];
+          },
+        ];
+      };
+      telegram_links: {
+        Row: {
+          chat_id: number;
+          linked_at: string;
+          telegram_user_id: number;
+          user_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          chat_id: number;
+          linked_at?: string;
+          telegram_user_id: number;
+          user_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          chat_id?: number;
+          linked_at?: string;
+          telegram_user_id?: number;
+          user_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "telegram_links_workspace_id_user_id_fkey";
+            columns: ["workspace_id", "user_id"];
+            isOneToOne: true;
+            referencedRelation: "members";
+            referencedColumns: ["workspace_id", "user_id"];
+          },
+        ];
+      };
+      telegram_messages: {
+        Row: {
+          application_id: string;
+          chat_id: number;
+          created_at: string;
+          message_id: number;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          chat_id: number;
+          created_at?: string;
+          message_id: number;
+          workspace_id: string;
+        };
+        Update: {
+          application_id?: string;
+          chat_id?: number;
+          created_at?: string;
+          message_id?: number;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "telegram_messages_workspace_id_application_id_fkey";
+            columns: ["workspace_id", "application_id"];
+            isOneToOne: false;
+            referencedRelation: "applications";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      voice_profiles: {
+        Row: {
+          built_at: string | null;
+          model: string | null;
+          profile: NonNullable<Json>;
+          sample_count: number;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          built_at?: string | null;
+          model?: string | null;
+          profile?: NonNullable<Json>;
+          sample_count?: number;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          built_at?: string | null;
+          model?: string | null;
+          profile?: NonNullable<Json>;
+          sample_count?: number;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "voice_profiles_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: true;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      voice_samples: {
+        Row: {
+          body: string;
+          channel: string;
+          created_at: string;
+          id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          channel?: string;
+          created_at?: string;
+          id?: string;
+          workspace_id: string;
+        };
+        Update: {
+          body?: string;
+          channel?: string;
+          created_at?: string;
+          id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "voice_samples_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      workspace_flags: {
+        Row: {
+          enabled: boolean;
+          flag: string;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          enabled?: boolean;
+          flag: string;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          enabled?: boolean;
+          flag?: string;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "workspace_flags_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      workspace_settings: {
+        Row: {
+          ai_direct_apply: boolean;
+          connection_note_limit: number;
+          created_at: string;
+          default_tone: string;
+          followup_days: number[];
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ai_direct_apply?: boolean;
+          connection_note_limit?: number;
+          created_at?: string;
+          default_tone?: string;
+          followup_days?: number[];
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          ai_direct_apply?: boolean;
+          connection_note_limit?: number;
+          created_at?: string;
+          default_tone?: string;
+          followup_days?: number[];
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "workspace_settings_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: true;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      workspaces: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      [_ in never]: never;
+    };
+    Enums: {
+      application_stage: "drafted" | "sent" | "viewed" | "replied" | "interview" | "won" | "lost";
+      fit_verdict: "apply" | "maybe" | "skip";
+      followup_status: "scheduled" | "prompted" | "sent" | "snoozed" | "cancelled";
+      job_source: "telegram" | "web_text" | "web_url" | "web_upload";
+      member_role: "owner" | "admin" | "member";
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      application_stage: ["drafted", "sent", "viewed", "replied", "interview", "won", "lost"],
+      fit_verdict: ["apply", "maybe", "skip"],
+      followup_status: ["scheduled", "prompted", "sent", "snoozed", "cancelled"],
+      job_source: ["telegram", "web_text", "web_url", "web_upload"],
+      member_role: ["owner", "admin", "member"],
+    },
+  },
+} as const;

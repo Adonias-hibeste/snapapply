@@ -133,15 +133,31 @@ UI (React) → server action or /api/v1 route → Zod parse → core use-case
 
 ## Tenancy and access
 
-- `workspaces` and `members (workspace_id, user_id, role)`. v1: one member, role `owner`.
-- Every table has `workspace_id uuid not null references workspaces`.
-- RLS on every table: `using (app.is_member(workspace_id))` where `app.is_member` is a
-  `security definer` SQL function reading `members` for `auth.uid()`.
-- The web app queries as the signed-in user (anon key plus the user's JWT), so RLS is always in
-  force for app traffic.
-- The **service role** is used only by the worker and by the server code that resolves public
-  share tokens. That code path loads exactly the rows the token's scope allows and nothing else.
+- `workspaces` and `members (workspace_id, user_id, role)`. v1: one member, role `owner`. A
+  sign-up trigger creates the user's workspace, membership, profile and settings.
+- Every product table has `workspace_id`. Child rows use composite foreign keys
+  (`(workspace_id, job_id) references jobs (workspace_id, id)`), so a row can never point at
+  another workspace's data even through a bug in server code.
+- RLS on every table, through `app.is_member(workspace_id)` and `app.has_role(...)`, both
+  `security definer` functions reading `members` for `auth.uid()`.
+- **Table privileges match the policies.** A table users may only read has only `select`
+  granted, so a forbidden write fails with "permission denied" instead of silently matching zero
+  rows. `anon` has no privileges on any table.
+- Access levels: read and write (jobs, applications, portfolio, voice, follow-ups…), read and add
+  (drafts, stage events, which are never edited in place), read only (flags, AI runs, audit
+  events, Telegram message map), and server only (link tokens, processed updates).
+- The web app queries as the signed-in user (publishable key plus the user's session), so RLS is
+  always in force for app traffic.
+- The **secret key** is used by the worker, by the server code that resolves public share
+  tokens, and by the bot, which has no user session: it looks up the workspace from the linked
+  Telegram chat and every repository call is scoped to that workspace in code.
 - Public pages never use anon RLS policies. There are none.
+- Schema and tests live in `packages/db/v1/supabase` (`migrations/`, `tests/rls.test.sql`). The
+  pgTAP suite checks every table for: other workspaces hidden, no cross-workspace writes, no
+  moving rows between workspaces, closed to anonymous visitors, and that every public table is
+  listed and has RLS on. CI runs it on every push (`pnpm db:v1:test` locally).
+- Not created yet, on purpose: `job_sources` (v1.5 saved sources) and portfolio embeddings
+  (the vector size depends on the embedding model chosen in milestone 2).
 
 ## Domain model
 

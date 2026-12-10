@@ -45,3 +45,4 @@ Format: date · decision · reason · status (open / accepted / rejected).
 - **D33 v1 SaaS build approved.** The owner approved the audit, architecture and roadmap (`docs/AUDIT.md`, `ARCHITECTURE.md`, `ROADMAP.md`) and the recommended decisions, recorded as ADRs 0001 to 0009 in `docs/adr/`. · accepted
 - **D34 Sending rule changed** (ADR 0009). App email through Resend only after the user clicks Send, or transactional mail the user set up. Upwork, LinkedIn, Telegram, WhatsApp and Gmail stay draft only. · accepted
 - **D35 Free hosting until two paying clients** (ADR 0005), replacing the paid plans in the architecture's first draft. · accepted
+- **D36 v1 schema with privileges matching policies.** Composite foreign keys keep child rows in their workspace; users get only the table privileges their policies allow; the bot uses the secret key scoped by the linked chat's workspace. 155 pgTAP checks cover every table. · accepted
