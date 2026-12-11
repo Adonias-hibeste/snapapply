@@ -1,5 +1,5 @@
 /**
- * Deal pack documents (budget, timeline; the contract in step 4) as ProseMirror JSON. Values are
+ * Deal pack documents (budget, timeline, contract) as ProseMirror JSON. Values are
  * never typed into the text: a `variable` node names a value ("deal.total") and a `dataBlock`
  * names a table ("budget_table"), both filled from the deal when shown. So a changed price or
  * date changes every document at once.
@@ -34,11 +34,53 @@ export const VARIABLE_KEYS = [
   "project.end",
   "project.deadline",
   "project.milestones",
+  "provider.name",
+  "terms.governing_law",
+  "terms.payment_days",
+  "terms.revision_rounds",
+  "terms.notice_days",
+  "terms.hourly_rate",
+  "terms.retainer_hours",
+  "terms.confidentiality_years",
 ] as const;
 export type VariableKey = (typeof VARIABLE_KEYS)[number];
 
 export const DATA_BLOCKS = ["budget_table", "payment_schedule", "timeline_table"] as const;
 export type DataBlockKey = (typeof DATA_BLOCKS)[number];
+
+/** Contract clauses, in the order they sit in a contract. The text is in contract.ts. */
+export const CLAUSE_KEYS = [
+  "parties",
+  "nda_parties",
+  "nda_purpose",
+  "nda_definition",
+  "nda_exclusions",
+  "nda_duties",
+  "nda_required",
+  "nda_term",
+  "nda_return",
+  "scope",
+  "milestones",
+  "payment",
+  "hourly",
+  "retainer",
+  "late_payment",
+  "client_duties",
+  "revisions",
+  "change_requests",
+  "ownership",
+  "portfolio",
+  "confidentiality",
+  "independent",
+  "non_solicit",
+  "warranty",
+  "liability",
+  "termination",
+  "governing_law",
+  "entire",
+  "signatures",
+] as const;
+export type ClauseKey = (typeof CLAUSE_KEYS)[number];
 
 const variable = z.object({
   type: z.literal("variable"),
@@ -70,12 +112,22 @@ const dataBlock = z.object({
   attrs: z.object({ id: blockId, key: z.enum(DATA_BLOCKS) }),
 });
 
+const flowBlock = z.union([paragraph, heading, list, dataBlock]);
+/** A contract clause from the library: its own text, which the user may edit, under one key. */
+const clause = z.object({
+  type: z.literal("clause"),
+  attrs: z.object({ id: blockId, key: z.enum(CLAUSE_KEYS) }),
+  content: z.array(flowBlock).min(1).max(100),
+});
+
 export const dealDocSchema = z.object({
   type: z.literal("doc"),
-  content: z.array(z.union([paragraph, heading, list, dataBlock])).max(500),
+  content: z.array(z.union([paragraph, heading, list, dataBlock, clause])).max(500),
 });
 export type DealDoc = z.infer<typeof dealDocSchema>;
 export type DealBlock = DealDoc["content"][number];
+export type FlowBlock = z.infer<typeof flowBlock>;
+export type ClauseBlock = z.infer<typeof clause>;
 export type DealInline = z.infer<typeof inline>;
 
 /** What a document needs to fill its values. */
@@ -99,6 +151,14 @@ export const VARIABLE_LABELS: Record<VariableKey, string> = {
   "project.end": "End date",
   "project.deadline": "Deadline",
   "project.milestones": "Number of milestones",
+  "provider.name": "Your name",
+  "terms.governing_law": "Governing law",
+  "terms.payment_days": "Days to pay",
+  "terms.revision_rounds": "Rounds of changes",
+  "terms.notice_days": "Notice period",
+  "terms.hourly_rate": "Hourly rate",
+  "terms.retainer_hours": "Hours each month",
+  "terms.confidentiality_years": "Years kept confidential",
 };
 
 export const DATA_BLOCK_LABELS: Record<DataBlockKey, string> = {
@@ -118,6 +178,8 @@ export const longDay = (iso: string): string =>
 
 const nonEmpty = (s: string | null | undefined): string | null => (s?.trim() ? s.trim() : null);
 const money = (m: Money): string => format(m);
+const count = (n: number, one: string, many: string): string =>
+  `${String(n)} ${n === 1 ? one : many}`;
 
 /** A variable's text, or null when the deal doesn't have it yet (shown as "[ADD: …]"). */
 export function resolve(key: VariableKey, { deal, result }: Context): string | null {
@@ -159,8 +221,34 @@ export function resolve(key: VariableKey, { deal, result }: Context): string | n
       return deal.deadline ? longDay(deal.deadline) : null;
     case "project.milestones":
       return String(deal.milestones.length);
+    case "provider.name":
+      return nonEmpty(deal.terms.providerName);
+    case "terms.governing_law":
+      return nonEmpty(deal.terms.governingLaw);
+    case "terms.payment_days":
+      return count(deal.terms.paymentDays, "day", "days");
+    case "terms.revision_rounds":
+      return deal.terms.revisionRounds === 0
+        ? "no rounds"
+        : count(deal.terms.revisionRounds, "round", "rounds");
+    case "terms.notice_days":
+      return count(deal.terms.noticeDays, "day", "days");
+    case "terms.hourly_rate":
+      return deal.terms.hourlyRate === null
+        ? null
+        : money({ amount: deal.terms.hourlyRate, currency: deal.currency });
+    case "terms.retainer_hours":
+      return deal.terms.retainerHours === null
+        ? null
+        : count(deal.terms.retainerHours, "hour", "hours");
+    case "terms.confidentiality_years":
+      return count(deal.terms.confidentialityYears, "year", "years");
   }
 }
+
+/** The blocks in reading order, with each clause's blocks in place of the clause. */
+export const flowBlocks = (doc: DealDoc): FlowBlock[] =>
+  doc.content.flatMap((b) => (b.type === "clause" ? b.content : [b]));
 
 /** Every variable a document uses, in order, once each. */
 export function variablesIn(doc: DealDoc): VariableKey[] {
@@ -168,7 +256,7 @@ export function variablesIn(doc: DealDoc): VariableKey[] {
   const walk = (nodes: DealInline[] | undefined) => {
     for (const n of nodes ?? []) if (n.type === "variable") keys.add(n.attrs.key);
   };
-  for (const b of doc.content) {
+  for (const b of flowBlocks(doc)) {
     if (b.type === "paragraph" || b.type === "heading") walk(b.content);
     else if (b.type !== "dataBlock")
       for (const item of b.content) for (const p of item.content) walk(p.content);
@@ -258,7 +346,7 @@ export function docText(doc: DealDoc, ctx: Context): string {
             : (resolve(n.attrs.key, ctx) ?? `[ADD: ${VARIABLE_LABELS[n.attrs.key]}]`),
       )
       .join("");
-  return doc.content
+  return flowBlocks(doc)
     .map((b) => {
       if (b.type === "dataBlock") return `[${DATA_BLOCK_LABELS[b.attrs.key]}]`;
       if (b.type === "paragraph" || b.type === "heading") return line(b.content);

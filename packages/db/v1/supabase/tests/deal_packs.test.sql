@@ -1,9 +1,9 @@
 -- Deal packs: start with data and two documents, autosave with history, refuse stale saves,
--- restore, and keep other workspaces out.
+-- restore, add a contract, and keep other workspaces out.
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(15);
+select plan(20);
 
 insert into auth.users (id, email, aud, role) values
   ('aaaaaaaa-0000-4000-8000-000000000009', 'ada.deal@pgtap.invalid', 'authenticated', 'authenticated'),
@@ -56,11 +56,29 @@ select is(
   (select theme::text || ':' || (data ->> 'currency') from public.deal_packs), 'plain:USD',
   'with the old data and theme back');
 
+select public.add_deal_document('aaaaaaaa-3000-4000-8000-000000000009', 'contract',
+  '{"type": "doc", "content": [{"type": "heading"}]}') as contract \gset
+select is(
+  (select kind::text || ':' || version from public.documents where id = :'contract'),
+  'contract:1', 'adds a contract');
+select is(
+  (select source::text from public.document_versions where document_id = :'contract'),
+  'template', 'started from a template');
+select is(
+  public.add_deal_document('aaaaaaaa-3000-4000-8000-000000000009', 'contract', '{"type": "doc", "content": []}'),
+  :'contract'::uuid, 'adding again returns the same contract');
+select throws_ok(
+  $$select public.add_deal_document('aaaaaaaa-3000-4000-8000-000000000009', 'proposal', '{"type": "doc", "content": []}')$$,
+  '22023', null, 'only deal documents');
+
 select set_config('request.jwt.claims', '{"sub": "bbbbbbbb-0000-4000-8000-000000000009", "role": "authenticated", "aal": "aal1"}', true);
 select is((select count(*)::int from public.deal_pack_versions), 0, 'another workspace sees no history');
 select throws_ok(
   format($$select public.save_deal_pack(%L, 4, 'plain', '{}')$$, :'pack'),
   '42501', null, 'and cannot save over it');
+select throws_ok(
+  $$select public.add_deal_document('aaaaaaaa-3000-4000-8000-000000000009', 'contract', '{"type": "doc", "content": []}')$$,
+  '42501', null, 'or add a contract to it');
 
 select * from finish();
 rollback;

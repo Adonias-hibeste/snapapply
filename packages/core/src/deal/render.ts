@@ -12,6 +12,7 @@ import {
   type DataBlockKey,
   type DealDoc,
   type DealInline,
+  type FlowBlock,
 } from "./document.js";
 import type { Deal } from "./deal.js";
 import { format } from "./money.js";
@@ -128,6 +129,7 @@ tr.sum td{font-weight:600}
 tr.total td{font-weight:700;background:${s.band};border-top:2px solid ${s.accent}}
 .tag{display:inline-block;font-size:11px;color:${s.muted};border:1px solid ${s.rule};border-radius:99px;padding:0 6px;margin-left:6px}
 .off{color:${s.muted};text-decoration:line-through}
+.clause{break-inside:avoid-page}
 .missing{background:#fff1c2;color:#6b4e00;border-radius:3px;padding:0 3px}
 @media print{.page{padding:0}}`;
 }
@@ -219,28 +221,34 @@ const TABLES: Record<DataBlockKey, (ctx: Context) => string> = {
 /** The document's body as HTML. */
 export function renderBody(doc: DealDoc, ctx: Context): string {
   return doc.content
-    .map((b) => {
-      switch (b.type) {
-        case "paragraph":
-          return `<p>${inline(b.content, ctx)}</p>`;
-        case "heading":
-          return `<h${String(b.attrs.level)}>${inline(b.content, ctx)}</h${String(b.attrs.level)}>`;
-        case "dataBlock":
-          return TABLES[b.attrs.key](ctx);
-        default: {
-          const tag = b.type === "orderedList" ? "ol" : "ul";
-          const start =
-            b.type === "orderedList" && b.attrs.start && b.attrs.start !== 1
-              ? ` start="${String(b.attrs.start)}"`
-              : "";
-          const items = b.content
-            .map((i) => `<li>${i.content.map((p) => inline(p.content, ctx)).join("<br>")}</li>`)
-            .join("");
-          return `<${tag}${start}>${items}</${tag}>`;
-        }
-      }
-    })
+    .map((b) =>
+      b.type === "clause"
+        ? `<section class="clause">${b.content.map((c) => block(c, ctx)).join("\n")}</section>`
+        : block(b, ctx),
+    )
     .join("\n");
+}
+
+function block(b: FlowBlock, ctx: Context): string {
+  switch (b.type) {
+    case "paragraph":
+      return `<p>${inline(b.content, ctx)}</p>`;
+    case "heading":
+      return `<h${String(b.attrs.level)}>${inline(b.content, ctx)}</h${String(b.attrs.level)}>`;
+    case "dataBlock":
+      return TABLES[b.attrs.key](ctx);
+    default: {
+      const tag = b.type === "orderedList" ? "ol" : "ul";
+      const start =
+        b.type === "orderedList" && b.attrs.start && b.attrs.start !== 1
+          ? ` start="${String(b.attrs.start)}"`
+          : "";
+      const items = b.content
+        .map((i) => `<li>${i.content.map((p) => inline(p.content, ctx)).join("<br>")}</li>`)
+        .join("");
+      return `<${tag}${start}>${items}</${tag}>`;
+    }
+  }
 }
 
 /** A whole HTML page for one document in a theme. */

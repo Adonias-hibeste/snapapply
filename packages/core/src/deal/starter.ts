@@ -1,4 +1,4 @@
-import type { Deal } from "./deal.js";
+import { termsSchema, type Deal } from "./deal.js";
 import { CURRENCIES, type Currency } from "./money.js";
 import { addDays } from "./timeline.js";
 
@@ -14,7 +14,7 @@ export interface StarterInput {
     currency: string | null;
   };
   /** From the user's profile, used when the post gives none. */
-  profile?: { currency: string | null; hourlyRateMinor: number | null };
+  profile?: { currency: string | null; hourlyRateMinor: number | null; name?: string | null };
   /** Today, YYYY-MM-DD, in the user's time zone. */
   today: string;
   newId: () => string;
@@ -92,6 +92,10 @@ export function starterDeal(input: StarterInput): Deal {
     ],
     startDate: addDays(input.today, 7),
     deadline: null,
+    terms: termsSchema.parse({
+      providerName: input.profile?.name?.trim() ?? "",
+      hourlyRate: ownRate,
+    }),
   };
 }
 

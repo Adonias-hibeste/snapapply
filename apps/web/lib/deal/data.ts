@@ -7,7 +7,8 @@ import type { supabaseServer } from "../supabase/server";
 
 type Db = Awaited<ReturnType<typeof supabaseServer>>;
 
-export type DealDocKind = "budget" | "timeline";
+export const DEAL_DOC_KINDS = ["budget", "timeline", "contract"] as const;
+export type DealDocKind = (typeof DEAL_DOC_KINDS)[number];
 
 export interface DealHistoryEntry {
   id: string;
@@ -39,19 +40,25 @@ export interface DealPage {
     data: unknown;
   } | null;
   documents: DealDocument[];
+  /** The user's display name, offered as the contract's "Your name". */
+  profileName: string | null;
 }
 
 const HISTORY_SHOWN = 30;
 
 /** The deal pack page: the application's name, the pack and its documents. Null if not found. */
-export async function getDealPage(db: Db, applicationId: string): Promise<DealPage | null> {
+export async function getDealPage(
+  db: Db,
+  applicationId: string,
+  userId: string,
+): Promise<DealPage | null> {
   const { data: app } = await db
     .from("applications")
     .select("id, job:jobs!inner(title, company)")
     .eq("id", applicationId)
     .maybeSingle();
   if (!app) return null;
-  const [{ data: pack }, { data: docs }] = await Promise.all([
+  const [{ data: pack }, { data: docs }, { data: profile }] = await Promise.all([
     db
       .from("deal_packs")
       .select("id, version, theme, data")
@@ -63,7 +70,8 @@ export async function getDealPage(db: Db, applicationId: string): Promise<DealPa
         "id, kind, version, content, document_versions(id, version, source, restored_from, created_at, saved_at, content)",
       )
       .eq("application_id", applicationId)
-      .in("kind", ["budget", "timeline"]),
+      .in("kind", DEAL_DOC_KINDS),
+    db.from("profiles").select("display_name").eq("user_id", userId).maybeSingle(),
   ]);
   const parsed = pack ? dealSchema.safeParse(pack.data) : null;
   const deal: Deal | null = parsed?.success ? parsed.data : null;
@@ -72,10 +80,11 @@ export async function getDealPage(db: Db, applicationId: string): Promise<DealPa
   const documents: DealDocument[] = [];
   for (const d of docs ?? []) {
     const content = dealDocSchema.safeParse(d.content);
-    if (!content.success || (d.kind !== "budget" && d.kind !== "timeline")) continue;
+    const kind = DEAL_DOC_KINDS.find((k) => k === d.kind);
+    if (!content.success || !kind) continue;
     documents.push({
       id: d.id,
-      kind: d.kind,
+      kind,
       version: d.version,
       content: content.data,
       history: [...d.document_versions]
@@ -96,7 +105,7 @@ export async function getDealPage(db: Db, applicationId: string): Promise<DealPa
         }),
     });
   }
-  documents.sort((a, b) => a.kind.localeCompare(b.kind));
+  documents.sort((a, b) => DEAL_DOC_KINDS.indexOf(a.kind) - DEAL_DOC_KINDS.indexOf(b.kind));
 
   return {
     applicationId: app.id,
@@ -112,5 +121,6 @@ export async function getDealPage(db: Db, applicationId: string): Promise<DealPa
           }
         : null,
     documents,
+    profileName: profile?.display_name.trim() || null,
   };
 }

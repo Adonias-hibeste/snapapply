@@ -243,6 +243,8 @@ erDiagram
   from the structured data at render time. Changing a date changes every document at once.
 - Built in M5 step 2 as one JSON object per deal pack rather than tables (D65); variables are
   `variable` and `dataBlock` nodes, rendered by `packages/core/src/deal/render.ts`.
+- Contracts (M5 step 4, D67): clauses are `clause` blocks in the contract document, keyed to the
+  library in `packages/core/src/deal/contract.ts`; contract values are `deal.terms`.
 - Each save writes a `document_versions` row (debounced autosave, plus a named version for every
   AI change). Restore creates a new version; history is never rewritten.
 - After signing, the contract version is frozen (PDF hash stored). Any change creates a new

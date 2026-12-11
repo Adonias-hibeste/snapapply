@@ -15,8 +15,8 @@ export const metadata: Metadata = { title: "Deal pack" };
 export default async function DealPackPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const { supabase } = await requireUser();
-  const page = await getDealPage(supabase, id);
+  const { supabase, user } = await requireUser();
+  const page = await getDealPage(supabase, id, user.id);
   if (!page) notFound();
   const pack = page.pack;
   return (
@@ -41,9 +41,9 @@ export default async function DealPackPage({ params }: { params: Promise<{ id: s
         <Card>
           <div className="flex flex-col items-start gap-3">
             <p className="max-w-prose text-body">
-              A deal pack is the budget and timeline you send once a client is interested. It starts
-              from this job: the client, the budget in the post, a 30% deposit and two milestones.
-              You change all of it.
+              A deal pack is the budget, timeline and contract you send once a client is interested.
+              It starts from this job: the client, the budget in the post, a 30% deposit and two
+              milestones. You change all of it.
             </p>
             <StartDealPack applicationId={id} />
           </div>

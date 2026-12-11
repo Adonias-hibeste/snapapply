@@ -11,6 +11,7 @@ const base = {
   today: "2027-01-01",
   newId: () => `x${String(++n)}`,
 };
+const fixed = { type: "fixed", minMinor: null, maxMinor: 100_000, currency: "USD" };
 
 describe("starterDeal", () => {
   it("starts a fixed-price deal from the job's budget that passes the checker", () => {
@@ -66,6 +67,29 @@ describe("starterDeal", () => {
       budget: { type: "hourly", minMinor: null, maxMinor: null, currency: "USD" },
     });
     expect(other.items[0]?.unitPrice).toBe(0n);
+  });
+
+  it("fills the contract terms from the profile", () => {
+    const deal = starterDeal({
+      ...base,
+      budget: fixed,
+      profile: { currency: "USD", hourlyRateMinor: 9000, name: " Sam Lee " },
+    });
+    expect(deal.terms).toMatchObject({
+      providerName: "Sam Lee",
+      hourlyRate: 9000n,
+      paymentDays: 14,
+    });
+    expect(starterDeal({ ...base, budget: fixed }).terms).toMatchObject({
+      providerName: "",
+      hourlyRate: null,
+    });
+  });
+
+  it("gives deals saved before contracts the default terms", () => {
+    const json = dealToJson(starterDeal({ ...base, budget: fixed })) as Record<string, unknown>;
+    delete json.terms;
+    expect(dealSchema.parse(json).terms).toMatchObject({ revisionRounds: 2, governingLaw: "" });
   });
 
   it("round-trips through JSON", () => {

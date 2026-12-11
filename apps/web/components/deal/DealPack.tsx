@@ -1,11 +1,20 @@
 "use client";
 
 import { CircleAlert, CircleCheck, Eye, PencilLine, RotateCcw, TriangleAlert } from "lucide-react";
+import type { Editor, JSONContent } from "@tiptap/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { Card } from "@applyvue/ui/Card";
 import { cx } from "@applyvue/ui/cx";
+import { newBlockId } from "@applyvue/core/documents";
 import { check, type IssueCode } from "@applyvue/core/deal/checker";
+import {
+  contractTemplate,
+  resetClause,
+  toggleClause,
+  TEMPLATES,
+  type ContractTemplate,
+} from "@applyvue/core/deal/contract";
 import { depositFromSchedule, fillSchedule } from "@applyvue/core/deal/edits";
 import { dealSchema, type Deal } from "@applyvue/core/deal/deal";
 import {
@@ -28,8 +37,14 @@ import {
 import { dealToJson } from "@applyvue/core/deal/starter";
 import type { DealView } from "@applyvue/editor/deal";
 import { restoreDealDocument, saveDealPack } from "@/lib/deal/actions";
-import type { DealDocument, DealHistoryEntry, DealPage } from "@/lib/deal/data";
+import {
+  DEAL_DOC_KINDS,
+  type DealDocKind,
+  type DealHistoryEntry,
+  type DealPage,
+} from "@/lib/deal/data";
 import { longDate } from "@/lib/format";
+import { ClauseList, ContractStart, ContractTerms } from "./ContractPanel";
 import { DealDocEditor } from "./DealDocEditor";
 import { PricesEditor } from "./PricesEditor";
 import { TimelineEditor } from "./TimelineEditor";
@@ -37,7 +52,11 @@ import { statusText, useAutosave } from "./useAutosave";
 
 const input =
   "h-10 w-full rounded-card border border-border bg-surface px-3 text-body outline-none transition-colors focus:border-accent";
-const TITLES: Record<DealDocument["kind"], string> = { budget: "Budget", timeline: "Timeline" };
+const TITLES: Record<DealDocKind, string> = {
+  budget: "Budget",
+  timeline: "Timeline",
+  contract: "Contract",
+};
 const LABELS: Partial<Record<string, string>> = { ...VARIABLE_LABELS, ...DATA_BLOCK_LABELS };
 /** Saves refresh the history at most this often. */
 const HISTORY_REFRESH_MS = 10_000;
@@ -46,7 +65,7 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
   const router = useRouter();
   const [deal, setDeal] = useState<Deal>(() => dealSchema.parse(page.pack.data));
   const [theme, setTheme] = useState<Theme>(page.pack.theme);
-  const [tab, setTab] = useState(page.documents[0]?.kind ?? "budget");
+  const [tab, setTab] = useState<DealDocKind>(page.documents[0]?.kind ?? "budget");
   const [preview, setPreview] = useState(false);
   // The text each editor holds now, for the preview and the checks.
   const [texts, setTexts] = useState<Record<string, DealDoc>>(() =>
@@ -107,6 +126,33 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
 
   const doc = page.documents.find((d) => d.kind === tab);
   const current = doc ? (texts[doc.id] ?? doc.content) : null;
+
+  // The contract is changed from the sidebar (clauses on or off, a new template) through its
+  // editor, so the change is one undo step and autosaves like typing.
+  const editors = useRef(new Map<string, Editor>());
+  const contract = page.documents.find((d) => d.kind === "contract");
+  const changeContract = (change: (d: DealDoc) => DealDoc, show?: string) => {
+    const editor = contract && editors.current.get(contract.id);
+    if (!contract || !editor) return;
+    const before = texts[contract.id] ?? contract.content;
+    const next = change(before);
+    if (next === before) return;
+    editor.commands.setContent(next as JSONContent, { emitUpdate: true });
+    if (show)
+      requestAnimationFrame(() => {
+        editor.view.dom
+          .querySelector(`section[data-key="${show}"]`)
+          ?.scrollIntoView({ block: "center", behavior: "smooth" });
+      });
+  };
+  const fromTemplate = (t: ContractTemplate) => {
+    if (
+      window.confirm(
+        `Start again from the ${TEMPLATES[t].title.toLowerCase()}? Your clause edits go to History, where you can restore them.`,
+      )
+    )
+      changeContract(() => contractTemplate(t, newBlockId));
+  };
   const missing = page.documents.flatMap((d) =>
     missingIn(texts[d.id] ?? d.content, ctx).map((k) => ({ doc: TITLES[d.kind], key: k })),
   );
@@ -122,31 +168,32 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
             aria-label="Documents"
             className="flex gap-1 rounded-card border border-border bg-surface p-1"
           >
-            {page.documents.map((d) => (
+            {DEAL_DOC_KINDS.map((kind) => (
               <button
-                key={d.id}
+                key={kind}
                 type="button"
                 role="tab"
-                aria-selected={tab === d.kind}
+                aria-selected={tab === kind}
                 onClick={() => {
-                  setTab(d.kind);
+                  setTab(kind);
                 }}
                 className={cx(
                   "h-8 rounded-input px-3 text-small font-medium",
-                  tab === d.kind ? "bg-surface-2 text-text" : "text-muted hover:text-text",
+                  tab === kind ? "bg-surface-2 text-text" : "text-muted hover:text-text",
                 )}
               >
-                {TITLES[d.kind]}
+                {TITLES[kind]}
               </button>
             ))}
           </div>
           <button
             type="button"
+            disabled={!doc}
             aria-pressed={preview}
             onClick={() => {
               setPreview((p) => !p);
             }}
-            className="ml-auto inline-flex h-9 items-center gap-2 rounded-card border border-border bg-surface px-3 text-small font-medium hover:bg-surface-2"
+            className="ml-auto inline-flex h-9 items-center gap-2 rounded-card border border-border bg-surface px-3 text-small font-medium hover:bg-surface-2 disabled:opacity-40"
           >
             {preview ? <PencilLine size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
             {preview ? "Edit" : "Preview"}
@@ -155,6 +202,25 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
         {!preview && tab === "budget" && <PricesEditor deal={deal} result={result} apply={apply} />}
         {!preview && tab === "timeline" && (
           <TimelineEditor deal={deal} result={result} apply={apply} />
+        )}
+        {tab === "contract" && !contract && (
+          <ContractStart
+            applicationId={page.applicationId}
+            onStarted={() => {
+              const name = page.profileName;
+              if (name && !deal.terms.providerName.trim())
+                apply((d) => ({ ...d, terms: { ...d.terms, providerName: name } }));
+              router.refresh();
+            }}
+          />
+        )}
+        {!preview && tab === "contract" && contract && (
+          <ContractTerms
+            deal={deal}
+            doc={texts[contract.id] ?? contract.content}
+            apply={apply}
+            onTemplate={fromTemplate}
+          />
         )}
         {doc && current && preview && (
           <iframe
@@ -179,6 +245,10 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
                   setTexts((t) => ({ ...t, [d.id]: next }));
                 }}
                 onSaved={refreshSoon}
+                onEditor={(e) => {
+                  if (e) editors.current.set(d.id, e);
+                  else editors.current.delete(d.id);
+                }}
               />
             </div>
           );
@@ -313,6 +383,18 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
             warnings={warnings.map((i) => i.message)}
           />
         </Card>
+
+        {contract && tab === "contract" && (
+          <ClauseList
+            doc={texts[contract.id] ?? contract.content}
+            onToggle={(key, on) => {
+              changeContract((d) => toggleClause(d, key, on, newBlockId), on ? key : undefined);
+            }}
+            onReset={(key) => {
+              changeContract((d) => resetClause(d, key, newBlockId), key);
+            }}
+          />
+        )}
 
         {doc && (
           <DocHistory

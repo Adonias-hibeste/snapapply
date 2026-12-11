@@ -14,6 +14,7 @@ export const DEAL_BLOCK_TYPES = [
   "orderedList",
   "listItem",
   "dataBlock",
+  "clause",
 ];
 
 /** What the variables and tables show. The page updates it when the deal changes. */
@@ -140,6 +141,25 @@ export const DataBlock = Node.create<Options>({
   },
 });
 
+/**
+ * A contract clause: ordinary blocks the user edits, grouped under the library key it came from,
+ * so the sidebar knows which clauses are on. Isolating, so Backspace never merges two clauses.
+ */
+export const Clause = Node.create({
+  name: "clause",
+  group: "block",
+  content: "(paragraph|heading|bulletList|orderedList|dataBlock)+",
+  defining: true,
+  isolating: true,
+  addAttributes: () => keyAttr,
+  parseHTML: () => [{ tag: "section[data-clause]" }],
+  renderHTML: ({ HTMLAttributes }) => [
+    "section",
+    mergeAttributes(HTMLAttributes, { "data-clause": "" }),
+    0,
+  ],
+});
+
 export function dealExtensions(bridge: DealBridge | null = null): Extensions {
   return [
     StarterKit.configure({
@@ -155,6 +175,7 @@ export function dealExtensions(bridge: DealBridge | null = null): Extensions {
     }),
     Variable.configure({ bridge }),
     DataBlock.configure({ bridge }),
+    Clause,
     UniqueID.configure({ types: DEAL_BLOCK_TYPES, generateID: newBlockId }),
   ];
 }

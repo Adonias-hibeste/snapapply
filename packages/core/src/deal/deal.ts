@@ -43,6 +43,21 @@ export const paymentStepSchema = z.object({
   ]),
 });
 
+/** Values the contract reads (M5 step 4). Empty text shows as "[ADD: …]" in the document. */
+export const termsSchema = z.object({
+  /** The user's name or business as it should appear in the contract. */
+  providerName: z.string().max(200).default(""),
+  /** A country or state, like "England and Wales". */
+  governingLaw: z.string().max(200).default(""),
+  paymentDays: z.number().int().min(0).max(365).default(14),
+  revisionRounds: z.number().int().min(0).max(20).default(2),
+  noticeDays: z.number().int().min(0).max(365).default(14),
+  hourlyRate: minorSchema.nullable().default(null),
+  /** Hours reserved each month on a retainer. */
+  retainerHours: z.number().int().min(1).max(744).nullable().default(null),
+  confidentialityYears: z.number().int().min(1).max(20).default(2),
+});
+
 export const dealSchema = z.object({
   currency: currencySchema,
   client: z.object({
@@ -60,10 +75,13 @@ export const dealSchema = z.object({
   milestones: z.array(milestoneSchema).max(50),
   startDate: isoDate,
   deadline: isoDate.nullable().default(null),
+  // Deals saved before contracts existed have no terms: they get the defaults.
+  terms: termsSchema.prefault({}),
 });
 
 export type LineItem = z.infer<typeof lineItemSchema>;
 export type Adjustment = z.infer<typeof adjustmentSchema>;
 export type Milestone = z.infer<typeof milestoneSchema>;
 export type PaymentStep = z.infer<typeof paymentStepSchema>;
+export type Terms = z.infer<typeof termsSchema>;
 export type Deal = z.infer<typeof dealSchema>;

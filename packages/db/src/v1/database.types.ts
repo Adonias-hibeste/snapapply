@@ -1636,6 +1636,14 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      add_deal_document: {
+        Args: {
+          p_application_id: string;
+          p_content: Json;
+          p_kind: Database["public"]["Enums"]["document_kind"];
+        };
+        Returns: string;
+      };
       add_followup: { Args: { application_id: string; due: string }; Returns: string };
       create_job_capture: {
         Args: {
@@ -1801,7 +1809,7 @@ export type Database = {
       capture_status: "pending" | "reading" | "done" | "failed";
       deal_theme: "plain" | "studio" | "ledger" | "coast" | "slate" | "warm";
       deal_version_source: "start" | "autosave" | "restore";
-      document_kind: "proposal" | "budget" | "timeline";
+      document_kind: "proposal" | "budget" | "timeline" | "contract";
       document_version_source: "draft" | "autosave" | "restore" | "ai_edit" | "template";
       draft_status: "pending" | "drafting" | "done" | "failed";
       fit_status: "pending" | "scoring" | "done" | "failed";
@@ -1933,7 +1941,7 @@ export const Constants = {
       capture_status: ["pending", "reading", "done", "failed"],
       deal_theme: ["plain", "studio", "ledger", "coast", "slate", "warm"],
       deal_version_source: ["start", "autosave", "restore"],
-      document_kind: ["proposal", "budget", "timeline"],
+      document_kind: ["proposal", "budget", "timeline", "contract"],
       document_version_source: ["draft", "autosave", "restore", "ai_edit", "template"],
       draft_status: ["pending", "drafting", "done", "failed"],
       fit_status: ["pending", "scoring", "done", "failed"],

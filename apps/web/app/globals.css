@@ -83,6 +83,16 @@
 .deal-editor .ProseMirror-selectednode.deal-block {
   @apply ring-2 ring-accent;
 }
+/* A contract clause: a quiet rule on the left so clauses read as units. */
+.deal-editor section[data-clause] {
+  @apply -ml-3 border-l-2 border-border pl-3 transition-colors;
+}
+.deal-editor section[data-clause]:focus-within {
+  @apply border-accent;
+}
+.deal-editor section[data-clause] > h2:first-child {
+  @apply mt-5;
+}
 .deal-editor .deal-block {
   @apply my-4 rounded-input border border-dashed border-border p-3;
 }

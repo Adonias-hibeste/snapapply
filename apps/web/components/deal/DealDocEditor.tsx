@@ -1,6 +1,12 @@
 "use client";
 
-import { EditorContent, useEditor, useEditorState, type JSONContent } from "@tiptap/react";
+import {
+  EditorContent,
+  useEditor,
+  useEditorState,
+  type Editor,
+  type JSONContent,
+} from "@tiptap/react";
 import { Bold, Heading2, Italic, List, ListOrdered, Redo2, Undo2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { cx } from "@applyvue/ui/cx";
@@ -27,7 +33,7 @@ const NONE = {
 };
 
 /**
- * A budget or timeline document, autosaved. Values and tables are filled from the deal through
+ * A budget, timeline or contract document, autosaved. Values and tables are filled from the deal through
  * `view`; when the deal changes, they repaint without touching the text.
  */
 export function DealDocEditor({
@@ -38,6 +44,7 @@ export function DealDocEditor({
   label,
   onChange,
   onSaved,
+  onEditor,
 }: {
   documentId: string;
   version: number;
@@ -46,6 +53,8 @@ export function DealDocEditor({
   label: string;
   onChange: (doc: DealDoc) => void;
   onSaved: () => void;
+  /** The editor, for changes made from outside it (turning a clause on or off). */
+  onEditor?: (editor: Editor | null) => void;
 }) {
   const bridge = useRef<DealBridge | null>(null);
   bridge.current ??= new DealBridge(view);
@@ -80,6 +89,14 @@ export function DealDocEditor({
       save.changed();
     },
   });
+
+  // Through a ref, so a new callback each render does not hand the editor over again.
+  const handOver = useRef(onEditor);
+  handOver.current = onEditor;
+  useEffect(() => {
+    handOver.current?.(editor);
+    return () => handOver.current?.(null);
+  }, [editor]);
 
   const active = useEditorState({
     editor,

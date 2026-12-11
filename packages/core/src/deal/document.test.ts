@@ -35,7 +35,44 @@ describe("deal documents", () => {
       "project.end": "7 Feb 2027",
       "project.deadline": "1 Mar 2027",
       "project.milestones": "2",
+      "provider.name": null,
+      "terms.governing_law": null,
+      "terms.payment_days": "14 days",
+      "terms.revision_rounds": "2 rounds",
+      "terms.notice_days": "14 days",
+      "terms.hourly_rate": null,
+      "terms.retainer_hours": null,
+      "terms.confidentiality_years": "2 years",
     });
+  });
+
+  it("reads contract terms in words", () => {
+    const base = testDeal();
+    const deal = testDeal({
+      terms: {
+        ...base.terms,
+        providerName: "  Sam Lee ",
+        paymentDays: 1,
+        revisionRounds: 0,
+        noticeDays: 30,
+        confidentialityYears: 1,
+        retainerHours: 20,
+        hourlyRate: 12_050n,
+      },
+    });
+    expect(resolve("provider.name", ctx(deal))).toBe("Sam Lee");
+    expect(resolve("terms.payment_days", ctx(deal))).toBe("1 day");
+    expect(resolve("terms.revision_rounds", ctx(deal))).toBe("no rounds");
+    expect(resolve("terms.notice_days", ctx(deal))).toBe("30 days");
+    expect(resolve("terms.confidentiality_years", ctx(deal))).toBe("1 year");
+    expect(resolve("terms.retainer_hours", ctx(deal))).toBe("20 hours");
+    expect(resolve("terms.hourly_rate", ctx(deal))).toBe("$120.50");
+    expect(
+      resolve(
+        "terms.revision_rounds",
+        ctx(testDeal({ terms: { ...base.terms, revisionRounds: 1 } })),
+      ),
+    ).toBe("1 round");
   });
 
   it("starts the project when the first milestone starts", () => {

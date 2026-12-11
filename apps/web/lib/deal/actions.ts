@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { newBlockId } from "@applyvue/core/documents";
+import { CONTRACT_TEMPLATES, contractTemplate } from "@applyvue/core/deal/contract";
 import { dealSchema } from "@applyvue/core/deal/deal";
 import {
   budgetTemplate,
@@ -59,7 +60,7 @@ export async function startDealPack(applicationId: string): Promise<{ error: str
       .maybeSingle(),
     supabase
       .from("profiles")
-      .select("currency, hourly_rate_minor, timezone")
+      .select("currency, hourly_rate_minor, timezone, display_name")
       .eq("user_id", user.id)
       .maybeSingle(),
   ]);
@@ -78,6 +79,7 @@ export async function startDealPack(applicationId: string): Promise<{ error: str
     profile: {
       currency: profile?.currency ?? null,
       hourlyRateMinor: profile?.hourly_rate_minor ?? null,
+      name: profile?.display_name ?? null,
     },
     today: today(profile?.timezone),
     newId: newBlockId,
@@ -119,7 +121,26 @@ export async function saveDealPack(
   return { ok: true, version: data };
 }
 
-/** Autosave of a budget or timeline document. */
+/** Adds the contract from a template. Returns the one that is there if it already exists. */
+export async function startContract(
+  applicationId: string,
+  template: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!UUID.test(applicationId)) return { ok: false, error: "This deal pack no longer exists." };
+  const picked = CONTRACT_TEMPLATES.find((t) => t === template);
+  if (!picked) return { ok: false, error: "Pick a template." };
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("add_deal_document", {
+    p_application_id: applicationId,
+    p_kind: "contract",
+    p_content: contractTemplate(picked, newBlockId) as unknown as Json,
+  });
+  if (error) return { ok: false, error: "Couldn't start the contract. Try again." };
+  revalidatePath(`/app/applications/${applicationId}/deal`);
+  return { ok: true };
+}
+
+/** Autosave of a budget, timeline or contract document. */
 export async function saveDealDocument(
   documentId: string,
   baseVersion: number,
@@ -143,7 +164,7 @@ export async function saveDealDocument(
     .from("documents")
     .select("kind")
     .eq("id", documentId)
-    .in("kind", ["budget", "timeline"])
+    .in("kind", ["budget", "timeline", "contract"])
     .maybeSingle();
   if (!row) return { ok: false, error: "This document no longer exists." };
   const { data, error } = await supabase.rpc("save_document", {

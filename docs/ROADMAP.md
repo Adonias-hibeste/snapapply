@@ -92,7 +92,7 @@ The largest milestone; built in this order so each part is usable on its own.
    `/app/applications/[id]/deal`; editing the price table and milestones comes in step 3.
 3. Budget table editing in place; Gantt-style timeline with drag to move dates. Built (D66).
 4. Contract templates (fixed price, milestone SOW, hourly or retainer, mutual NDA), clause library
-   with toggles and plain-English hints, "Template only, not legal advice" line.
+   with toggles and plain-English hints, "Template only, not legal advice" line. Built (D67).
 5. `draftDealPack`, `suggestClauses`, `dealPackEdit` (cross-document) with diff review, contract
    changes always reviewed, weakening changes flagged.
 6. Smart suggestions with one-click fixes, `explainClause`.
