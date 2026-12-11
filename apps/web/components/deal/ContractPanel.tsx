@@ -1,6 +1,6 @@
 "use client";
 
-import { FileSignature, RotateCcw, Scale } from "lucide-react";
+import { FileSignature, MessageCircleQuestion, RotateCcw, Scale } from "lucide-react";
 import { useState, useTransition } from "react";
 import {
   CLAUSES,
@@ -24,6 +24,7 @@ import { parseMajor } from "@applyvue/core/deal/money";
 import { Card } from "@applyvue/ui/Card";
 import { cx } from "@applyvue/ui/cx";
 import { startContract } from "@/lib/deal/actions";
+import type { ExplainAnswer } from "@/lib/deal/ai";
 import { NumberCell } from "./cells";
 
 /** Shown wherever a contract is made or edited. */
@@ -298,15 +299,59 @@ const SHARED: ClauseKey[] = ["governing_law", "entire", "signatures"];
  * Every clause that fits this kind of contract, grouped, each with a switch and a plain-English
  * hint. An edited clause says so and can go back to the library text.
  */
+/** A clause's text without block ids, so an explanation is shown only for the text it explains. */
+const clauseSig = (doc: DealDoc, key: ClauseKey): string =>
+  JSON.stringify(
+    doc.content.find((b) => b.type === "clause" && b.attrs.key === key),
+    (k, x: unknown) => (k === "id" ? undefined : x),
+  );
+
+type Explained = { sig: string; answer: ExplainAnswer } | "loading";
+
+/** The explanation under a clause: what it says, what it does for you, what to watch. */
+function ExplanationBox({ answer }: { answer: ExplainAnswer }) {
+  if (!answer.ok)
+    return (
+      <p role="alert" className="text-caption text-danger">
+        {answer.error}
+      </p>
+    );
+  const row = (label: string, text: string) => (
+    <p>
+      <span className="font-medium text-text">{label} </span>
+      {text}
+    </p>
+  );
+  return (
+    <div className="mt-1 flex flex-col gap-1.5 rounded-input bg-surface-2 p-2 text-caption text-muted">
+      {row("In short:", answer.summary)}
+      {row("For you:", answer.forYou)}
+      {answer.watchOut && row("Watch out:", answer.watchOut)}
+      {answer.changes && row("Your edits:", answer.changes)}
+      <p className="text-[11px]">An explanation, not legal advice.</p>
+    </div>
+  );
+}
+
 export function ClauseList({
   doc,
   onToggle,
   onReset,
+  onExplain,
 }: {
   doc: DealDoc;
   onToggle: (key: ClauseKey, on: boolean) => void;
   onReset: (key: ClauseKey) => void;
+  onExplain: (key: ClauseKey) => Promise<ExplainAnswer>;
 }) {
+  const [explained, setExplained] = useState<Partial<Record<ClauseKey, Explained | undefined>>>({});
+  const explain = (k: ClauseKey) => {
+    const sig = clauseSig(doc, k);
+    setExplained((e) => ({ ...e, [k]: "loading" }));
+    void onExplain(k).then((answer) => {
+      setExplained((e) => ({ ...e, [k]: { sig, answer } }));
+    });
+  };
   const on = clausesIn(doc);
   const nda = [...on].some(isNda);
   const fits = CLAUSE_KEYS.filter((k) => (nda ? isNda(k) || SHARED.includes(k) : !isNda(k)));
@@ -325,6 +370,12 @@ export function ClauseList({
                 {keys.map((k) => {
                   const isOn = on.has(k);
                   const edited = isOn && clauseEdited(doc, k);
+                  // An explanation shows only while the clause still says what was explained.
+                  const ex = explained[k];
+                  const shown =
+                    isOn && ex && ex !== "loading" && ex.sig === clauseSig(doc, k)
+                      ? ex.answer
+                      : null;
                   return (
                     <li key={k} className="flex gap-3 rounded-input px-1 py-2">
                       <button
@@ -357,17 +408,39 @@ export function ClauseList({
                           )}
                         </span>
                         <span className="text-caption text-muted">{CLAUSES[k].hint}</span>
-                        {edited && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onReset(k);
-                            }}
-                            className="inline-flex w-fit items-center gap-1 text-caption font-medium text-accent hover:underline"
-                          >
-                            <RotateCcw size={12} aria-hidden /> Use the library text
-                          </button>
-                        )}
+                        <span className="flex flex-wrap gap-x-3">
+                          {isOn && (
+                            <button
+                              type="button"
+                              disabled={explained[k] === "loading"}
+                              aria-expanded={shown !== null}
+                              onClick={() => {
+                                if (shown) setExplained((e) => ({ ...e, [k]: undefined }));
+                                else explain(k);
+                              }}
+                              className="inline-flex w-fit items-center gap-1 text-caption font-medium text-accent hover:underline disabled:opacity-60"
+                            >
+                              <MessageCircleQuestion size={12} aria-hidden />
+                              {explained[k] === "loading"
+                                ? "Explaining…"
+                                : shown
+                                  ? "Hide explanation"
+                                  : "Explain"}
+                            </button>
+                          )}
+                          {edited && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onReset(k);
+                              }}
+                              className="inline-flex w-fit items-center gap-1 text-caption font-medium text-accent hover:underline"
+                            >
+                              <RotateCcw size={12} aria-hidden /> Use the library text
+                            </button>
+                          )}
+                        </span>
+                        {shown && <ExplanationBox answer={shown} />}
                       </span>
                     </li>
                   );

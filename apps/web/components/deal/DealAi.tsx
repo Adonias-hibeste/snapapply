@@ -13,7 +13,8 @@ import { applyOps, type DealChange, type DealOp, type DealState } from "@applyvu
 import { askDealAi } from "@/lib/deal/ai";
 
 export interface Proposal {
-  task: DealTask;
+  /** Which ask it answers; "suggestion" for a smart suggestion's contract fix. */
+  task: DealTask | "suggestion";
   ops: DealOp[];
   note: string;
   model: string;
@@ -351,14 +352,24 @@ export function DealReview({
 }
 
 /** After applying: one click puts the deal and every document back as they were. */
-export function AppliedBar({ count, onUndo }: { count: number; onUndo: () => void }) {
+export function AppliedBar({
+  count,
+  fromAi,
+  onUndo,
+}: {
+  count: number;
+  fromAi: boolean;
+  onUndo: () => void;
+}) {
   return (
     <div
       role="status"
       className="flex items-center justify-between gap-2 rounded-card border border-border bg-surface px-3 py-2 text-small"
     >
       <span>
-        Applied {count} AI {count === 1 ? "change" : "changes"}.
+        {fromAi
+          ? `Applied ${String(count)} AI ${count === 1 ? "change" : "changes"}.`
+          : "Applied the suggestion."}
       </span>
       <Button type="button" variant="ghost" icon={Undo2} onClick={onUndo}>
         Undo

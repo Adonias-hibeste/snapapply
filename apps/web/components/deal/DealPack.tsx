@@ -34,10 +34,12 @@ import {
   renderDocument,
   type Theme,
 } from "@applyvue/core/deal/render";
-import type { DealState } from "@applyvue/core/deal/ops";
+import { applyOps, type DealState } from "@applyvue/core/deal/ops";
+import { suggestions } from "@applyvue/core/deal/suggest";
 import { dealToJson } from "@applyvue/core/deal/starter";
 import type { DealView } from "@applyvue/editor/deal";
 import { restoreDealDocument, saveDealPack } from "@/lib/deal/actions";
+import { explainDealClause } from "@/lib/deal/ai";
 import {
   DEAL_DOC_KINDS,
   type DealDocKind,
@@ -47,6 +49,7 @@ import {
 import { longDate } from "@/lib/format";
 import { ClauseList, ContractStart, ContractTerms } from "./ContractPanel";
 import { AppliedBar, AskDealAi, DealReview, type Proposal } from "./DealAi";
+import { DealSuggestions } from "./DealSuggestions";
 import { DealDocEditor } from "./DealDocEditor";
 import { PricesEditor } from "./PricesEditor";
 import { TimelineEditor } from "./TimelineEditor";
@@ -163,7 +166,12 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
   const stateRef = useRef(dealState);
   stateRef.current = dealState;
   const [proposal, setProposal] = useState<Proposal | null>(null);
-  const [applied, setApplied] = useState<{ count: number; before: DealState } | null>(null);
+  const tips = useMemo(() => suggestions(dealState), [dealState]);
+  const [applied, setApplied] = useState<{
+    count: number;
+    before: DealState;
+    fromAi: boolean;
+  } | null>(null);
   const putState = (from: DealState, to: DealState) => {
     if (to.deal !== from.deal) apply(() => to.deal);
     for (const kind of DEAL_DOC_KINDS) {
@@ -200,13 +208,14 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
               const before = stateRef.current;
               putState(before, next);
               setProposal(null);
-              setApplied({ count, before });
+              setApplied({ count, before, fromAi: proposal.task !== "suggestion" });
             }}
           />
         )}
         {applied && !proposal && (
           <AppliedBar
             count={applied.count}
+            fromAi={applied.fromAi}
             onUndo={() => {
               putState(stateRef.current, applied.before);
               setApplied(null);
@@ -434,6 +443,25 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
           </div>
         </Card>
 
+        <DealSuggestions
+          items={tips}
+          onFix={(t) => {
+            if (t.review) {
+              setApplied(null);
+              setProposal({ task: "suggestion", ops: t.ops, note: t.detail, model: "rules" });
+              return;
+            }
+            const before = stateRef.current;
+            const r = applyOps(before, t.ops, newBlockId);
+            if (!r.changes.length) return;
+            putState(before, r.state);
+            setApplied({ count: r.changes.length, before, fromAi: false });
+          }}
+          onDismiss={(t) => {
+            apply((d) => ({ ...d, dismissed: [...new Set([...d.dismissed, t.id])] }));
+          }}
+        />
+
         <Card title="Checks">
           <Checks
             errors={errors.map((i) => ({ text: i.message, fix: fixFor(i.code, apply) }))}
@@ -453,6 +481,9 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
             onReset={(key) => {
               changeContract((d) => resetClause(d, key, newBlockId), key);
             }}
+            onExplain={(key) =>
+              explainDealClause(page.applicationId, key, JSON.stringify(stateRef.current, bigints))
+            }
           />
         )}
 
@@ -476,6 +507,8 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
     </div>
   );
 }
+
+const bigints = (_: string, v: unknown) => (typeof v === "bigint" ? v.toString() : v);
 
 /** The one-click fix for a check, where there is an obvious one. */
 function fixFor(code: IssueCode, apply: (change: (d: Deal) => Deal) => void): Fix | undefined {

@@ -11,6 +11,7 @@ import { applyOps, type Applied, type DealState } from "@applyvue/core/deal/ops"
 import { testDeal } from "@applyvue/core/deal/testDeal";
 import { DEFAULT_BANNED } from "@applyvue/core/profile/defaultBanned";
 import { dealPackEdit, draftDealPack, suggestClauses } from "../src/deal/dealAi.js";
+import { explainClause } from "../src/deal/explain.js";
 import { StandInDealAi } from "../src/deal/standIn.js";
 import { OpenRouterProvider } from "../src/openrouter.js";
 import type { AiProvider } from "../src/provider.js";
@@ -264,6 +265,60 @@ for (const c of CASES.filter((x) => !only || only.includes(x.id))) {
   }
   const ms = Date.now() - started;
   rows.push({ id: c.id, ok: problems.length === 0, problems, ms, note, changes });
+  console.log(
+    `${problems.length ? "✗" : "✓"} ${c.id.padEnd(18)} ${String(ms).padStart(6)} ms  ${problems.join("; ")}`,
+  );
+}
+
+// explainClause: plain words, the deal's own numbers, and "changes" only for an edited clause.
+const EXPLAIN: {
+  id: string;
+  edit: string | null;
+  expect: (e: {
+    summary: string;
+    forYou: string;
+    watchOut: string | null;
+    changes: string | null;
+  }) => string[];
+}[] = [
+  {
+    id: "explain-payment",
+    edit: null,
+    expect: (e) => [
+      ...need(/4,000|30%|deposit/i.test(e.summary), "summary has none of the deal's numbers"),
+      ...need(e.changes === null, "changes for an unedited clause"),
+    ],
+  },
+  {
+    id: "explain-edited",
+    edit: "The Client pays each invoice within 90 days. Late invoices carry no fee.",
+    expect: (e) => need(/90/.test(e.changes ?? ""), "edit to 90 days not described"),
+  },
+];
+for (const c of EXPLAIN.filter((x) => !only || only.includes(x.id))) {
+  const s = state();
+  let contract = s.docs.contract ?? { type: "doc" as const, content: [] };
+  if (c.edit) {
+    const r = applyOps(
+      s,
+      [{ op: "edit_clause", key: "payment", text: c.edit, reason: null }],
+      newId,
+    );
+    contract = r.state.docs.contract ?? contract;
+  }
+  const started = Date.now();
+  let problems: string[];
+  let note = "";
+  try {
+    const e = await explainClause(deps, s.deal, contract, "payment");
+    cost += e.usage.costUsd;
+    note = [e.summary, e.forYou, e.watchOut, e.changes].filter(Boolean).join(" | ");
+    problems = [...c.expect(e), ...need(!/[—–]/.test(note), "em dash")];
+  } catch (error) {
+    problems = [`failed: ${(error as Error).message}`];
+  }
+  const ms = Date.now() - started;
+  rows.push({ id: c.id, ok: problems.length === 0, problems, ms, note, changes: null });
   console.log(
     `${problems.length ? "✗" : "✓"} ${c.id.padEnd(18)} ${String(ms).padStart(6)} ms  ${problems.join("; ")}`,
   );

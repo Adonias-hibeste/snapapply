@@ -77,6 +77,8 @@ export const dealSchema = z.object({
   deadline: isoDate.nullable().default(null),
   // Deals saved before contracts existed have no terms: they get the defaults.
   terms: termsSchema.prefault({}),
+  /** Smart suggestions the user dismissed, by id, so they stay gone. */
+  dismissed: z.array(z.string().min(1).max(40)).max(50).default([]),
 });
 
 export type LineItem = z.infer<typeof lineItemSchema>;

@@ -13,10 +13,11 @@ import {
   suggestClauses,
   type DealTask,
 } from "@applyvue/ai/deal/dealAi";
+import { explainClause, type Explanation } from "@applyvue/ai/deal/explain";
 import { StandInDealAi } from "@applyvue/ai/deal/standIn";
 import { newBlockId } from "@applyvue/core/documents";
 import { dealSchema } from "@applyvue/core/deal/deal";
-import { dealDocSchema } from "@applyvue/core/deal/document";
+import { CLAUSE_KEYS, dealDocSchema, type ClauseKey } from "@applyvue/core/deal/document";
 import { DEAL_DOC_KINDS, type DealOp, type DealState } from "@applyvue/core/deal/ops";
 import { bannedPhrases, recordAiRun } from "../ai/quickEdit";
 import { requireUser } from "../auth/session";
@@ -114,7 +115,7 @@ export async function askDealAi(
     .from("ai_runs")
     .select("id", { count: "exact", head: true })
     .eq("workspace_id", workspaceId)
-    .in("task", [...DEAL_TASKS])
+    .in("task", [...DEAL_TASKS, "deal_explain"])
     .gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
   if ((count ?? 0) >= DEAL_AI_PER_HOUR) {
     return {
@@ -169,5 +170,80 @@ export async function askDealAi(
       latencyMs: Date.now() - started,
     });
     return { ok: false, error: "The AI couldn't answer this time. Try again." };
+  }
+}
+
+export type ExplainAnswer = ({ ok: true } & Explanation) | { ok: false; error: string };
+
+/** Explains one clause of the contract as the browser shows it now. Changes nothing. */
+export async function explainDealClause(
+  applicationId: string,
+  key: string,
+  stateJson: string,
+): Promise<ExplainAnswer> {
+  const clause = CLAUSE_KEYS.find((k): k is ClauseKey => k === key);
+  if (!UUID.test(applicationId) || !clause)
+    return { ok: false, error: "That clause no longer exists." };
+  const state = parseState(stateJson);
+  if (!state?.docs.contract)
+    return { ok: false, error: "Couldn't read the contract. Reload and try again." };
+
+  const { supabase } = await requireUser();
+  const { data: app } = await supabase
+    .from("applications")
+    .select("workspace_id")
+    .eq("id", applicationId)
+    .maybeSingle();
+  if (!app) return { ok: false, error: "This deal pack no longer exists." };
+  const workspaceId = app.workspace_id;
+  const { count } = await supabase
+    .from("ai_runs")
+    .select("id", { count: "exact", head: true })
+    .eq("workspace_id", workspaceId)
+    .in("task", [...DEAL_TASKS, "deal_explain"])
+    .gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
+  if ((count ?? 0) >= DEAL_AI_PER_HOUR) {
+    return { ok: false, error: "That's a lot of AI help this hour. Try again in a few minutes." };
+  }
+
+  const banned = await bannedPhrases(supabase, workspaceId);
+  const { provider: p, model } = provider();
+  const started = Date.now();
+  try {
+    const r = await explainClause(
+      { provider: p, model, banned },
+      state.deal,
+      state.docs.contract,
+      clause,
+    );
+    await recordAiRun("deal_explain", {
+      workspaceId,
+      model: r.model,
+      status: "ok",
+      inputTokens: r.usage.inputTokens,
+      outputTokens: r.usage.outputTokens,
+      costUsd: r.usage.costUsd,
+      firstTokenMs: null,
+      latencyMs: r.latencyMs,
+    });
+    return {
+      ok: true,
+      summary: r.summary,
+      forYou: r.forYou,
+      watchOut: r.watchOut,
+      changes: r.changes,
+    };
+  } catch (e) {
+    const kind = e instanceof AiError ? e.kind : "unknown";
+    console.warn("deal explain failed", kind);
+    await recordAiRun("deal_explain", {
+      workspaceId,
+      model,
+      status: "error",
+      errorKind: kind,
+      firstTokenMs: null,
+      latencyMs: Date.now() - started,
+    });
+    return { ok: false, error: "Couldn't explain it this time. Try again." };
   }
 }

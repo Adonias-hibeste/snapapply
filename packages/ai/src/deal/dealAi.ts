@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { CLAUSES, clausesIn } from "@applyvue/core/deal/contract";
 import type { Deal } from "@applyvue/core/deal/deal";
+import { depositSchedule } from "@applyvue/core/deal/suggest";
 import type { NewId } from "@applyvue/core/documents";
 import { CLAUSE_KEYS, type ClauseKey } from "@applyvue/core/deal/document";
 import {
@@ -173,35 +174,9 @@ const cleanNote = (note: string) =>
  */
 export function withDepositSchedule(deal: Deal, ops: DealOp[]): DealOp[] {
   const dep = ops.findLast((o) => o.op === "set_deposit");
-  if (dep?.op !== "set_deposit" || dep.percent === null || dep.percent <= 0 || dep.percent >= 100) {
-    return ops;
-  }
-  const later = deal.schedule.filter((p) => p.due.kind !== "on_signing");
-  if (!later.length) return ops;
-  const laterBp = later.reduce((s, p) => s + p.bp, 0);
-  const rest = 100 - dep.percent;
-  const shares = later.map((p) =>
-    laterBp > 0
-      ? Math.floor(((rest * p.bp) / laterBp) * 100) / 100
-      : Math.floor((rest / later.length) * 100) / 100,
-  );
-  // The last payment takes the rounding, so the schedule is exactly 100%.
-  const lastShare = Math.round((rest - shares.slice(0, -1).reduce((s, x) => s + x, 0)) * 100) / 100;
-  const steps = later.map((p, i) => ({
-    label: p.label,
-    percent: i === later.length - 1 ? lastShare : (shares[i] ?? 0),
-    due: p.due.kind === "on_milestone" ? ("milestone" as const) : ("date" as const),
-    milestoneId: p.due.kind === "on_milestone" ? p.due.milestoneId : null,
-    date: p.due.kind === "on_date" ? p.due.date : null,
-  }));
-  const schedule: DealOp = {
-    op: "set_schedule",
-    steps: [
-      { label: "Deposit", percent: dep.percent, due: "signing", milestoneId: null, date: null },
-      ...steps,
-    ],
-    reason: "So the payment on signing matches the deposit",
-  };
+  if (dep?.op !== "set_deposit" || dep.percent === null) return ops;
+  const schedule = depositSchedule(deal, dep.percent);
+  if (!schedule) return ops;
   // Right after the deposit, so the review lists them together.
   return ops
     .filter((o) => o.op !== "set_schedule")

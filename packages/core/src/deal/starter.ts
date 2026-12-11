@@ -92,6 +92,7 @@ export function starterDeal(input: StarterInput): Deal {
     ],
     startDate: addDays(input.today, 7),
     deadline: null,
+    dismissed: [],
     terms: termsSchema.parse({
       providerName: input.profile?.name?.trim() ?? "",
       hourlyRate: ownRate,

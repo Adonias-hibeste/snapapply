@@ -153,9 +153,11 @@ describe("withDepositSchedule", () => {
   it("leaves ops alone without a deposit change or later payments", () => {
     const ops = [{ op: "set_discount" as const, percent: 5, reason: null }];
     expect(withDepositSchedule(testDeal(), ops)).toBe(ops);
-    const noLater = testDeal({ schedule: [] });
     const dep = [{ op: "set_deposit" as const, percent: 40, reason: null }];
-    expect(withDepositSchedule(noLater, dep)).toBe(dep);
+    expect(withDepositSchedule(testDeal({ schedule: [], milestones: [] }), dep)).toBe(dep);
+    // No later payments but milestones: the rest is paid per milestone.
+    const spread = withDepositSchedule(testDeal({ schedule: [] }), dep);
+    expect(spread.map((o) => o.op)).toEqual(["set_deposit", "set_schedule"]);
   });
 });
 
