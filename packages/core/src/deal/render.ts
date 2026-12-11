@@ -255,3 +255,22 @@ function block(b: FlowBlock, ctx: Context): string {
 export function renderDocument(doc: DealDoc, ctx: Context, theme: Theme, title: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(title)}</title><style>${css(theme)}</style></head><body><main class="page">${renderBody(doc, ctx)}</main></body></html>`;
 }
+
+/**
+ * Several documents as one page, in order, each starting on a new printed page. This is what is
+ * signed: its exact text is frozen and hashed at the first signature (M5 step 9).
+ */
+export function renderPacket(
+  docs: { title: string; content: DealDoc }[],
+  ctx: Context,
+  theme: Theme,
+  title: string,
+): string {
+  const body = docs
+    .map(
+      (d, i) =>
+        `<section class="doc"${i ? ' style="break-before:page"' : ""} aria-label="${h(d.title)}">${renderBody(d.content, ctx)}</section>`,
+    )
+    .join("\n");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(title)}</title><style>${css(theme)}\n.doc+.doc{margin-top:48px;padding-top:32px;border-top:1px solid ${THEME_STYLES[theme].rule}}</style></head><body><main class="page">${body}</main></body></html>`;
+}

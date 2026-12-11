@@ -11,9 +11,10 @@ import { format } from "@applyvue/core/deal/money";
 import type { DealDocKind } from "@applyvue/core/deal/ops";
 import { lineAmount } from "@applyvue/core/deal/pricing";
 import { renderDocument, type Theme } from "@applyvue/core/deal/render";
-import type { ClientComment } from "@/lib/deal/client";
+import type { ClientComment, ShownSignature } from "@/lib/deal/client";
 import { longDate } from "@/lib/format";
 import { acceptDeal, addComment, setAddons } from "./actions";
+import { SignForm, SignatureStatus } from "./SignForm";
 
 const TITLES: Record<DealDocKind, string> = {
   budget: "Budget",
@@ -32,6 +33,11 @@ interface Props {
   accepted: { at: string; name: string } | null;
   freelancer: string;
   comments: ClientComment[];
+  hasContract: boolean;
+  frozen: boolean;
+  sha256: string | null;
+  completedAt: string | null;
+  signatures: ShownSignature[];
 }
 
 export function DealClient(props: Props) {
@@ -41,7 +47,8 @@ export function DealClient(props: Props) {
   const [tab, setTab] = useState<DealDocKind>(props.documents[0]?.kind ?? "budget");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const locked = props.own || props.accepted !== null;
+  const locked = props.own || props.accepted !== null || props.frozen;
+  const clientSigned = props.signatures.some((x) => x.party === "client");
 
   // The deal as the client has it: the same items with their add-on picks, so the documents,
   // totals and payment amounts all follow a tick at once.
@@ -78,7 +85,16 @@ export function DealClient(props: Props) {
 
   return (
     <div className="flex flex-col gap-8">
-      {props.accepted && (
+      {props.hasContract && (
+        <SignatureStatus
+          token={props.token}
+          freelancer={props.freelancer}
+          signatures={props.signatures}
+          completedAt={props.completedAt}
+          sha256={props.sha256}
+        />
+      )}
+      {props.accepted && !props.hasContract && (
         <p
           role="status"
           className="flex items-start gap-2 rounded-card border border-success/40 bg-success/10 px-4 py-3 text-body"
@@ -139,7 +155,11 @@ export function DealClient(props: Props) {
             <section className="flex flex-col gap-2">
               <h2 className="text-body font-semibold">Add-ons</h2>
               <p className="text-small text-muted">
-                {locked ? "Chosen with the proposal." : "Tick what you'd like. The totals update."}
+                {locked
+                  ? props.frozen
+                    ? "Fixed: this version is signed."
+                    : "Chosen with the proposal."
+                  : "Tick what you'd like. The totals update."}
               </p>
               <ul className="flex flex-col gap-1">
                 {addOnItems.map((i) => (
@@ -175,7 +195,22 @@ export function DealClient(props: Props) {
             {t.deposit.amount > 0n && <Row label="Deposit to start" value={format(t.deposit)} />}
           </section>
 
-          {!props.own && !props.accepted && (
+          {props.hasContract && !props.own && !clientSigned && (
+            <SignForm
+              token={props.token}
+              sendId={props.sendId}
+              freelancer={props.freelancer}
+              total={format(t.total)}
+              addons={picked}
+              frozen={props.frozen}
+              onDone={() => {
+                setError(null);
+                router.refresh();
+              }}
+              onError={fail}
+            />
+          )}
+          {!props.hasContract && !props.own && !props.accepted && (
             <AcceptForm
               disabled={pending}
               freelancer={props.freelancer}

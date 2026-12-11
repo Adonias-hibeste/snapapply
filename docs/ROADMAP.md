@@ -100,7 +100,8 @@ The largest milestone; built in this order so each part is usable on its own.
 7. Client view `/d/{token}`: tabs, comments, add-on toggles with live totals, accept. Built (D70).
 8. `applyClientComment` and `summarizeClientComments`. Built (D71); live evals 6/6, p50 1.7 s.
 9. E-sign: typed or drawn signature, consent, email code, both parties, locked PDF with SHA-256,
-   audit trail page, signed copies by email. Changes after signing need a new version.
+   audit trail page, signed copies by email. Changes after signing need a new version. Built (D72): the
+   signed HTML is frozen and hashed now; the PDF of it comes with step 11.
 10. Deposit instructions and "Mark deposit received".
 11. PDF from Chromium in the worker, DOCX for contracts.
 12. Events (viewed, commented, add-on changed, accepted, signed, expired) notify the user and move

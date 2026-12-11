@@ -11,6 +11,7 @@ import type { DealShare } from "@/lib/deal/data";
 import { shareDeal, turnOffDealLink } from "@/lib/deal/share";
 import { longDate } from "@/lib/format";
 import { ClientComments } from "./ClientComments";
+import { DealSigning } from "./DealSigning";
 import type { Proposal } from "./DealAi";
 
 /**
@@ -23,6 +24,7 @@ export function DealShareCard({
   saved,
   state,
   onProposal,
+  profileName,
 }: {
   applicationId: string;
   share: DealShare | null;
@@ -31,6 +33,8 @@ export function DealShareCard({
   /** The deal as shown now, for Apply with AI on a comment. */
   state: () => DealState;
   onProposal: (p: Proposal) => void;
+  /** Offered as your name when you sign. */
+  profileName: string | null;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -38,6 +42,8 @@ export function DealShareCard({
   const latest = share?.sends[0];
   // The newest version the client accepted, if a later one has been shared since.
   const earlier = share?.sends.find((x) => x.acceptedAt);
+  // A version signed by both before the newest one: its copy stays on record.
+  const earlierSigned = share?.sends.slice(1).find((x) => x.completedAt);
 
   const doShare = () => {
     setMessage(null);
@@ -134,6 +140,22 @@ export function DealShareCard({
             className={message.ok ? "text-muted" : "text-danger"}
           >
             {message.text}
+          </p>
+        )}
+
+        {latest?.hasContract && (
+          <DealSigning applicationId={applicationId} send={latest} profileName={profileName} />
+        )}
+        {earlierSigned && (
+          <p className="text-caption text-muted">
+            Version {String(earlierSigned.n)} was signed by both on{" "}
+            {longDate(earlierSigned.completedAt ?? earlierSigned.createdAt)}.{" "}
+            <a
+              href={`/app/applications/${applicationId}/deal/signed/${earlierSigned.id}/documents`}
+              className="text-accent underline-offset-2 hover:underline"
+            >
+              Signed documents
+            </a>
           </p>
         )}
 

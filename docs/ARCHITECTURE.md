@@ -731,8 +731,19 @@ profile the files' style is used, as before.
     usual review; Summarise (`summarizeComments`) groups the open comments on the live link;
     Resolve and Reopen through `resolve_deal_comment` (migration `20261212000200`), shown to
     the client too.
-- Signing needs a 6-digit email code. Events are written to `audit_events` with UTC time, IP and
-  user agent; the signed PDF hash is stored.
+- **Signing (M5 step 9, built, D72).** Migration `20261212000300`: `deal_signatures` (one per
+  party per version), `deal_sign_codes` (HMAC only, no user access), and `signed_html`,
+  `signed_hash`, `frozen_at`, `completed_at` on `deal_sends`.
+  - The client asks for a code (`client_request_sign_code`) and signs with it (`client_sign_deal`,
+    which returns `wrong_code` so a wrong try is counted); both are secret-key only, through
+    `app/d/[token]/actions.ts`. The freelancer signs with `freelancer_sign_deal` as themselves.
+  - The first signature freezes the version (`app.freeze_send`, SHA-256 in Postgres); add-ons and
+    Accept are then refused. The second sets `completed_at` and writes `deal.signed_by_both`.
+  - Signed copies: `lib/deal/signed.ts` emails both files to each party (idempotent per party) and
+    serves them at `/d/{token}/signed/{documents|certificate}` and, for members,
+    `/app/applications/{id}/deal/signed/{sendId}/{file}` (`my_signed_record`).
+  - Events are in `audit_events` with UTC time, IP and user agent. The PDF and its hash come in
+    step 11, made from the frozen HTML.
 
 ## Integrations
 

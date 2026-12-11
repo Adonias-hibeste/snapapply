@@ -77,6 +77,11 @@ export default async function DealPage({ params }: { params: Promise<{ token: st
         accepted={v.accepted}
         freelancer={v.name}
         comments={v.comments}
+        hasContract={v.hasContract}
+        frozen={v.frozen}
+        sha256={v.sha256}
+        completedAt={v.completedAt}
+        signatures={v.signatures}
       />
 
       <footer className="mt-auto flex items-center gap-2 pt-6 text-caption text-muted">

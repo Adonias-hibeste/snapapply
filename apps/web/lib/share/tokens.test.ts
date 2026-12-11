@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { TOKEN, isBot, linkToken, tokenHash, visitorId } from "./tokens";
+import {
+  CODE,
+  TOKEN,
+  isBot,
+  linkToken,
+  signCode,
+  signCodeHash,
+  tokenHash,
+  visitorId,
+} from "./tokens";
 
 describe("proof link tokens", () => {
   it("derives a 128-bit token per link that only the secret can make", () => {
@@ -35,5 +44,20 @@ describe("proof link tokens", () => {
     expect(isBot("LinkedInBot/1.0")).toBe(true);
     expect(isBot("")).toBe(true);
     expect(isBot("Mozilla/5.0 (Macintosh) AppleWebKit Safari/605.1.15")).toBe(false);
+  });
+});
+
+describe("signing codes", () => {
+  it("are six digits", () => {
+    for (let i = 0; i < 50; i++) expect(signCode()).toMatch(CODE);
+  });
+
+  it("are stored as a keyed hash tied to the version and the email", () => {
+    const h = signCodeHash("secret", "v1", " Mara@Acme.test ", "123456");
+    expect(h).toMatch(/^\\x[0-9a-f]{64}$/);
+    expect(signCodeHash("secret", "v1", "mara@acme.test", "123456")).toBe(h);
+    expect(signCodeHash("secret", "v2", "mara@acme.test", "123456")).not.toBe(h);
+    expect(signCodeHash("secret", "v1", "other@acme.test", "123456")).not.toBe(h);
+    expect(signCodeHash("other", "v1", "mara@acme.test", "123456")).not.toBe(h);
   });
 });

@@ -10,7 +10,17 @@ export interface Mail {
   html: string;
   /** The same key never sends twice, even if a request is retried. */
   idempotencyKey: string;
+  /** Small text files (a signed contract as HTML). */
+  attachments?: MailAttachment[] | undefined;
 }
+
+export interface MailAttachment {
+  filename: string;
+  content: string;
+  contentType: string;
+}
+
+const base64 = (text: string) => Buffer.from(text, "utf8").toString("base64");
 
 export interface Mailer {
   provider: "resend" | "mailpit";
@@ -57,6 +67,15 @@ class ResendMailer implements Mailer {
         subject: mail.subject,
         text: mail.text,
         html: mail.html,
+        ...(mail.attachments?.length
+          ? {
+              attachments: mail.attachments.map((a) => ({
+                filename: a.filename,
+                content: base64(a.content),
+                content_type: a.contentType,
+              })),
+            }
+          : {}),
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
@@ -84,6 +103,15 @@ class MailpitMailer implements Mailer {
         Subject: mail.subject,
         Text: mail.text,
         HTML: mail.html,
+        ...(mail.attachments?.length
+          ? {
+              Attachments: mail.attachments.map((a) => ({
+                Filename: a.filename,
+                Content: base64(a.content),
+                ContentType: a.contentType,
+              })),
+            }
+          : {}),
         Headers: { "Idempotency-Key": mail.idempotencyKey },
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),

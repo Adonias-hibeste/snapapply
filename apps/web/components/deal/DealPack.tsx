@@ -452,6 +452,7 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
             setApplied(null);
             setProposal(p);
           }}
+          profileName={page.profileName}
         />
 
         <DealSuggestions

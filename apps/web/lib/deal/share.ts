@@ -15,7 +15,10 @@ import {
 import { DEAL_DOC_KINDS, type DealDocKind } from "@applyvue/core/deal/ops";
 import { dealToJson } from "@applyvue/core/deal/starter";
 import type { Json } from "@applyvue/db/v1/database.types";
+import { CONSENT_TEXT, DRAWING } from "@applyvue/core/deal/sign";
 import { requireUser } from "../auth/session";
+import { requestInfo } from "./client";
+import { packetFor, parseSigned, sendSignedCopies } from "./signed";
 import { env } from "../env";
 import { linkToken, tokenHash } from "../share/tokens";
 
@@ -111,6 +114,76 @@ export async function resolveDealComment(
     p_resolved: resolved,
   });
   if (error) return { ok: false, error: "That didn't work. Try again." };
+  revalidatePath(`/app/applications/${applicationId}/deal`);
+  return { ok: true };
+}
+
+/**
+ * Signs the newest shared version as the freelancer. Being signed in is the proof of who signs
+ * (D72); the server renders what is signed from the stored version and the client's add-ons.
+ */
+export async function signAsFreelancer(
+  applicationId: string,
+  sendId: string,
+  input: { name: string; method: "typed" | "drawn"; drawing: string | null },
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const name = input.name.trim();
+  if (!UUID.test(applicationId) || !UUID.test(sendId)) {
+    return { ok: false, error: "That version no longer exists." };
+  }
+  if (!name || name.length > 120) return { ok: false, error: "Type your full name." };
+  const drawing = input.method === "drawn" ? input.drawing : null;
+  if (input.method === "drawn" && (!drawing || !DRAWING.test(drawing) || drawing.length > 20_000)) {
+    return { ok: false, error: "Draw your signature, or type it instead." };
+  }
+  const { supabase } = await requireUser();
+  const [{ data: v }, { data: app }] = await Promise.all([
+    supabase
+      .from("deal_sends")
+      .select("data, documents, theme, client_addons")
+      .eq("id", sendId)
+      .eq("application_id", applicationId)
+      .maybeSingle(),
+    supabase
+      .from("applications")
+      .select("job:jobs!inner(title, company)")
+      .eq("id", applicationId)
+      .maybeSingle(),
+  ]);
+  if (!v || !app) return { ok: false, error: "That version no longer exists." };
+  const deal = dealSchema.safeParse(v.data);
+  if (!deal.success) return { ok: false, error: "Couldn't read this version." };
+  const addons =
+    v.client_addons ?? deal.data.items.filter((i) => i.optional && i.selected).map((i) => i.id);
+  const html = packetFor({
+    data: v.data,
+    documents: v.documents,
+    theme: v.theme,
+    jobTitle: app.job.title,
+    company: app.job.company,
+    addons,
+  });
+  const { ip, userAgent } = await requestInfo();
+  const { error } = await supabase.rpc("freelancer_sign_deal", {
+    p_send_id: sendId,
+    p_name: name,
+    p_method: input.method,
+    // The generated types say string; the function takes null for these.
+    p_drawing: drawing as string,
+    p_consent: CONSENT_TEXT,
+    p_html: html,
+    p_ip: ip as string,
+    p_user_agent: userAgent as string,
+  });
+  if (error) {
+    if (error.code === "40001") return { ok: false, error: "A newer version was shared. Reload." };
+    if (error.code === "55000")
+      return { ok: false, error: "You have already signed this version." };
+    return { ok: false, error: "That didn't work. Try again." };
+  }
+  const { data: record } = await supabase.rpc("my_signed_record", { p_send_id: sendId });
+  const signed = parseSigned(record);
+  if (signed?.record.completedAt) await sendSignedCopies(signed, name);
   revalidatePath(`/app/applications/${applicationId}/deal`);
   return { ok: true };
 }

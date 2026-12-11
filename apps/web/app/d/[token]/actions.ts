@@ -4,8 +4,21 @@
 // the database on every call; a version that is no longer the newest is refused, so the client
 // never accepts something other than what the freelancer last shared.
 import { DEAL_DOC_KINDS } from "@applyvue/core/deal/ops";
-import { clientAccept, clientAddComment, clientSetAddons } from "@/lib/deal/client";
-import { TOKEN } from "@/lib/share/tokens";
+import { CONSENT_TEXT, DRAWING, signedPacket } from "@applyvue/core/deal/sign";
+import { escapeHtml } from "@applyvue/core/mail";
+import {
+  clientAccept,
+  clientAddComment,
+  clientRequestSignCode,
+  clientSetAddons,
+  clientSign,
+  loadDealView,
+  loadSignedRecordByToken,
+} from "@/lib/deal/client";
+import { parseSigned, sendSignedCopies, titleFor } from "@/lib/deal/signed";
+import { env } from "@/lib/env";
+import { mailer } from "@/lib/mail/mailer";
+import { CODE, EMAIL, TOKEN, signCode, signCodeHash } from "@/lib/share/tokens";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ID = /^[\w-]{1,64}$/;
@@ -21,8 +34,7 @@ function refusal(code: string | null | undefined): ClientResult {
     };
   if (code === "55000")
     return { ok: false, reload: true, error: "This proposal has already been accepted." };
-  if (code === "54000")
-    return { ok: false, error: "That's a lot of comments for now. Try again in an hour." };
+  if (code === "54000") return { ok: false, error: "That's a lot for now. Try again in an hour." };
   return { ok: false, error: "That didn't work. Try again." };
 }
 
@@ -71,4 +83,112 @@ export async function acceptDeal(
   if (!who || who.length > 120) return { ok: false, error: "Type your full name to accept." };
   const failed = await clientAccept(token, sendId, who, addons);
   return failed ? refusal(failed) : { ok: true };
+}
+
+// ---- Signing (M5 step 9) ----
+
+/** Emails a 6-digit code to the signer. Only its keyed hash is stored. */
+export async function requestSignCode(
+  token: string,
+  sendId: string,
+  email: string,
+): Promise<ClientResult> {
+  const mail = email.trim().toLowerCase();
+  if (!TOKEN.test(token) || !UUID.test(sendId)) return refusal(undefined);
+  if (!EMAIL.test(mail) || mail.length > 254)
+    return { ok: false, error: "Check your email address." };
+  const view = await loadDealView(token);
+  if (!view || view.sendId !== sendId) return refusal("40001");
+  const code = signCode();
+  const failed = await clientRequestSignCode(
+    token,
+    sendId,
+    mail,
+    signCodeHash(env.shareSecret(), sendId, mail, code),
+  );
+  if (failed) return refusal(failed);
+  const title = titleFor(view.jobTitle, view.company);
+  const text = [
+    `Your code to sign "${title}" from ${view.name} is ${code}.`,
+    "",
+    "It works for ten minutes. If you didn't ask for it, ignore this email: nothing is signed without the code.",
+  ].join("\n");
+  try {
+    await mailer().send({
+      fromName: "",
+      to: mail,
+      subject: `Your signing code: ${code}`,
+      text,
+      html: text
+        .split("\n")
+        .map((l) => (l ? `<p>${escapeHtml(l)}</p>` : ""))
+        .join(""),
+      idempotencyKey: `sign-code:${sendId}:${mail}:${code}`,
+    });
+  } catch {
+    return { ok: false, error: "Couldn't send the code. Try again in a minute." };
+  }
+  return { ok: true };
+}
+
+export interface SignInput {
+  email: string;
+  code: string;
+  name: string;
+  method: "typed" | "drawn";
+  drawing: string | null;
+  addons: string[];
+}
+
+/** Signs with the code from the email. The server renders what is signed, never the browser. */
+export async function signDeal(
+  token: string,
+  sendId: string,
+  input: SignInput,
+): Promise<ClientResult> {
+  const mail = input.email.trim().toLowerCase();
+  const name = input.name.trim();
+  if (!TOKEN.test(token) || !UUID.test(sendId) || !validAddons(input.addons)) {
+    return refusal(undefined);
+  }
+  if (!CODE.test(input.code.trim()))
+    return { ok: false, error: "Type the 6-digit code from the email." };
+  if (!name || name.length > 120) return { ok: false, error: "Type your full name." };
+  if (!EMAIL.test(mail)) return { ok: false, error: "Check your email address." };
+  const drawing = input.method === "drawn" ? input.drawing : null;
+  if (input.method === "drawn" && (!drawing || !DRAWING.test(drawing) || drawing.length > 20_000)) {
+    return { ok: false, error: "Draw your signature, or type it instead." };
+  }
+
+  const view = await loadDealView(token);
+  if (!view || view.sendId !== sendId) return refusal("40001");
+  const html = signedPacket({
+    deal: view.deal,
+    addons: input.addons,
+    documents: view.documents,
+    theme: view.theme,
+    title: titleFor(view.jobTitle, view.company),
+  });
+  const r = await clientSign(token, sendId, {
+    email: mail,
+    codeHash: signCodeHash(env.shareSecret(), sendId, mail, input.code.trim()),
+    name,
+    method: input.method,
+    drawing,
+    consent: CONSENT_TEXT,
+    addons: input.addons,
+    html,
+  });
+  if (r.error) return refusal(r.error);
+  if (r.status === "wrong_code")
+    return { ok: false, error: "That code isn't right. Check the email and try again." };
+  if (r.status !== "ok") {
+    return {
+      ok: false,
+      error: "That code has expired or was used too many times. Send a new one.",
+    };
+  }
+  const signed = parseSigned(await loadSignedRecordByToken(token));
+  if (signed?.record.completedAt) await sendSignedCopies(signed, view.name);
+  return { ok: true };
 }

@@ -353,14 +353,18 @@ export type Database = {
           accepted_visitor: string | null;
           application_id: string;
           client_addons: string[] | null;
+          completed_at: string | null;
           created_at: string;
           created_by: string | null;
           data: NonNullable<Json>;
           deal_pack_id: string;
           documents: NonNullable<Json>;
+          frozen_at: string | null;
           id: string;
           n: number;
           share_link_id: string;
+          signed_hash: string | null;
+          signed_html: string | null;
           theme: Database["public"]["Enums"]["deal_theme"];
           workspace_id: string;
         };
@@ -372,14 +376,18 @@ export type Database = {
           accepted_visitor?: string | null;
           application_id: string;
           client_addons?: string[] | null;
+          completed_at?: string | null;
           created_at?: string;
           created_by?: string | null;
           data: NonNullable<Json>;
           deal_pack_id: string;
           documents: NonNullable<Json>;
+          frozen_at?: string | null;
           id?: string;
           n: number;
           share_link_id: string;
+          signed_hash?: string | null;
+          signed_html?: string | null;
           theme: Database["public"]["Enums"]["deal_theme"];
           workspace_id: string;
         };
@@ -390,14 +398,18 @@ export type Database = {
           accepted_visitor?: string | null;
           application_id?: string;
           client_addons?: string[] | null;
+          completed_at?: string | null;
           created_at?: string;
           created_by?: string | null;
           data?: NonNullable<Json>;
           deal_pack_id?: string;
           documents?: NonNullable<Json>;
+          frozen_at?: string | null;
           id?: string;
           n?: number;
           share_link_id?: string;
+          signed_hash?: string | null;
+          signed_html?: string | null;
           theme?: Database["public"]["Enums"]["deal_theme"];
           workspace_id?: string;
         };
@@ -414,6 +426,114 @@ export type Database = {
             columns: ["workspace_id", "deal_pack_id"];
             isOneToOne: false;
             referencedRelation: "deal_packs";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      deal_sign_codes: {
+        Row: {
+          attempts: number;
+          code_hash: string;
+          created_at: string;
+          deal_send_id: string;
+          email: string;
+          expires_at: string;
+          id: string;
+          ip: unknown;
+          used_at: string | null;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          code_hash: string;
+          created_at?: string;
+          deal_send_id: string;
+          email: string;
+          expires_at: string;
+          id?: string;
+          ip?: unknown;
+          used_at?: string | null;
+          workspace_id: string;
+        };
+        Update: {
+          attempts?: number;
+          code_hash?: string;
+          created_at?: string;
+          deal_send_id?: string;
+          email?: string;
+          expires_at?: string;
+          id?: string;
+          ip?: unknown;
+          used_at?: string | null;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deal_sign_codes_workspace_id_deal_send_id_fkey";
+            columns: ["workspace_id", "deal_send_id"];
+            isOneToOne: false;
+            referencedRelation: "deal_sends";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      deal_signatures: {
+        Row: {
+          code_verified_at: string | null;
+          consent: string;
+          deal_send_id: string;
+          drawing: string | null;
+          email: string;
+          id: string;
+          ip: unknown;
+          method: string;
+          name: string;
+          party: Database["public"]["Enums"]["signer_party"];
+          signed_at: string;
+          user_agent: string | null;
+          user_id: string | null;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code_verified_at?: string | null;
+          consent: string;
+          deal_send_id: string;
+          drawing?: string | null;
+          email: string;
+          id?: string;
+          ip?: unknown;
+          method: string;
+          name: string;
+          party: Database["public"]["Enums"]["signer_party"];
+          signed_at?: string;
+          user_agent?: string | null;
+          user_id?: string | null;
+          workspace_id: string;
+        };
+        Update: {
+          code_verified_at?: string | null;
+          consent?: string;
+          deal_send_id?: string;
+          drawing?: string | null;
+          email?: string;
+          id?: string;
+          ip?: unknown;
+          method?: string;
+          name?: string;
+          party?: Database["public"]["Enums"]["signer_party"];
+          signed_at?: string;
+          user_agent?: string | null;
+          user_id?: string | null;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deal_signatures_workspace_id_deal_send_id_fkey";
+            columns: ["workspace_id", "deal_send_id"];
+            isOneToOne: false;
+            referencedRelation: "deal_sends";
             referencedColumns: ["workspace_id", "id"];
           },
         ];
@@ -1784,9 +1904,36 @@ export type Database = {
         };
         Returns: string;
       };
+      client_request_sign_code: {
+        Args: {
+          p_code_hash: string;
+          p_email: string;
+          p_ip: unknown;
+          p_send_id: string;
+          p_token_hash: string;
+        };
+        Returns: undefined;
+      };
       client_set_addons: {
         Args: { p_addons: string[]; p_send_id: string; p_token_hash: string };
         Returns: undefined;
+      };
+      client_sign_deal: {
+        Args: {
+          p_addons: string[];
+          p_code_hash: string;
+          p_consent: string;
+          p_drawing: string;
+          p_email: string;
+          p_html: string;
+          p_ip: unknown;
+          p_method: string;
+          p_name: string;
+          p_send_id: string;
+          p_token_hash: string;
+          p_user_agent: string;
+        };
+        Returns: string;
       };
       create_job_capture: {
         Args: {
@@ -1806,9 +1953,23 @@ export type Database = {
         Returns: string;
       };
       create_telegram_link_token: { Args: { token_hash: string }; Returns: string };
+      deal_signed_record: { Args: { p_token_hash: string }; Returns: Json };
       deal_view: { Args: { p_token_hash: string }; Returns: Json };
       finish_email_send: {
         Args: { p_error?: string; p_provider_id: string; p_send_id: string };
+        Returns: undefined;
+      };
+      freelancer_sign_deal: {
+        Args: {
+          p_consent: string;
+          p_drawing: string;
+          p_html: string;
+          p_ip: unknown;
+          p_method: string;
+          p_name: string;
+          p_send_id: string;
+          p_user_agent: string;
+        };
         Returns: undefined;
       };
       list_my_sessions: {
@@ -1833,6 +1994,7 @@ export type Database = {
         }[];
       };
       move_followup: { Args: { due: string; followup_id: string }; Returns: undefined };
+      my_signed_record: { Args: { p_send_id: string }; Returns: Json };
       proof_page: { Args: { p_token_hash: string }; Returns: Json };
       publish_deal: {
         Args: {
@@ -1989,6 +2151,7 @@ export type Database = {
         | "job_failed";
       proof_status: "draft" | "ready";
       share_scope: "view" | "comment" | "sign";
+      signer_party: "client" | "freelancer";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -2122,6 +2285,7 @@ export const Constants = {
       ],
       proof_status: ["draft", "ready"],
       share_scope: ["view", "comment", "sign"],
+      signer_party: ["client", "freelancer"],
     },
   },
 } as const;

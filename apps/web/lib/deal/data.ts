@@ -58,6 +58,11 @@ export interface DealSendInfo {
   addons: string[] | null;
   /** Labels of the deal's add-ons in this version, by id. */
   addonLabels: Record<string, string>;
+  /** Has a contract, so it is accepted by signing. */
+  hasContract: boolean;
+  frozenAt: string | null;
+  completedAt: string | null;
+  signatures: { party: "client" | "freelancer"; name: string; email: string; signedAt: string }[];
 }
 
 export interface DealComment {
@@ -103,7 +108,7 @@ async function getDealShare(db: Db, applicationId: string): Promise<DealShare | 
   const { data: sends } = await db
     .from("deal_sends")
     .select(
-      "id, n, data, created_at, accepted_at, accepted_name, accepted_addons, client_addons, deal_comments(id, doc_kind, author_name, body, created_at, resolved_at)",
+      "id, n, data, created_at, accepted_at, accepted_name, accepted_addons, client_addons, frozen_at, completed_at, contract:documents->contract->>type, deal_signatures(party, name, email, signed_at), deal_comments(id, doc_kind, author_name, body, created_at, resolved_at)",
     )
     .eq("share_link_id", link.id)
     .order("n", { ascending: false });
@@ -120,6 +125,16 @@ async function getDealShare(db: Db, applicationId: string): Promise<DealShare | 
       acceptedName: r.accepted_name,
       addons: r.accepted_addons ?? r.client_addons,
       addonLabels: addonLabels(r.data),
+      // The typed select says string; a version without a contract gives null.
+      hasContract: (r.contract as string | null) !== null,
+      frozenAt: r.frozen_at,
+      completedAt: r.completed_at,
+      signatures: r.deal_signatures.map((x) => ({
+        party: x.party,
+        name: x.name,
+        email: x.email,
+        signedAt: x.signed_at,
+      })),
     })),
     comments: rows
       .flatMap((r) =>
