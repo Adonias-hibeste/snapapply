@@ -6,11 +6,15 @@ import { check } from "@applyvue/core/deal/checker";
 import { CLAUSES, clauseBlock, clauseEdited } from "@applyvue/core/deal/contract";
 import type { Deal } from "@applyvue/core/deal/deal";
 import {
+  DATA_BLOCK_LABELS,
   docText,
   type ClauseBlock,
   type ClauseKey,
+  type DataBlockKey,
   type DealDoc,
 } from "@applyvue/core/deal/document";
+import { format } from "@applyvue/core/deal/money";
+import { lineAmount } from "@applyvue/core/deal/pricing";
 import { AiError, type Usage } from "../provider.js";
 import type { DealAiDeps } from "./dealAi.js";
 
@@ -35,10 +39,51 @@ export interface ExplainResult extends Explanation {
 const tag = (name: string, text: string) =>
   `<${name}>\n${text.replaceAll(`</${name}>`, "")}\n</${name}>`;
 
-/** A clause's text with this deal's values filled in, as the client would read it. */
+/** A table as plain lines, so the model sees its rows instead of a placeholder. */
+function tableText(key: DataBlockKey, deal: Deal): string {
+  const result = check(deal);
+  const money = (amount: bigint) => format({ amount, currency: deal.currency });
+  if (key === "budget_table") {
+    const rows = deal.items
+      .filter((i) => !i.optional || i.selected)
+      .map(
+        (i) =>
+          `- ${i.label}${i.optional ? " (add-on)" : ""}: ${money(lineAmount(i, deal.currency).amount)}`,
+      );
+    return [...rows, `Total: ${money(result.totals.total.amount)}`].join("\n");
+  }
+  if (key === "payment_schedule") {
+    return deal.schedule
+      .map((p) => {
+        const amount = result.payments.find((x) => x.id === p.id)?.amount.amount ?? 0n;
+        const due =
+          p.due.kind === "on_signing"
+            ? "on signing"
+            : p.due.kind === "on_date"
+              ? `on ${p.due.date}`
+              : `when "${deal.milestones.find((m) => m.id === (p.due.kind === "on_milestone" ? p.due.milestoneId : ""))?.title ?? "a milestone"}" is delivered`;
+        return `- ${p.label}: ${String(p.bp / 100)}% (${money(amount)}) ${due}`;
+      })
+      .join("\n");
+  }
+  return deal.milestones
+    .map((m) => {
+      const d = result.dates.get(m.id);
+      return `- ${m.title}: ${d ? `${d.start} to ${d.end}` : "no dates"}, then ${String(m.reviewDays)} days of review`;
+    })
+    .join("\n");
+}
+
+/** A clause's text with this deal's values and tables filled in, as the client would read it. */
 function filled(clause: ClauseBlock, deal: Deal): string {
   const doc: DealDoc = { type: "doc", content: [clause] };
-  return docText(doc, { deal, result: check(deal) });
+  let text = docText(doc, { deal, result: check(deal) });
+  for (const b of clause.content) {
+    if (b.type === "dataBlock") {
+      text = text.replace(`[${DATA_BLOCK_LABELS[b.attrs.key]}]`, tableText(b.attrs.key, deal));
+    }
+  }
+  return text;
 }
 
 export function explainSystem(banned: string[]): string {

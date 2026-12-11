@@ -83,6 +83,43 @@ describe("explainClause", () => {
     expect(plain.changes).toBeNull();
   });
 
+  it("sends the payment schedule's rows, not a placeholder", async () => {
+    let seen = "";
+    const provider: AiProvider = {
+      generateStructured: <T>(req: StructuredRequest<T>) => {
+        seen = req.text;
+        return Promise.resolve({
+          data: req.schema.parse({ summary: "s", forYou: "f", watchOut: null, changes: null }),
+          model: "m",
+          usage: { inputTokens: 1, outputTokens: 1, costUsd: 0 },
+          latencyMs: 1,
+        });
+      },
+    };
+    await explainClause(
+      { ...deps, provider },
+      testDeal(),
+      contractTemplate("fixed_price", ids()),
+      "payment",
+    );
+    expect(seen).toContain('- Beta: 40% ($1,600.00) when "Beta" is delivered');
+    expect(seen).not.toContain("[Payment schedule]");
+    await explainClause(
+      { ...deps, provider },
+      testDeal(),
+      contractTemplate("milestone_sow", ids()),
+      "milestones",
+    );
+    expect(seen).toMatch(/- Beta: 2027-01-04 to \d{4}-\d{2}-\d{2}, then 3 days of review/);
+    await explainClause(
+      { ...deps, provider },
+      testDeal(),
+      contractTemplate("fixed_price", ids()),
+      "scope",
+    );
+    expect(seen).toContain("Total: $4,000.00");
+  });
+
   it("refuses a clause that isn't in the contract", async () => {
     await expect(
       explainClause(deps, testDeal(), contractTemplate("mutual_nda", ids()), "payment"),
