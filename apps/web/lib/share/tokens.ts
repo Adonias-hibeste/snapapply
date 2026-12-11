@@ -7,9 +7,13 @@ export const TOKEN = /^[A-Za-z0-9_-]{22}$/;
  * The token for a link id. It is derived with the server's secret instead of stored, so the
  * database (which keeps only its hash) cannot open a page, yet the owner can copy the link again.
  */
-export function linkToken(secret: string, linkId: string): string {
+export function linkToken(
+  secret: string,
+  linkId: string,
+  kind: "proof" | "deal" = "proof",
+): string {
   return createHmac("sha256", secret)
-    .update(`proof:${linkId}`)
+    .update(`${kind}:${linkId}`)
     .digest()
     .subarray(0, 16)
     .toString("base64url");

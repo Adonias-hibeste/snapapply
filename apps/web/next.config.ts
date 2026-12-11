@@ -19,6 +19,12 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 ];
 
+const clientPageHeaders = [
+  { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "Cache-Control", value: "private, no-store" },
+];
+
 const config: NextConfig = {
   // The design system ships TypeScript source.
   transpilePackages: [
@@ -29,6 +35,9 @@ const config: NextConfig = {
     "@applyvue/editor",
   ],
   poweredByHeader: false,
+  // Dev only: client pages (/p, /d) can be opened on 127.0.0.1, where the localhost sign-in
+  // cookie isn't sent, to see them as a signed-out client does.
+  allowedDevOrigins: ["127.0.0.1"],
   // Screenshots and project images are shrunk in the browser to 4 MB in total, so a request
   // stays under the host's 4.5 MB cap. CVs go straight to storage and never pass through here.
   experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
@@ -44,16 +53,9 @@ const config: NextConfig = {
   headers() {
     return Promise.resolve([
       { source: "/:path*", headers: securityHeaders },
-      // Proof pages: never indexed or cached, and the token never leaks in a Referer header
-      // when a client opens a project link. Later entries win for the same header.
-      {
-        source: "/p/:path*",
-        headers: [
-          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
-          { key: "Referrer-Policy", value: "no-referrer" },
-          { key: "Cache-Control", value: "private, no-store" },
-        ],
-      },
+      // Proof and deal pages: never indexed or cached, and the token never leaks in a Referer
+      // header when a client opens a link. Later entries win for the same header.
+      ...["/p/:path*", "/d/:path*"].map((source) => ({ source, headers: clientPageHeaders })),
     ]);
   },
 };

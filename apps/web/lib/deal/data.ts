@@ -1,8 +1,11 @@
+import "server-only";
 import { check } from "@applyvue/core/deal/checker";
 import { dealSchema, type Deal } from "@applyvue/core/deal/deal";
 import { dealDocSchema, docText, type DealDoc } from "@applyvue/core/deal/document";
 import { THEMES, type Theme } from "@applyvue/core/deal/render";
 import { dealToJson } from "@applyvue/core/deal/starter";
+import { env } from "../env";
+import { linkToken } from "../share/tokens";
 import type { supabaseServer } from "../supabase/server";
 
 type Db = Awaited<ReturnType<typeof supabaseServer>>;
@@ -42,9 +45,101 @@ export interface DealPage {
   documents: DealDocument[];
   /** The user's display name, offered as the contract's "Your name". */
   profileName: string | null;
+  share: DealShare | null;
+}
+
+export interface DealSendInfo {
+  id: string;
+  n: number;
+  createdAt: string;
+  acceptedAt: string | null;
+  acceptedName: string | null;
+  /** Add-ons the client ticked (or accepted with); null if they never changed one. */
+  addons: string[] | null;
+  /** Labels of the deal's add-ons in this version, by id. */
+  addonLabels: Record<string, string>;
+}
+
+export interface DealComment {
+  id: string;
+  sendN: number;
+  docKind: DealDocKind | null;
+  authorName: string;
+  body: string;
+  createdAt: string;
+}
+
+/** The client link, every version shared on it (newest first) and the client's comments. */
+export interface DealShare {
+  linkId: string;
+  url: string;
+  views: number;
+  sends: DealSendInfo[];
+  comments: DealComment[];
+}
+
+/** Ids and labels of a shared version's add-ons, read loosely: it is our own saved JSON. */
+function addonLabels(data: unknown): Record<string, string> {
+  const items = (data as { items?: unknown } | null)?.items;
+  if (!Array.isArray(items)) return {};
+  const out: Record<string, string> = {};
+  for (const i of items as { id?: unknown; label?: unknown; optional?: unknown }[]) {
+    if (i.optional === true && typeof i.id === "string")
+      out[i.id] = typeof i.label === "string" ? i.label : "Add-on";
+  }
+  return out;
+}
+
+async function getDealShare(db: Db, applicationId: string): Promise<DealShare | null> {
+  const { data: link } = await db
+    .from("share_links")
+    .select("id, views(visits)")
+    .eq("application_id", applicationId)
+    .eq("kind", "deal")
+    .is("revoked_at", null)
+    .maybeSingle();
+  if (!link) return null;
+  const { data: sends } = await db
+    .from("deal_sends")
+    .select(
+      "id, n, data, created_at, accepted_at, accepted_name, accepted_addons, client_addons, deal_comments(id, doc_kind, author_name, body, created_at)",
+    )
+    .eq("share_link_id", link.id)
+    .order("n", { ascending: false });
+  const rows = sends ?? [];
+  return {
+    linkId: link.id,
+    url: dealUrl(link.id),
+    views: link.views.reduce((s, v) => s + v.visits, 0),
+    sends: rows.map((r) => ({
+      id: r.id,
+      n: r.n,
+      createdAt: r.created_at,
+      acceptedAt: r.accepted_at,
+      acceptedName: r.accepted_name,
+      addons: r.accepted_addons ?? r.client_addons,
+      addonLabels: addonLabels(r.data),
+    })),
+    comments: rows
+      .flatMap((r) =>
+        r.deal_comments.map((c) => ({
+          id: c.id,
+          sendN: r.n,
+          docKind: DEAL_DOC_KINDS.find((k) => k === c.doc_kind) ?? null,
+          authorName: c.author_name,
+          body: c.body,
+          createdAt: c.created_at,
+        })),
+      )
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+  };
 }
 
 const HISTORY_SHOWN = 30;
+
+/** The client's address for a deal link; the token is derived, never stored. */
+export const dealUrl = (linkId: string) =>
+  `${env.siteUrl()}/d/${linkToken(env.shareSecret(), linkId, "deal")}`;
 
 /** The deal pack page: the application's name, the pack and its documents. Null if not found. */
 export async function getDealPage(
@@ -58,7 +153,7 @@ export async function getDealPage(
     .eq("id", applicationId)
     .maybeSingle();
   if (!app) return null;
-  const [{ data: pack }, { data: docs }, { data: profile }] = await Promise.all([
+  const [{ data: pack }, { data: docs }, { data: profile }, share] = await Promise.all([
     db
       .from("deal_packs")
       .select("id, version, theme, data")
@@ -72,6 +167,7 @@ export async function getDealPage(
       .eq("application_id", applicationId)
       .in("kind", DEAL_DOC_KINDS),
     db.from("profiles").select("display_name").eq("user_id", userId).maybeSingle(),
+    getDealShare(db, applicationId),
   ]);
   const parsed = pack ? dealSchema.safeParse(pack.data) : null;
   const deal: Deal | null = parsed?.success ? parsed.data : null;
@@ -122,5 +218,6 @@ export async function getDealPage(
         : null,
     documents,
     profileName: profile?.display_name.trim() || null,
+    share,
   };
 }

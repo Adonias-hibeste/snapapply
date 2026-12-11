@@ -10,6 +10,13 @@ describe("proof link tokens", () => {
     expect(linkToken("secret", "aaaaaaaa-0000-4000-8000-000000000002")).not.toBe(token);
   });
 
+  it("gives a deal link a different token from a proof link with the same id", () => {
+    const id = "aaaaaaaa-0000-4000-8000-000000000001";
+    expect(linkToken("secret", id, "deal")).toMatch(TOKEN);
+    expect(linkToken("secret", id, "deal")).not.toBe(linkToken("secret", id));
+    expect(linkToken("secret", id, "proof")).toBe(linkToken("secret", id));
+  });
+
   it("stores the SHA-256 as bytea text", () => {
     expect(tokenHash("a")).toBe(
       "\\xca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",

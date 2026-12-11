@@ -716,6 +716,17 @@ profile the files' style is used, as before.
   - Headers: `X-Robots-Tag: noindex, nofollow, noarchive`, `Referrer-Policy: no-referrer` (the
     token never leaks when a client opens a project link), `no-store`. Unknown, turned-off and
     expired links are the same 404.
+- **Deal client view (M5 step 7, built, D70).** "Share with client" on the deal pack checks the
+  deal and saves it with its documents as the next version in `deal_sends` (migration
+  `20261212000100`, `publish_deal`), making the application's deal link on the first share.
+  - `/d/{token}` reads the newest version with `deal_view` (secret key, in
+    `apps/web/lib/deal/client.ts`, the third place the lint rule allows it). Tabs show each
+    document through the shared renderer in a sandboxed frame; add-on ticks recompute totals,
+    payments and the documents in the browser.
+  - Client actions (`app/d/[token]/actions.ts`): `client_set_addons`, `client_add_comment` (30 an
+    hour per link) and `client_accept_deal`, each refused for a version that is no longer the
+    newest or already accepted. Views use `record_deal_view` and the same rules as proof pages.
+  - Same headers as proof pages; the owner opening their link sees a note and no forms.
 - Signing needs a 6-digit email code. Events are written to `audit_events` with UTC time, IP and
   user agent; the signed PDF hash is stored.
 

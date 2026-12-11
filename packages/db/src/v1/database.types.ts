@@ -201,6 +201,51 @@ export type Database = {
           },
         ];
       };
+      deal_comments: {
+        Row: {
+          author_name: string;
+          body: string;
+          created_at: string;
+          deal_send_id: string;
+          doc_kind: Database["public"]["Enums"]["document_kind"] | null;
+          id: string;
+          resolved_at: string | null;
+          visitor: string | null;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_name: string;
+          body: string;
+          created_at?: string;
+          deal_send_id: string;
+          doc_kind?: Database["public"]["Enums"]["document_kind"] | null;
+          id?: string;
+          resolved_at?: string | null;
+          visitor?: string | null;
+          workspace_id: string;
+        };
+        Update: {
+          author_name?: string;
+          body?: string;
+          created_at?: string;
+          deal_send_id?: string;
+          doc_kind?: Database["public"]["Enums"]["document_kind"] | null;
+          id?: string;
+          resolved_at?: string | null;
+          visitor?: string | null;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deal_comments_workspace_id_deal_send_id_fkey";
+            columns: ["workspace_id", "deal_send_id"];
+            isOneToOne: false;
+            referencedRelation: "deal_sends";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
       deal_pack_versions: {
         Row: {
           created_at: string;
@@ -296,6 +341,79 @@ export type Database = {
             columns: ["workspace_id", "application_id"];
             isOneToOne: false;
             referencedRelation: "applications";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      deal_sends: {
+        Row: {
+          accepted_addons: string[] | null;
+          accepted_at: string | null;
+          accepted_name: string | null;
+          accepted_visitor: string | null;
+          application_id: string;
+          client_addons: string[] | null;
+          created_at: string;
+          created_by: string | null;
+          data: NonNullable<Json>;
+          deal_pack_id: string;
+          documents: NonNullable<Json>;
+          id: string;
+          n: number;
+          share_link_id: string;
+          theme: Database["public"]["Enums"]["deal_theme"];
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_addons?: string[] | null;
+          accepted_at?: string | null;
+          accepted_name?: string | null;
+          accepted_visitor?: string | null;
+          application_id: string;
+          client_addons?: string[] | null;
+          created_at?: string;
+          created_by?: string | null;
+          data: NonNullable<Json>;
+          deal_pack_id: string;
+          documents: NonNullable<Json>;
+          id?: string;
+          n: number;
+          share_link_id: string;
+          theme: Database["public"]["Enums"]["deal_theme"];
+          workspace_id: string;
+        };
+        Update: {
+          accepted_addons?: string[] | null;
+          accepted_at?: string | null;
+          accepted_name?: string | null;
+          accepted_visitor?: string | null;
+          application_id?: string;
+          client_addons?: string[] | null;
+          created_at?: string;
+          created_by?: string | null;
+          data?: NonNullable<Json>;
+          deal_pack_id?: string;
+          documents?: NonNullable<Json>;
+          id?: string;
+          n?: number;
+          share_link_id?: string;
+          theme?: Database["public"]["Enums"]["deal_theme"];
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deal_sends_share_link_id_fkey";
+            columns: ["share_link_id"];
+            isOneToOne: false;
+            referencedRelation: "share_links";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deal_sends_workspace_id_deal_pack_id_fkey";
+            columns: ["workspace_id", "deal_pack_id"];
+            isOneToOne: false;
+            referencedRelation: "deal_packs";
             referencedColumns: ["workspace_id", "id"];
           },
         ];
@@ -1645,6 +1763,31 @@ export type Database = {
         Returns: string;
       };
       add_followup: { Args: { application_id: string; due: string }; Returns: string };
+      client_accept_deal: {
+        Args: {
+          p_addons: string[];
+          p_name: string;
+          p_send_id: string;
+          p_token_hash: string;
+          p_visitor: string;
+        };
+        Returns: undefined;
+      };
+      client_add_comment: {
+        Args: {
+          p_author_name: string;
+          p_body: string;
+          p_doc_kind: Database["public"]["Enums"]["document_kind"];
+          p_send_id: string;
+          p_token_hash: string;
+          p_visitor: string;
+        };
+        Returns: string;
+      };
+      client_set_addons: {
+        Args: { p_addons: string[]; p_send_id: string; p_token_hash: string };
+        Returns: undefined;
+      };
       create_job_capture: {
         Args: {
           inputs: Json;
@@ -1663,6 +1806,7 @@ export type Database = {
         Returns: string;
       };
       create_telegram_link_token: { Args: { token_hash: string }; Returns: string };
+      deal_view: { Args: { p_token_hash: string }; Returns: Json };
       finish_email_send: {
         Args: { p_error?: string; p_provider_id: string; p_send_id: string };
         Returns: undefined;
@@ -1690,6 +1834,21 @@ export type Database = {
       };
       move_followup: { Args: { due: string; followup_id: string }; Returns: undefined };
       proof_page: { Args: { p_token_hash: string }; Returns: Json };
+      publish_deal: {
+        Args: {
+          p_application_id: string;
+          p_data: Json;
+          p_documents: Json;
+          p_link_id: string;
+          p_theme: Database["public"]["Enums"]["deal_theme"];
+          p_token_hash: string;
+        };
+        Returns: Json;
+      };
+      record_deal_view: {
+        Args: { p_seconds?: number; p_token_hash: string; p_visitor: string };
+        Returns: undefined;
+      };
       record_proof_view: {
         Args: { p_seconds?: number; p_token_hash: string; p_visitor: string };
         Returns: undefined;

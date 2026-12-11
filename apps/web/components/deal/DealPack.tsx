@@ -34,26 +34,22 @@ import {
   renderDocument,
   type Theme,
 } from "@applyvue/core/deal/render";
-import { applyOps, type DealState } from "@applyvue/core/deal/ops";
+import { applyOps, DEAL_DOC_KINDS, type DealState } from "@applyvue/core/deal/ops";
 import { suggestions } from "@applyvue/core/deal/suggest";
 import { dealToJson } from "@applyvue/core/deal/starter";
 import type { DealView } from "@applyvue/editor/deal";
 import { restoreDealDocument, saveDealPack } from "@/lib/deal/actions";
 import { explainDealClause } from "@/lib/deal/ai";
-import {
-  DEAL_DOC_KINDS,
-  type DealDocKind,
-  type DealHistoryEntry,
-  type DealPage,
-} from "@/lib/deal/data";
+import type { DealDocKind, DealHistoryEntry, DealPage } from "@/lib/deal/data";
 import { longDate } from "@/lib/format";
 import { ClauseList, ContractStart, ContractTerms } from "./ContractPanel";
 import { AppliedBar, AskDealAi, DealReview, type Proposal } from "./DealAi";
+import { DealShareCard } from "./DealShareCard";
 import { DealSuggestions } from "./DealSuggestions";
 import { DealDocEditor } from "./DealDocEditor";
 import { PricesEditor } from "./PricesEditor";
 import { TimelineEditor } from "./TimelineEditor";
-import { statusText, useAutosave } from "./useAutosave";
+import { statusText, useAutosave, type SaveStatus } from "./useAutosave";
 
 const input =
   "h-10 w-full rounded-card border border-border bg-surface px-3 text-body outline-none transition-colors focus:border-accent";
@@ -90,6 +86,7 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
       router.refresh();
     }
   }, [router]);
+  const [docStatus, setDocStatus] = useState<Record<string, SaveStatus>>({});
   const save = useAutosave(page.pack.version, (base) =>
     saveDealPack(
       page.pack.id,
@@ -305,6 +302,9 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
                   setTexts((t) => ({ ...t, [d.id]: next }));
                 }}
                 onSaved={refreshSoon}
+                onStatus={(st) => {
+                  setDocStatus((m) => (m[d.id] === st ? m : { ...m, [d.id]: st }));
+                }}
                 onEditor={(e) => {
                   if (e) editors.current.set(d.id, e);
                   else editors.current.delete(d.id);
@@ -442,6 +442,12 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
             </fieldset>
           </div>
         </Card>
+
+        <DealShareCard
+          applicationId={page.applicationId}
+          share={page.share}
+          saved={save.status === "saved" && Object.values(docStatus).every((st) => st === "saved")}
+        />
 
         <DealSuggestions
           items={tips}

@@ -97,7 +97,7 @@ The largest milestone; built in this order so each part is usable on its own.
    changes always reviewed, weakening changes flagged. Built (D68); live evals 12/12, answer ready at
    p50 1.2 s.
 6. Smart suggestions with one-click fixes, `explainClause`. Built (D69).
-7. Client view `/d/{token}`: tabs, comments, add-on toggles with live totals, accept.
+7. Client view `/d/{token}`: tabs, comments, add-on toggles with live totals, accept. Built (D70).
 8. `applyClientComment` and `summarizeClientComments`.
 9. E-sign: typed or drawn signature, consent, email code, both parties, locked PDF with SHA-256,
    audit trail page, signed copies by email. Changes after signing need a new version.

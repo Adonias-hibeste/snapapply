@@ -6,9 +6,9 @@ import { useEffect } from "react";
  * Tells the server the page was opened, then how long it was on screen each time it is hidden.
  * Only browsers run this, so link previews in chat apps never count as a view.
  */
-export function ViewTracker({ token }: { token: string }) {
+export function ViewTracker({ token, base = "/p" }: { token: string; base?: "/p" | "/d" }) {
   useEffect(() => {
-    const url = `/p/${token}/ping`;
+    const url = `${base}/${token}/ping`;
     let since = document.visibilityState === "visible" ? Date.now() : null;
     const send = (seconds: number) => {
       const body = JSON.stringify({ seconds });
@@ -29,6 +29,6 @@ export function ViewTracker({ token }: { token: string }) {
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [token]);
+  }, [token, base]);
   return null;
 }

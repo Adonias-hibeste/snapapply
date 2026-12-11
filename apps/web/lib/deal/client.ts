@@ -1,0 +1,158 @@
+import "server-only";
+// The client's view of a deal (M5 step 7), read by token with the secret key. The client never
+// signs in; the token is the only key, and only its hash is in the database.
+import { headers } from "next/headers";
+import { z } from "zod";
+import { dealSchema, type Deal } from "@applyvue/core/deal/deal";
+import { dealDocSchema, type DealDoc } from "@applyvue/core/deal/document";
+import { DEAL_DOC_KINDS, type DealDocKind } from "@applyvue/core/deal/ops";
+import { THEMES, type Theme } from "@applyvue/core/deal/render";
+import { env } from "../env";
+import { TOKEN, tokenHash, visitorId } from "../share/tokens";
+import { supabaseAdmin } from "../supabase/admin";
+
+const viewSchema = z.object({
+  link_id: z.string(),
+  send_id: z.string(),
+  n: z.number(),
+  theme: z.string(),
+  data: z.unknown(),
+  documents: z.record(z.string(), z.unknown()),
+  client_addons: z.array(z.string()).nullable(),
+  accepted_at: z.string().nullable(),
+  accepted_name: z.string().nullable(),
+  accepted_addons: z.array(z.string()).nullable(),
+  job_title: z.string().nullable(),
+  company: z.string().nullable(),
+  name: z.string().nullable(),
+  comments: z.array(
+    z.object({
+      id: z.string(),
+      doc_kind: z.string().nullable(),
+      author_name: z.string(),
+      body: z.string(),
+      created_at: z.string(),
+    }),
+  ),
+});
+
+export interface ClientComment {
+  id: string;
+  docKind: DealDocKind | null;
+  authorName: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface DealView {
+  linkId: string;
+  sendId: string;
+  n: number;
+  theme: Theme;
+  deal: Deal;
+  documents: { kind: DealDocKind; content: DealDoc }[];
+  /** Add-ons ticked now: the client's picks, or the freelancer's defaults. */
+  addons: string[];
+  accepted: { at: string; name: string } | null;
+  jobTitle: string | null;
+  company: string | null;
+  name: string;
+  comments: ClientComment[];
+}
+
+export async function loadDealView(token: string): Promise<DealView | null> {
+  if (!TOKEN.test(token)) return null;
+  const { data, error } = await supabaseAdmin().rpc("deal_view", {
+    p_token_hash: tokenHash(token),
+  });
+  if (error) throw new Error(`deal view: ${error.code}`);
+  if (!data) return null;
+  const v = viewSchema.parse(data);
+  const deal = dealSchema.parse(v.data);
+  const documents = DEAL_DOC_KINDS.flatMap((kind) => {
+    const d = dealDocSchema.safeParse(v.documents[kind]);
+    return d.success ? [{ kind, content: d.data }] : [];
+  });
+  const defaults = deal.items.filter((i) => i.optional && i.selected).map((i) => i.id);
+  return {
+    linkId: v.link_id,
+    sendId: v.send_id,
+    n: v.n,
+    theme: (THEMES as readonly string[]).includes(v.theme) ? (v.theme as Theme) : "plain",
+    deal,
+    documents,
+    addons: v.accepted_addons ?? v.client_addons ?? defaults,
+    accepted:
+      v.accepted_at && v.accepted_name ? { at: v.accepted_at, name: v.accepted_name } : null,
+    jobTitle: v.job_title,
+    company: v.company,
+    name: v.name?.trim() || "Freelancer",
+    comments: v.comments.map((c) => ({
+      id: c.id,
+      docKind: DEAL_DOC_KINDS.find((k) => k === c.doc_kind) ?? null,
+      authorName: c.author_name,
+      body: c.body,
+      createdAt: c.created_at,
+    })),
+  };
+}
+
+/** The visitor for this request: a keyed hash of address and browser, as for proof pages. */
+export async function currentVisitor(): Promise<string> {
+  const h = await headers();
+  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? "unknown";
+  return visitorId(env.shareSecret(), ip, h.get("user-agent") ?? "");
+}
+
+// Client actions, called by app/d/[token]/actions.ts after it checks the input. Each returns the
+// database's error code, if any, for that file to put into words.
+const code = (error: { code?: string } | null) => (error ? (error.code ?? "unknown") : null);
+
+export async function clientSetAddons(token: string, sendId: string, addons: string[]) {
+  const { error } = await supabaseAdmin().rpc("client_set_addons", {
+    p_token_hash: tokenHash(token),
+    p_send_id: sendId,
+    p_addons: addons,
+  });
+  return code(error);
+}
+
+export async function clientAddComment(
+  token: string,
+  sendId: string,
+  docKind: DealDocKind | null,
+  name: string,
+  body: string,
+) {
+  const { error } = await supabaseAdmin().rpc("client_add_comment", {
+    p_token_hash: tokenHash(token),
+    p_send_id: sendId,
+    // The function takes null for a comment on the whole pack; the generated type doesn't say so.
+    p_doc_kind: docKind as DealDocKind,
+    p_author_name: name,
+    p_body: body,
+    p_visitor: await currentVisitor(),
+  });
+  return code(error);
+}
+
+export async function clientAccept(token: string, sendId: string, name: string, addons: string[]) {
+  const { error } = await supabaseAdmin().rpc("client_accept_deal", {
+    p_token_hash: tokenHash(token),
+    p_send_id: sendId,
+    p_name: name,
+    p_addons: addons,
+    p_visitor: await currentVisitor(),
+  });
+  return code(error);
+}
+
+export async function recordDealView(token: string, visitor: string, seconds: number) {
+  if (!TOKEN.test(token)) return;
+  const { error } = await supabaseAdmin().rpc("record_deal_view", {
+    p_token_hash: tokenHash(token),
+    p_visitor: visitor,
+    p_seconds: Math.max(0, Math.min(Math.round(seconds), 1800)),
+  });
+  if (error) throw new Error(`deal view: ${error.code}`);
+}

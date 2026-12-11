@@ -20,7 +20,7 @@ import {
 } from "@applyvue/core/deal/document";
 import { DealBridge, dealExtensions, type DealView } from "@applyvue/editor/deal";
 import { saveDealDocument } from "@/lib/deal/actions";
-import { statusText, useAutosave } from "./useAutosave";
+import { statusText, useAutosave, type SaveStatus } from "./useAutosave";
 
 const NONE = {
   bold: false,
@@ -45,6 +45,7 @@ export function DealDocEditor({
   onChange,
   onSaved,
   onEditor,
+  onStatus,
 }: {
   documentId: string;
   version: number;
@@ -53,6 +54,8 @@ export function DealDocEditor({
   label: string;
   onChange: (doc: DealDoc) => void;
   onSaved: () => void;
+  /** The save status, so the page knows when everything is stored (before sharing). */
+  onStatus?: (status: SaveStatus) => void;
   /** The editor, for changes made from outside it (turning a clause on or off). */
   onEditor?: (editor: Editor | null) => void;
 }) {
@@ -68,6 +71,10 @@ export function DealDocEditor({
     (base) => saveDealDocument(documentId, base, latest.current),
     onSaved,
   );
+
+  useEffect(() => {
+    onStatus?.(save.status);
+  }, [onStatus, save.status]);
 
   const editor = useEditor({
     extensions: dealExtensions(bridge.current),
