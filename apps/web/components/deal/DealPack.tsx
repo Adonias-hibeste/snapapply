@@ -1,0 +1,428 @@
+"use client";
+
+import { CircleAlert, CircleCheck, Eye, PencilLine, RotateCcw, TriangleAlert } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback, useMemo, useRef, useState, useTransition } from "react";
+import { Card } from "@applyvue/ui/Card";
+import { cx } from "@applyvue/ui/cx";
+import { check } from "@applyvue/core/deal/checker";
+import { dealSchema, type Deal } from "@applyvue/core/deal/deal";
+import {
+  DATA_BLOCK_LABELS,
+  VARIABLE_LABELS,
+  missingIn,
+  resolve,
+  type DataBlockKey,
+  type DealDoc,
+  type VariableKey,
+} from "@applyvue/core/deal/document";
+import { CURRENCIES, type Currency } from "@applyvue/core/deal/money";
+import {
+  THEMES,
+  THEME_STYLES,
+  renderBody,
+  renderDocument,
+  type Theme,
+} from "@applyvue/core/deal/render";
+import { dealToJson } from "@applyvue/core/deal/starter";
+import type { DealView } from "@applyvue/editor/deal";
+import { restoreDealDocument, saveDealPack } from "@/lib/deal/actions";
+import type { DealDocument, DealHistoryEntry, DealPage } from "@/lib/deal/data";
+import { longDate } from "@/lib/format";
+import { DealDocEditor } from "./DealDocEditor";
+import { statusText, useAutosave } from "./useAutosave";
+
+const input =
+  "h-10 w-full rounded-card border border-border bg-surface px-3 text-body outline-none transition-colors focus:border-accent";
+const TITLES: Record<DealDocument["kind"], string> = { budget: "Budget", timeline: "Timeline" };
+const LABELS: Partial<Record<string, string>> = { ...VARIABLE_LABELS, ...DATA_BLOCK_LABELS };
+/** Saves refresh the history at most this often. */
+const HISTORY_REFRESH_MS = 10_000;
+
+export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPage["pack"]> } }) {
+  const router = useRouter();
+  const [deal, setDeal] = useState<Deal>(() => dealSchema.parse(page.pack.data));
+  const [theme, setTheme] = useState<Theme>(page.pack.theme);
+  const [tab, setTab] = useState(page.documents[0]?.kind ?? "budget");
+  const [preview, setPreview] = useState(false);
+  // The text each editor holds now, for the preview and the checks.
+  const [texts, setTexts] = useState<Record<string, DealDoc>>(() =>
+    Object.fromEntries(page.documents.map((d) => [d.id, d.content])),
+  );
+  // After a restore, the editor starts again from the restored text.
+  const [restored, setRestored] = useState<
+    Record<string, { version: number; content: DealDoc; n: number }>
+  >({});
+
+  const latest = useRef({ deal, theme });
+  latest.current = { deal, theme };
+  const lastRefresh = useRef(Date.now());
+  const refreshSoon = useCallback(() => {
+    if (Date.now() - lastRefresh.current > HISTORY_REFRESH_MS) {
+      lastRefresh.current = Date.now();
+      router.refresh();
+    }
+  }, [router]);
+  const save = useAutosave(page.pack.version, (base) =>
+    saveDealPack(
+      page.pack.id,
+      base,
+      latest.current.theme,
+      JSON.stringify(dealToJson(latest.current.deal)),
+    ),
+  );
+
+  const update = (patch: Partial<Deal>) => {
+    setDeal((d) => ({ ...d, ...patch }));
+    save.changed();
+  };
+
+  const result = useMemo(() => check(deal), [deal]);
+  const ctx = useMemo(() => ({ deal, result }), [deal, result]);
+  const view = useMemo<DealView>(
+    () => ({
+      value: (k) => resolve(k as VariableKey, ctx),
+      label: (k) => LABELS[k] ?? k,
+      table: (k) =>
+        renderBody(
+          {
+            type: "doc",
+            content: [{ type: "dataBlock", attrs: { id: "view", key: k as DataBlockKey } }],
+          },
+          ctx,
+        ),
+    }),
+    [ctx],
+  );
+
+  const doc = page.documents.find((d) => d.kind === tab);
+  const current = doc ? (texts[doc.id] ?? doc.content) : null;
+  const missing = page.documents.flatMap((d) =>
+    missingIn(texts[d.id] ?? d.content, ctx).map((k) => ({ doc: TITLES[d.kind], key: k })),
+  );
+  const errors = result.issues.filter((i) => i.severity === "error");
+  const warnings = result.issues.filter((i) => i.severity === "warning");
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="Documents"
+            className="flex gap-1 rounded-card border border-border bg-surface p-1"
+          >
+            {page.documents.map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === d.kind}
+                onClick={() => {
+                  setTab(d.kind);
+                }}
+                className={cx(
+                  "h-8 rounded-input px-3 text-small font-medium",
+                  tab === d.kind ? "bg-surface-2 text-text" : "text-muted hover:text-text",
+                )}
+              >
+                {TITLES[d.kind]}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-pressed={preview}
+            onClick={() => {
+              setPreview((p) => !p);
+            }}
+            className="ml-auto inline-flex h-9 items-center gap-2 rounded-card border border-border bg-surface px-3 text-small font-medium hover:bg-surface-2"
+          >
+            {preview ? <PencilLine size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+            {preview ? "Edit" : "Preview"}
+          </button>
+        </div>
+        {doc && current && preview && (
+          <iframe
+            title={`${TITLES[doc.kind]} preview`}
+            // No scripts, no forms, no navigation: the renderer's HTML is shown and nothing else.
+            sandbox=""
+            srcDoc={renderDocument(current, ctx, theme, `${TITLES[doc.kind]} · ${page.title}`)}
+            className="h-[75vh] w-full rounded-card border border-border bg-white"
+          />
+        )}
+        {page.documents.map((d) => {
+          const r = restored[d.id];
+          return (
+            <div key={`${d.id}:${String(r?.n ?? 0)}`} hidden={preview || d.kind !== tab}>
+              <DealDocEditor
+                documentId={d.id}
+                version={r?.version ?? d.version}
+                content={r?.content ?? d.content}
+                view={view}
+                label={`${TITLES[d.kind]} text`}
+                onChange={(next) => {
+                  setTexts((t) => ({ ...t, [d.id]: next }));
+                }}
+                onSaved={refreshSoon}
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      <aside className="flex flex-col gap-5">
+        <Card
+          title="Details"
+          action={
+            <span
+              role="status"
+              className={cx(
+                "text-caption",
+                save.status === "conflict" || save.status === "failed"
+                  ? "text-danger"
+                  : "text-muted",
+              )}
+            >
+              {statusText(save.status)}
+            </span>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <label className="flex flex-col gap-1.5 text-small font-medium">
+              Client name
+              <input
+                className={input}
+                value={deal.client.name}
+                maxLength={200}
+                onChange={(e) => {
+                  update({ client: { ...deal.client, name: e.target.value } });
+                }}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-small font-medium">
+              Company
+              <input
+                className={input}
+                value={deal.client.company ?? ""}
+                maxLength={200}
+                onChange={(e) => {
+                  update({ client: { ...deal.client, company: e.target.value || null } });
+                }}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-small font-medium">
+              Currency
+              <select
+                className={input}
+                value={deal.currency}
+                onChange={(e) => {
+                  update({ currency: e.target.value as Currency });
+                }}
+              >
+                {CURRENCIES.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex flex-col gap-1.5 text-small font-medium">
+                Start
+                <input
+                  type="date"
+                  className={input}
+                  value={deal.startDate}
+                  required
+                  onChange={(e) => {
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value))
+                      update({ startDate: e.target.value });
+                  }}
+                />
+              </label>
+              <label className="flex flex-col gap-1.5 text-small font-medium">
+                Deadline
+                <input
+                  type="date"
+                  className={input}
+                  value={deal.deadline ?? ""}
+                  onChange={(e) => {
+                    update({
+                      deadline: /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) ? e.target.value : null,
+                    });
+                  }}
+                />
+              </label>
+            </div>
+            <fieldset className="flex flex-col gap-1.5">
+              <legend className="mb-1.5 text-small font-medium">Theme</legend>
+              <div className="grid grid-cols-3 gap-2">
+                {THEMES.map((t) => {
+                  const s = THEME_STYLES[t];
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      aria-pressed={theme === t}
+                      onClick={() => {
+                        setTheme(t);
+                        save.changed();
+                      }}
+                      className={cx(
+                        "flex flex-col items-start gap-1 rounded-input border p-2 text-left text-caption",
+                        theme === t
+                          ? "border-accent ring-1 ring-accent"
+                          : "border-border hover:bg-surface-2",
+                      )}
+                    >
+                      <span
+                        className="flex h-5 w-full overflow-hidden rounded-sm border border-border"
+                        aria-hidden
+                      >
+                        <span className="flex-1" style={{ background: s.paper }} />
+                        <span className="w-3" style={{ background: s.accent }} />
+                      </span>
+                      {s.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          </div>
+        </Card>
+
+        <Card title="Checks">
+          <Checks
+            errors={errors.map((i) => i.message)}
+            missing={missing.map(
+              (m) => `${m.doc}: add the ${VARIABLE_LABELS[m.key].toLowerCase()}.`,
+            )}
+            warnings={warnings.map((i) => i.message)}
+          />
+        </Card>
+
+        {doc && (
+          <DocHistory
+            entries={doc.history}
+            onRestore={async (entry) => {
+              const base = restored[doc.id]?.version ?? doc.version;
+              const r = await restoreDealDocument(page.applicationId, entry.id, base);
+              if (!r.ok) return r.error;
+              setRestored((s) => ({
+                ...s,
+                [doc.id]: { version: r.version, content: r.content, n: (s[doc.id]?.n ?? 0) + 1 },
+              }));
+              setTexts((t) => ({ ...t, [doc.id]: r.content }));
+              return null;
+            }}
+          />
+        )}
+      </aside>
+    </div>
+  );
+}
+
+function Checks({
+  errors,
+  missing,
+  warnings,
+}: {
+  errors: string[];
+  missing: string[];
+  warnings: string[];
+}) {
+  if (!errors.length && !missing.length && !warnings.length) {
+    return (
+      <p className="flex items-center gap-2 text-small text-success">
+        <CircleCheck size={16} aria-hidden /> Prices, payments and dates add up.
+      </p>
+    );
+  }
+  const row = (text: string, kind: "error" | "warning", i: number) => (
+    <li key={`${kind}${String(i)}`} className="flex gap-2 text-small">
+      {kind === "error" ? (
+        <CircleAlert size={16} className="mt-0.5 shrink-0 text-danger" aria-label="Must fix" />
+      ) : (
+        <TriangleAlert
+          size={16}
+          className="mt-0.5 shrink-0 text-warning"
+          aria-label="Worth a look"
+        />
+      )}
+      <span>{text}</span>
+    </li>
+  );
+  return (
+    <ul className="flex flex-col gap-2">
+      {[...errors, ...missing].map((t, i) => row(t, "error", i))}
+      {warnings.map((t, i) => row(t, "warning", i))}
+    </ul>
+  );
+}
+
+function entryLabel(e: DealHistoryEntry): string {
+  if (e.source === "template") return "Started from the template";
+  if (e.source === "restore") return `Restored version ${String(e.restoredFrom ?? "")}`;
+  if (e.source === "ai_edit") return "AI edit";
+  return "Edited";
+}
+
+/** Every version of the open document, newest first; restoring adds a new one. */
+function DocHistory({
+  entries,
+  onRestore,
+}: {
+  entries: DealHistoryEntry[];
+  onRestore: (e: DealHistoryEntry) => Promise<string | null>;
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  if (!entries.length) return null;
+  return (
+    <Card title="History">
+      <ol className="flex flex-col gap-1">
+        {entries.map((e, i) => (
+          <li key={e.id} className="rounded-input">
+            <button
+              type="button"
+              aria-expanded={open === e.id}
+              onClick={() => {
+                setOpen(open === e.id ? null : e.id);
+              }}
+              className="flex w-full items-center justify-between gap-2 rounded-input px-2 py-1.5 text-left text-small hover:bg-surface-2"
+            >
+              <span>{entryLabel(e)}</span>
+              <span className="text-caption text-muted">
+                {i === 0 ? "Current" : longDate(e.savedAt)}
+              </span>
+            </button>
+            {open === e.id && (
+              <div className="flex flex-col gap-2 px-2 pb-2">
+                <p className="line-clamp-6 whitespace-pre-wrap text-caption text-muted">{e.text}</p>
+                {i > 0 && (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => {
+                      start(async () => {
+                        setError(await onRestore(e));
+                      });
+                    }}
+                    className="inline-flex w-fit items-center gap-1.5 text-small font-medium text-accent hover:underline disabled:opacity-50"
+                  >
+                    <RotateCcw size={14} aria-hidden /> Restore this version
+                  </button>
+                )}
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+      {error && (
+        <p role="alert" className="mt-2 text-small text-danger">
+          {error}
+        </p>
+      )}
+    </Card>
+  );
+}

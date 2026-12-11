@@ -163,6 +163,7 @@ export async function restoreVersion(
     .from("documents")
     .select("id, version, subject, content, draft_version")
     .eq("application_id", applicationId)
+    .eq("kind", "proposal")
     .single();
   revalidatePath(`/app/applications/${applicationId}`);
   if (!data) return { ok: false, error: "This proposal no longer exists." };

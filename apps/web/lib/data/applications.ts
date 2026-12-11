@@ -180,6 +180,8 @@ export async function getApplication(db: Db, id: string): Promise<AppDetail | nu
            subject, content))`,
     )
     .eq("id", id)
+    // Deal pack documents (budget, timeline) belong to the deal pack page, not here.
+    .eq("documents.kind", "proposal")
     .maybeSingle();
   if (error) throw new Error(`application: ${error.code}`);
   if (!data) return null;

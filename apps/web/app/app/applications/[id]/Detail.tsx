@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState, useTransition } from "react";
-import { PenLine } from "lucide-react";
+import { Handshake, PenLine } from "lucide-react";
+import Link from "next/link";
 import { useToast } from "@applyvue/ui/toast";
 import { History } from "@/components/proposal/History";
 import { ProposalEditor, type ProposalEditorHandle } from "@/components/proposal/ProposalEditor";
@@ -229,6 +230,22 @@ export function Detail({
           <motion.div variants={rise} initial="hidden" animate="show" custom={2}>
             <FollowupsCard app={app} />
           </motion.div>
+          {app.kind === "application" && (
+            <motion.div variants={rise} initial="hidden" animate="show" custom={2}>
+              <Card title="Deal pack">
+                <p className="mb-3 text-small text-muted">
+                  The budget and timeline to send once the client is interested.
+                </p>
+                <Link
+                  href={`/app/applications/${app.id}/deal`}
+                  className="inline-flex h-9 items-center gap-2 rounded-card border border-border bg-surface px-3 text-body font-medium hover:bg-surface-2"
+                >
+                  <Handshake size={16} strokeWidth={1.75} aria-hidden />
+                  Open deal pack
+                </Link>
+              </Card>
+            </motion.div>
+          )}
           {app.kind === "application" && (
             <motion.div variants={rise} initial="hidden" animate="show" custom={2}>
               <ProofLinkCard applicationId={app.id} setup={proof} />

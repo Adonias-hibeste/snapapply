@@ -31,6 +31,7 @@ async function loadSend(documentId: string, version: number) {
       "id, version, subject, content, workspace_id, application:applications!inner(job:jobs!inner(extraction))",
     )
     .eq("id", documentId)
+    .eq("kind", "proposal")
     .maybeSingle();
   if (!data) return { error: "That proposal no longer exists. Reload the page." } as const;
   if (data.version !== version) {

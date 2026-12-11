@@ -241,6 +241,8 @@ erDiagram
 - **Documents** (proposal, budget, timeline, contract) are ProseMirror JSON with stable block IDs.
   Values are never typed into the text; they are **variable nodes** (`{{budget.total}}`) resolved
   from the structured data at render time. Changing a date changes every document at once.
+- Built in M5 step 2 as one JSON object per deal pack rather than tables (D65); variables are
+  `variable` and `dataBlock` nodes, rendered by `packages/core/src/deal/render.ts`.
 - Each save writes a `document_versions` row (debounced autosave, plus a named version for every
   AI change). Restore creates a new version; history is never rewritten.
 - After signing, the contract version is frozen (PDF hash stored). Any change creates a new

@@ -201,6 +201,105 @@ export type Database = {
           },
         ];
       };
+      deal_pack_versions: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          data: NonNullable<Json>;
+          deal_pack_id: string;
+          id: string;
+          restored_from: number | null;
+          saved_at: string;
+          source: Database["public"]["Enums"]["deal_version_source"];
+          theme: Database["public"]["Enums"]["deal_theme"];
+          version: number;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          data: NonNullable<Json>;
+          deal_pack_id: string;
+          id?: string;
+          restored_from?: number | null;
+          saved_at?: string;
+          source: Database["public"]["Enums"]["deal_version_source"];
+          theme: Database["public"]["Enums"]["deal_theme"];
+          version: number;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          data?: NonNullable<Json>;
+          deal_pack_id?: string;
+          id?: string;
+          restored_from?: number | null;
+          saved_at?: string;
+          source?: Database["public"]["Enums"]["deal_version_source"];
+          theme?: Database["public"]["Enums"]["deal_theme"];
+          version?: number;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deal_pack_versions_workspace_id_deal_pack_id_fkey";
+            columns: ["workspace_id", "deal_pack_id"];
+            isOneToOne: false;
+            referencedRelation: "deal_packs";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      deal_packs: {
+        Row: {
+          application_id: string;
+          client_id: string | null;
+          created_at: string;
+          data: NonNullable<Json>;
+          id: string;
+          theme: Database["public"]["Enums"]["deal_theme"];
+          updated_at: string;
+          updated_by: string | null;
+          version: number;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          client_id?: string | null;
+          created_at?: string;
+          data: NonNullable<Json>;
+          id?: string;
+          theme?: Database["public"]["Enums"]["deal_theme"];
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+          workspace_id: string;
+        };
+        Update: {
+          application_id?: string;
+          client_id?: string | null;
+          created_at?: string;
+          data?: NonNullable<Json>;
+          id?: string;
+          theme?: Database["public"]["Enums"]["deal_theme"];
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deal_packs_workspace_id_application_id_fkey";
+            columns: ["workspace_id", "application_id"];
+            isOneToOne: false;
+            referencedRelation: "applications";
+            referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
       document_versions: {
         Row: {
           content: NonNullable<Json>;
@@ -1591,6 +1690,10 @@ export type Database = {
         Args: { chat_id: number; telegram_user_id: number; token_hash: string };
         Returns: string;
       };
+      restore_deal_pack_version: {
+        Args: { p_base_version: number; p_version_id: string };
+        Returns: number;
+      };
       restore_document_version: {
         Args: { p_base_version: number; p_version_id: string };
         Returns: number;
@@ -1604,6 +1707,15 @@ export type Database = {
           p_document_id: string;
           p_label: string;
           p_subject: string;
+        };
+        Returns: number;
+      };
+      save_deal_pack: {
+        Args: {
+          p_base_version: number;
+          p_data: Json;
+          p_deal_pack_id: string;
+          p_theme: Database["public"]["Enums"]["deal_theme"];
         };
         Returns: number;
       };
@@ -1625,6 +1737,27 @@ export type Database = {
       };
       skip_followup: { Args: { followup_id: string }; Returns: undefined };
       snooze_followup: { Args: { days?: number; followup_id: string }; Returns: string };
+      start_deal_pack: {
+        Args: { p_application_id: string; p_budget: Json; p_data: Json; p_timeline: Json };
+        Returns: {
+          application_id: string;
+          client_id: string | null;
+          created_at: string;
+          data: NonNullable<Json>;
+          id: string;
+          theme: Database["public"]["Enums"]["deal_theme"];
+          updated_at: string;
+          updated_by: string | null;
+          version: number;
+          workspace_id: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "deal_packs";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       start_email_send: {
         Args: {
           p_document_id: string;
@@ -1666,8 +1799,10 @@ export type Database = {
     Enums: {
       application_stage: "drafted" | "sent" | "viewed" | "replied" | "interview" | "won" | "lost";
       capture_status: "pending" | "reading" | "done" | "failed";
-      document_kind: "proposal";
-      document_version_source: "draft" | "autosave" | "restore" | "ai_edit";
+      deal_theme: "plain" | "studio" | "ledger" | "coast" | "slate" | "warm";
+      deal_version_source: "start" | "autosave" | "restore";
+      document_kind: "proposal" | "budget" | "timeline";
+      document_version_source: "draft" | "autosave" | "restore" | "ai_edit" | "template";
       draft_status: "pending" | "drafting" | "done" | "failed";
       fit_status: "pending" | "scoring" | "done" | "failed";
       fit_verdict: "apply" | "maybe" | "skip";
@@ -1796,8 +1931,10 @@ export const Constants = {
     Enums: {
       application_stage: ["drafted", "sent", "viewed", "replied", "interview", "won", "lost"],
       capture_status: ["pending", "reading", "done", "failed"],
-      document_kind: ["proposal"],
-      document_version_source: ["draft", "autosave", "restore", "ai_edit"],
+      deal_theme: ["plain", "studio", "ledger", "coast", "slate", "warm"],
+      deal_version_source: ["start", "autosave", "restore"],
+      document_kind: ["proposal", "budget", "timeline"],
+      document_version_source: ["draft", "autosave", "restore", "ai_edit", "template"],
       draft_status: ["pending", "drafting", "done", "failed"],
       fit_status: ["pending", "scoring", "done", "failed"],
       fit_verdict: ["apply", "maybe", "skip"],

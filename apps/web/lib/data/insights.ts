@@ -23,6 +23,7 @@ export async function getInsights(db: Db): Promise<Insights> {
        documents(content)`,
     )
     .not("sent_at", "is", null)
+    .eq("documents.kind", "proposal")
     .order("sent_at", { ascending: false })
     .limit(2000);
   if (error) throw new Error(`insights: ${error.code}`);
@@ -30,7 +31,7 @@ export async function getInsights(db: Db): Promise<Insights> {
   const rows: InsightRow[] = data.map((a) => {
     const drafts = [...a.drafts].sort((x, y) => y.version - x.version);
     const message = drafts.find((d) => d.kind !== "followup");
-    // Only proposal documents exist so far; there is one per application.
+    // Only the proposal is read; there is one per application.
     const doc = a.documents[0];
     const edited = doc ? docSchema.safeParse(doc.content) : null;
     // The text as sent: the edited proposal, else the newest AI draft.
