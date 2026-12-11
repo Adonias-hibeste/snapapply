@@ -1,0 +1,173 @@
+"use server";
+
+// AI on the deal pack (M5 step 5). The browser sends what it shows now (it may be ahead of the
+// last autosave); the answer is a list of operations only. The browser previews them with the
+// same core code and applies the ones the user accepts, so nothing changes without review.
+import { OpenRouterProvider } from "@applyvue/ai/openrouter";
+import { AiError, type AiProvider } from "@applyvue/ai/provider";
+import {
+  DEAL_TASKS,
+  dealEditInput,
+  dealPackEdit,
+  draftDealPack,
+  suggestClauses,
+  type DealTask,
+} from "@applyvue/ai/deal/dealAi";
+import { StandInDealAi } from "@applyvue/ai/deal/standIn";
+import { newBlockId } from "@applyvue/core/documents";
+import { dealSchema } from "@applyvue/core/deal/deal";
+import { dealDocSchema } from "@applyvue/core/deal/document";
+import { DEAL_DOC_KINDS, type DealOp, type DealState } from "@applyvue/core/deal/ops";
+import { bannedPhrases, recordAiRun } from "../ai/quickEdit";
+import { requireUser } from "../auth/session";
+import { env } from "../env";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_JSON = 600_000;
+/** Deal AI calls a workspace may make per hour: plenty for real use, a cap on runaway costs. */
+const DEAL_AI_PER_HOUR = 60;
+
+export type DealAiAnswer =
+  { ok: true; ops: DealOp[]; note: string; model: string } | { ok: false; error: string };
+
+function provider(): { provider: AiProvider; model: string } {
+  if (!env.aiLive()) return { provider: new StandInDealAi(), model: "stand-in" };
+  return {
+    provider: new OpenRouterProvider({ apiKey: env.openRouterKey(), timeoutMs: 30_000 }),
+    model: env.quickModel(),
+  };
+}
+
+/** The deal and documents as the browser has them, checked like a save. */
+function parseState(json: string): DealState | null {
+  if (json.length > MAX_JSON) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  const r = raw as { deal?: unknown; docs?: Record<string, unknown> } | null;
+  const deal = dealSchema.safeParse(r?.deal);
+  if (!deal.success) return null;
+  const docs: DealState["docs"] = {};
+  for (const kind of DEAL_DOC_KINDS) {
+    if (r?.docs?.[kind] === undefined) continue;
+    const doc = dealDocSchema.safeParse(r.docs[kind]);
+    if (!doc.success) return null;
+    docs[kind] = doc.data;
+  }
+  return { deal: deal.data, docs };
+}
+
+interface JobRow {
+  title: string | null;
+  company: string | null;
+  deliverables: string[];
+  skills: string[];
+  extraction: unknown;
+}
+
+/** The job post's own words if we have them, else what was read from it. */
+function jobText(job: JobRow): string {
+  const ex = job.extraction as { message_text?: unknown; requirements?: unknown } | null;
+  if (typeof ex?.message_text === "string" && ex.message_text.trim()) {
+    return ex.message_text.slice(0, 8000);
+  }
+  const requirements = Array.isArray(ex?.requirements) ? ex.requirements.map(String) : [];
+  return [
+    job.title && `Title: ${job.title}`,
+    job.company && `Company: ${job.company}`,
+    ...job.deliverables.map((d) => `- ${d}`),
+    ...requirements.map((r) => `- ${r}`),
+    job.skills.length > 0 && `Skills: ${job.skills.join(", ")}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+export async function askDealAi(
+  applicationId: string,
+  task: DealTask,
+  instruction: string,
+  stateJson: string,
+): Promise<DealAiAnswer> {
+  if (!UUID.test(applicationId) || !DEAL_TASKS.includes(task)) {
+    return { ok: false, error: "This deal pack no longer exists." };
+  }
+  const ask = task === "deal_edit" ? dealEditInput.safeParse({ instruction }) : null;
+  if (ask && !ask.success)
+    return { ok: false, error: "Say what to change, in up to 500 characters." };
+  const state = parseState(stateJson);
+  if (!state) return { ok: false, error: "Couldn't read the deal. Reload and try again." };
+
+  const { supabase, user } = await requireUser();
+  const { data: app } = await supabase
+    .from("applications")
+    .select("workspace_id, job:jobs!inner(title, company, deliverables, skills, extraction)")
+    .eq("id", applicationId)
+    .maybeSingle();
+  if (!app) return { ok: false, error: "This deal pack no longer exists." };
+  const workspaceId = app.workspace_id;
+
+  const { count } = await supabase
+    .from("ai_runs")
+    .select("id", { count: "exact", head: true })
+    .eq("workspace_id", workspaceId)
+    .in("task", [...DEAL_TASKS])
+    .gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
+  if ((count ?? 0) >= DEAL_AI_PER_HOUR) {
+    return {
+      ok: false,
+      error: "That's a lot of AI changes this hour. Try again in a few minutes.",
+    };
+  }
+  if (task === "deal_clauses" && !state.docs.contract) {
+    return { ok: false, error: "Start the contract first." };
+  }
+
+  const banned = await bannedPhrases(supabase, workspaceId);
+  const { provider: p, model } = provider();
+  const deps = { provider: p, model, banned };
+  const started = Date.now();
+  try {
+    let r;
+    if (task === "deal_edit") {
+      r = await dealPackEdit(deps, state, instruction);
+    } else if (task === "deal_clauses") {
+      r = await suggestClauses(deps, state, jobText(app.job));
+    } else {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("hourly_rate_minor")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      const rate = profile?.hourly_rate_minor == null ? null : BigInt(profile.hourly_rate_minor);
+      r = await draftDealPack(deps, state, jobText(app.job), rate, newBlockId);
+    }
+    await recordAiRun(task, {
+      workspaceId,
+      model: r.model,
+      status: "ok",
+      inputTokens: r.usage.inputTokens,
+      outputTokens: r.usage.outputTokens,
+      costUsd: r.usage.costUsd,
+      firstTokenMs: null,
+      latencyMs: r.latencyMs,
+    });
+    return { ok: true, ops: r.ops, note: r.note, model: r.model };
+  } catch (e) {
+    const kind = e instanceof AiError ? e.kind : "unknown";
+    // The kind only: never the deal or the instruction.
+    console.warn("deal ai failed", task, kind);
+    await recordAiRun(task, {
+      workspaceId,
+      model,
+      status: "error",
+      errorKind: kind,
+      firstTokenMs: null,
+      latencyMs: Date.now() - started,
+    });
+    return { ok: false, error: "The AI couldn't answer this time. Try again." };
+  }
+}

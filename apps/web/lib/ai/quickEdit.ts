@@ -55,12 +55,15 @@ export interface RunRecord {
 }
 
 /** One ai_runs row per quick edit, including stopped and failed ones, for the latency numbers. */
-export async function recordQuickEdit(run: RunRecord): Promise<void> {
+export const recordQuickEdit = (run: RunRecord): Promise<void> => recordAiRun("quick_edit", run);
+
+/** One ai_runs row per AI call: the task, model, tokens, cost and how long it took. */
+export async function recordAiRun(task: string, run: RunRecord): Promise<void> {
   await supabaseAdmin()
     .from("ai_runs")
     .insert({
       workspace_id: run.workspaceId,
-      task: "quick_edit",
+      task,
       model: run.model,
       status: run.status,
       error_kind: run.errorKind ?? null,

@@ -285,6 +285,11 @@ Applying a batch:
 5. On accept (all or some), apply as **one ProseMirror transaction plus one database transaction**,
    write one `document_versions` row and one `ai_edits` row. Undo reverts both.
 
+As built (D68): the operations are `packages/core/src/deal/ops.ts`, with amounts in whole units
+and `{{key}}` values in text; the deal is one JSON object (D65), so "one database transaction" is
+one deal save plus one document save per changed document, and undo is one button that puts all
+of them back.
+
 ## AI layer
 
 ```mermaid

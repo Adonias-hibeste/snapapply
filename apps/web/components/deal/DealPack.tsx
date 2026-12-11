@@ -34,6 +34,7 @@ import {
   renderDocument,
   type Theme,
 } from "@applyvue/core/deal/render";
+import type { DealState } from "@applyvue/core/deal/ops";
 import { dealToJson } from "@applyvue/core/deal/starter";
 import type { DealView } from "@applyvue/editor/deal";
 import { restoreDealDocument, saveDealPack } from "@/lib/deal/actions";
@@ -45,6 +46,7 @@ import {
 } from "@/lib/deal/data";
 import { longDate } from "@/lib/format";
 import { ClauseList, ContractStart, ContractTerms } from "./ContractPanel";
+import { AppliedBar, AskDealAi, DealReview, type Proposal } from "./DealAi";
 import { DealDocEditor } from "./DealDocEditor";
 import { PricesEditor } from "./PricesEditor";
 import { TimelineEditor } from "./TimelineEditor";
@@ -127,16 +129,14 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
   const doc = page.documents.find((d) => d.kind === tab);
   const current = doc ? (texts[doc.id] ?? doc.content) : null;
 
-  // The contract is changed from the sidebar (clauses on or off, a new template) through its
-  // editor, so the change is one undo step and autosaves like typing.
+  // Documents are changed from outside the editor (clause switches, a new template, AI changes)
+  // through the editor itself, so each change is one undo step and autosaves like typing.
   const editors = useRef(new Map<string, Editor>());
   const contract = page.documents.find((d) => d.kind === "contract");
-  const changeContract = (change: (d: DealDoc) => DealDoc, show?: string) => {
-    const editor = contract && editors.current.get(contract.id);
-    if (!contract || !editor) return;
-    const before = texts[contract.id] ?? contract.content;
-    const next = change(before);
-    if (next === before) return;
+  const setDoc = (kind: DealDocKind, next: DealDoc, show?: string) => {
+    const d = page.documents.find((x) => x.kind === kind);
+    const editor = d && editors.current.get(d.id);
+    if (!d || !editor) return;
     editor.commands.setContent(next as JSONContent, { emitUpdate: true });
     if (show)
       requestAnimationFrame(() => {
@@ -144,6 +144,32 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
           .querySelector(`section[data-key="${show}"]`)
           ?.scrollIntoView({ block: "center", behavior: "smooth" });
       });
+  };
+  const changeContract = (change: (d: DealDoc) => DealDoc, show?: string) => {
+    if (!contract) return;
+    const before = texts[contract.id] ?? contract.content;
+    const next = change(before);
+    if (next !== before) setDoc("contract", next, show);
+  };
+
+  // AI changes: the deal and documents as shown now go with the ask; the answer is reviewed.
+  const dealState = useMemo<DealState>(
+    () => ({
+      deal,
+      docs: Object.fromEntries(page.documents.map((d) => [d.kind, texts[d.id] ?? d.content])),
+    }),
+    [deal, texts, page.documents],
+  );
+  const stateRef = useRef(dealState);
+  stateRef.current = dealState;
+  const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [applied, setApplied] = useState<{ count: number; before: DealState } | null>(null);
+  const putState = (from: DealState, to: DealState) => {
+    if (to.deal !== from.deal) apply(() => to.deal);
+    for (const kind of DEAL_DOC_KINDS) {
+      const next = to.docs[kind];
+      if (next && next !== from.docs[kind]) setDoc(kind, next);
+    }
   };
   const fromTemplate = (t: ContractTemplate) => {
     if (
@@ -162,6 +188,31 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="flex min-w-0 flex-col gap-3">
+        {proposal && (
+          <DealReview
+            key={`${proposal.task}:${String(proposal.ops.length)}:${proposal.note}`}
+            proposal={proposal}
+            state={dealState}
+            onDiscard={() => {
+              setProposal(null);
+            }}
+            onApply={(next, count) => {
+              const before = stateRef.current;
+              putState(before, next);
+              setProposal(null);
+              setApplied({ count, before });
+            }}
+          />
+        )}
+        {applied && !proposal && (
+          <AppliedBar
+            count={applied.count}
+            onUndo={() => {
+              putState(stateRef.current, applied.before);
+              setApplied(null);
+            }}
+          />
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="tablist"
@@ -256,6 +307,15 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
       </div>
 
       <aside className="flex flex-col gap-5">
+        <AskDealAi
+          applicationId={page.applicationId}
+          hasContract={Boolean(contract)}
+          state={() => stateRef.current}
+          onProposal={(p) => {
+            setApplied(null);
+            setProposal(p);
+          }}
+        />
         <Card
           title="Details"
           action={
