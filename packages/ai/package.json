@@ -15,7 +15,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "latency": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env scripts/latency.ts",
-    "eval:edits": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env evals/edits.ts"
+    "eval:edits": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env evals/edits.ts",
+    "eval:deal": "tsx --conditions=@applyvue/source --env-file-if-exists=../../.env evals/deal.ts"
   },
   "dependencies": {
     "@applyvue/core": "workspace:*",

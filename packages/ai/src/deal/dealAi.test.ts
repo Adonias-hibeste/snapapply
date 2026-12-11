@@ -14,8 +14,10 @@ import {
   dealPackEdit,
   draftDealPack,
   draftOutput,
+  draftNote,
   draftToOps,
   suggestClauses,
+  withDepositSchedule,
 } from "./dealAi.js";
 import { StandInDealAi } from "./standIn.js";
 
@@ -130,6 +132,61 @@ describe("suggestClauses", () => {
   });
 });
 
+describe("withDepositSchedule", () => {
+  it("replaces a schedule that doesn't add up and keeps later proportions", () => {
+    const deal = testDeal();
+    const ops = withDepositSchedule(deal, [
+      { op: "set_deposit", percent: 50, reason: null },
+      {
+        op: "set_schedule",
+        steps: [{ label: "Deposit", percent: 50, due: "signing", milestoneId: null, date: null }],
+        reason: null,
+      },
+    ]);
+    const applied = applyOps({ deal, docs: {} }, ops, ids());
+    expect(applied.skipped).toEqual([]);
+    // 40 and 30 of the later 70 become 28.57 and 21.43 of the remaining 50.
+    expect(applied.state.deal.schedule.map((p) => p.bp)).toEqual([5000, 2857, 2143]);
+    expect(check(applied.state.deal).ok).toBe(true);
+  });
+
+  it("leaves ops alone without a deposit change or later payments", () => {
+    const ops = [{ op: "set_discount" as const, percent: 5, reason: null }];
+    expect(withDepositSchedule(testDeal(), ops)).toBe(ops);
+    const noLater = testDeal({ schedule: [] });
+    const dep = [{ op: "set_deposit" as const, percent: 40, reason: null }];
+    expect(withDepositSchedule(noLater, dep)).toBe(dep);
+  });
+});
+
+describe("suggestClauses keeps to the contract's kind", () => {
+  it("drops service clauses for an NDA and NDA clauses for a service contract", async () => {
+    const provider: AiProvider = {
+      generateStructured: (req) =>
+        Promise.resolve({
+          data: req.schema.parse({
+            note: "I turned on everything",
+            suggestions: [
+              { key: "payment", on: true, reason: "a" },
+              { key: "nda_return", on: false, reason: "b" },
+              { key: "governing_law", on: true, reason: "c" },
+            ],
+          }),
+          model: "m",
+          usage: { inputTokens: 1, outputTokens: 1, costUsd: 0 },
+          latencyMs: 1,
+        }),
+    };
+    const nda = state();
+    nda.docs.contract = contractTemplate("mutual_nda", ids());
+    const r = await suggestClauses({ ...deps, provider }, nda, "job");
+    expect(r.ops.map((o) => (o.op === "toggle_clause" ? o.key : ""))).toEqual(["nda_return"]);
+    expect(r.note).toBe("1 clause to look at for this job, each with the reason.");
+    const service = await suggestClauses({ ...deps, provider }, state(), "job");
+    expect(service.ops.map((o) => (o.op === "toggle_clause" ? o.key : ""))).toEqual([]);
+  });
+});
+
 describe("suggestClauses for an NDA", () => {
   it("suggests only confidentiality agreement clauses", async () => {
     const s = state();
@@ -186,6 +243,27 @@ describe("draftDealPack", () => {
     const r = applyOps(s, draftToOps(s, draft, null, one), one);
     expect(r.state.deal.items.every((i) => i.unitPrice === 0n)).toBe(true);
     expect(r.state.deal.schedule.map((p) => p.bp)).toEqual([3333, 3333, 3334]);
+  });
+
+  it("writes its own note from the draft and doesn't show the model the old rows", async () => {
+    expect(draftNote(draft)).toBe(
+      "A first scope from the job post: 2 price rows (about 40 hours), 1 add-on and 3 milestones. Check the hours before you send it.",
+    );
+    let seen = "";
+    const provider: AiProvider = {
+      generateStructured: (req) => {
+        seen = req.text;
+        return Promise.resolve({
+          data: req.schema.parse(draft),
+          model: "m",
+          usage: { inputTokens: 1, outputTokens: 1, costUsd: 0 },
+          latencyMs: 1,
+        });
+      },
+    };
+    const r = await draftDealPack({ ...deps, provider }, state(), "Build it", null, one);
+    expect(seen).not.toContain("Booking app");
+    expect(r.note).toContain("2 price rows");
   });
 
   it("drafts from bullet points with the stand-in", async () => {
