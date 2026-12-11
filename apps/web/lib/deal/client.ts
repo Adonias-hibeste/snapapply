@@ -32,6 +32,7 @@ const viewSchema = z.object({
       author_name: z.string(),
       body: z.string(),
       created_at: z.string(),
+      resolved: z.boolean().default(false),
     }),
   ),
 });
@@ -42,6 +43,7 @@ export interface ClientComment {
   authorName: string;
   body: string;
   createdAt: string;
+  resolved: boolean;
 }
 
 export interface DealView {
@@ -93,6 +95,7 @@ export async function loadDealView(token: string): Promise<DealView | null> {
       authorName: c.author_name,
       body: c.body,
       createdAt: c.created_at,
+      resolved: c.resolved,
     })),
   };
 }

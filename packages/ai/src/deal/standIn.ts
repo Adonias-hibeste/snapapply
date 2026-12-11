@@ -13,6 +13,7 @@ import {
   type StructuredResult,
 } from "../provider.js";
 import type { clauseOutput, draftOutput, dealEditOutput } from "./dealAi.js";
+import { standInSummary } from "./comments.js";
 import { standInExplain } from "./explain.js";
 
 interface SeenDeal {
@@ -216,7 +217,12 @@ export class StandInDealAi implements AiProvider {
             ? standInDraft(request.text)
             : request.schemaName === "deal_explain"
               ? standInExplain(request.text)
-              : null;
+              : request.schemaName === "deal_comment"
+                ? // A client's comment read by the same rules as an instruction.
+                  standInEdit(request.text.replace(/<(\/?)comment>/g, "<$1instruction>"))
+                : request.schemaName === "deal_comment_summary"
+                  ? standInSummary(request.text)
+                  : null;
     if (!raw) return Promise.reject(new AiError("invalid_output", "No stand-in for this task"));
     const parsed = request.schema.safeParse(raw);
     if (!parsed.success) {

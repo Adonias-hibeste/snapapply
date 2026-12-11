@@ -67,6 +67,7 @@ export interface DealComment {
   authorName: string;
   body: string;
   createdAt: string;
+  resolved: boolean;
 }
 
 /** The client link, every version shared on it (newest first) and the client's comments. */
@@ -102,7 +103,7 @@ async function getDealShare(db: Db, applicationId: string): Promise<DealShare | 
   const { data: sends } = await db
     .from("deal_sends")
     .select(
-      "id, n, data, created_at, accepted_at, accepted_name, accepted_addons, client_addons, deal_comments(id, doc_kind, author_name, body, created_at)",
+      "id, n, data, created_at, accepted_at, accepted_name, accepted_addons, client_addons, deal_comments(id, doc_kind, author_name, body, created_at, resolved_at)",
     )
     .eq("share_link_id", link.id)
     .order("n", { ascending: false });
@@ -129,6 +130,7 @@ async function getDealShare(db: Db, applicationId: string): Promise<DealShare | 
           authorName: c.author_name,
           body: c.body,
           createdAt: c.created_at,
+          resolved: c.resolved_at !== null,
         })),
       )
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),

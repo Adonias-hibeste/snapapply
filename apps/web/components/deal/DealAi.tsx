@@ -14,7 +14,9 @@ import { askDealAi } from "@/lib/deal/ai";
 
 export interface Proposal {
   /** Which ask it answers; "suggestion" for a smart suggestion's contract fix. */
-  task: DealTask | "suggestion";
+  task: DealTask | "suggestion" | "comment";
+  /** Where the request came from, shown above the changes (a client's comment). */
+  source?: string;
   ops: DealOp[];
   note: string;
   model: string;
@@ -251,6 +253,9 @@ export function DealReview({
               ? `Review ${String(all.changes.length)} ${all.changes.length === 1 ? "change" : "changes"}`
               : "No changes"}
           </h2>
+          {proposal.source && (
+            <p className="text-small whitespace-pre-wrap text-text">{proposal.source}</p>
+          )}
           {proposal.note && <p className="text-small text-muted">{proposal.note}</p>}
         </div>
       </header>

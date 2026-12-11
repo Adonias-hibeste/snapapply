@@ -13,6 +13,13 @@ import {
   suggestClauses,
   type DealTask,
 } from "@applyvue/ai/deal/dealAi";
+import {
+  COMMENT_TASKS,
+  applyClientComment,
+  summarizeClientComments,
+  type ClientCommentIn,
+  type CommentSummary,
+} from "@applyvue/ai/deal/comments";
 import { explainClause, type Explanation } from "@applyvue/ai/deal/explain";
 import { StandInDealAi } from "@applyvue/ai/deal/standIn";
 import { newBlockId } from "@applyvue/core/documents";
@@ -27,6 +34,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_JSON = 600_000;
 /** Deal AI calls a workspace may make per hour: plenty for real use, a cap on runaway costs. */
 const DEAL_AI_PER_HOUR = 60;
+/** Every deal AI task shares that limit. */
+const LIMITED = [...DEAL_TASKS, "deal_explain", ...COMMENT_TASKS];
 
 export type DealAiAnswer =
   { ok: true; ops: DealOp[]; note: string; model: string } | { ok: false; error: string };
@@ -115,7 +124,7 @@ export async function askDealAi(
     .from("ai_runs")
     .select("id", { count: "exact", head: true })
     .eq("workspace_id", workspaceId)
-    .in("task", [...DEAL_TASKS, "deal_explain"])
+    .in("task", LIMITED)
     .gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
   if ((count ?? 0) >= DEAL_AI_PER_HOUR) {
     return {
@@ -200,7 +209,7 @@ export async function explainDealClause(
     .from("ai_runs")
     .select("id", { count: "exact", head: true })
     .eq("workspace_id", workspaceId)
-    .in("task", [...DEAL_TASKS, "deal_explain"])
+    .in("task", LIMITED)
     .gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
   if ((count ?? 0) >= DEAL_AI_PER_HOUR) {
     return { ok: false, error: "That's a lot of AI help this hour. Try again in a few minutes." };
@@ -245,5 +254,157 @@ export async function explainDealClause(
       latencyMs: Date.now() - started,
     });
     return { ok: false, error: "Couldn't explain it this time. Try again." };
+  }
+}
+
+type UserDb = Awaited<ReturnType<typeof requireUser>>["supabase"];
+
+/** The application's workspace if the user may see it and it is under the hourly limit. */
+async function allowed(
+  supabase: UserDb,
+  applicationId: string,
+): Promise<{ workspaceId: string } | { error: string }> {
+  const { data: app } = await supabase
+    .from("applications")
+    .select("workspace_id")
+    .eq("id", applicationId)
+    .maybeSingle();
+  if (!app) return { error: "This deal pack no longer exists." };
+  const { count } = await supabase
+    .from("ai_runs")
+    .select("id", { count: "exact", head: true })
+    .eq("workspace_id", app.workspace_id)
+    .in("task", LIMITED)
+    .gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
+  if ((count ?? 0) >= DEAL_AI_PER_HOUR) {
+    return { error: "That's a lot of AI help this hour. Try again in a few minutes." };
+  }
+  return { workspaceId: app.workspace_id };
+}
+
+const DOC_KINDS = ["budget", "timeline", "contract"] as const;
+const asComment = (c: {
+  id: string;
+  author_name: string;
+  doc_kind: string | null;
+  body: string;
+}): ClientCommentIn => ({
+  id: c.id,
+  author: c.author_name,
+  doc: DOC_KINDS.find((k) => k === c.doc_kind) ?? null,
+  body: c.body,
+});
+
+/**
+ * Changes that would meet one client comment, as operations for the review. The comment is read
+ * from the database (row-level security keeps it to the user's workspace), never from the browser.
+ */
+export async function applyCommentWithAi(
+  applicationId: string,
+  commentId: string,
+  stateJson: string,
+): Promise<DealAiAnswer> {
+  if (!UUID.test(applicationId) || !UUID.test(commentId)) {
+    return { ok: false, error: "That comment no longer exists." };
+  }
+  const state = parseState(stateJson);
+  if (!state) return { ok: false, error: "Couldn't read the deal. Reload and try again." };
+  const { supabase } = await requireUser();
+  const gate = await allowed(supabase, applicationId);
+  if ("error" in gate) return { ok: false, error: gate.error };
+  const { data: comment } = await supabase
+    .from("deal_comments")
+    .select("id, author_name, doc_kind, body, deal_sends!inner(application_id)")
+    .eq("id", commentId)
+    .eq("deal_sends.application_id", applicationId)
+    .maybeSingle();
+  if (!comment) return { ok: false, error: "That comment no longer exists." };
+
+  const banned = await bannedPhrases(supabase, gate.workspaceId);
+  const { provider: p, model } = provider();
+  const started = Date.now();
+  try {
+    const r = await applyClientComment({ provider: p, model, banned }, state, asComment(comment));
+    await recordAiRun("deal_comment", {
+      workspaceId: gate.workspaceId,
+      model: r.model,
+      status: "ok",
+      inputTokens: r.usage.inputTokens,
+      outputTokens: r.usage.outputTokens,
+      costUsd: r.usage.costUsd,
+      firstTokenMs: null,
+      latencyMs: r.latencyMs,
+    });
+    return { ok: true, ops: r.ops, note: r.note, model: r.model };
+  } catch (e) {
+    const kind = e instanceof AiError ? e.kind : "unknown";
+    console.warn("deal comment ai failed", kind);
+    await recordAiRun("deal_comment", {
+      workspaceId: gate.workspaceId,
+      model,
+      status: "error",
+      errorKind: kind,
+      firstTokenMs: null,
+      latencyMs: Date.now() - started,
+    });
+    return { ok: false, error: "The AI couldn't answer this time. Try again." };
+  }
+}
+
+export type SummaryAnswer =
+  ({ ok: true } & Pick<CommentSummary, "overview" | "points">) | { ok: false; error: string };
+
+/** The open comments on the live client link, grouped into what the client wants. */
+export async function summarizeComments(applicationId: string): Promise<SummaryAnswer> {
+  if (!UUID.test(applicationId)) return { ok: false, error: "This deal pack no longer exists." };
+  const { supabase } = await requireUser();
+  const gate = await allowed(supabase, applicationId);
+  if ("error" in gate) return { ok: false, error: gate.error };
+  const { data: link } = await supabase
+    .from("share_links")
+    .select("id")
+    .eq("application_id", applicationId)
+    .eq("kind", "deal")
+    .is("revoked_at", null)
+    .maybeSingle();
+  const { data: rows } = link
+    ? await supabase
+        .from("deal_comments")
+        .select("id, author_name, doc_kind, body, created_at, deal_sends!inner(share_link_id)")
+        .eq("deal_sends.share_link_id", link.id)
+        .is("resolved_at", null)
+        .order("created_at")
+        .limit(60)
+    : { data: [] };
+  if (!rows?.length) return { ok: false, error: "There are no open comments to summarise." };
+
+  const banned = await bannedPhrases(supabase, gate.workspaceId);
+  const { provider: p, model } = provider();
+  const started = Date.now();
+  try {
+    const r = await summarizeClientComments({ provider: p, model, banned }, rows.map(asComment));
+    await recordAiRun("deal_comment_summary", {
+      workspaceId: gate.workspaceId,
+      model: r.model,
+      status: "ok",
+      inputTokens: r.usage.inputTokens,
+      outputTokens: r.usage.outputTokens,
+      costUsd: r.usage.costUsd,
+      firstTokenMs: null,
+      latencyMs: r.latencyMs,
+    });
+    return { ok: true, overview: r.overview, points: r.points };
+  } catch (e) {
+    const kind = e instanceof AiError ? e.kind : "unknown";
+    console.warn("deal comment summary failed", kind);
+    await recordAiRun("deal_comment_summary", {
+      workspaceId: gate.workspaceId,
+      model,
+      status: "error",
+      errorKind: kind,
+      firstTokenMs: null,
+      latencyMs: Date.now() - started,
+    });
+    return { ok: false, error: "Couldn't summarise them this time. Try again." };
   }
 }

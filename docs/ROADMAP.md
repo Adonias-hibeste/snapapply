@@ -98,7 +98,7 @@ The largest milestone; built in this order so each part is usable on its own.
    p50 1.2 s.
 6. Smart suggestions with one-click fixes, `explainClause`. Built (D69).
 7. Client view `/d/{token}`: tabs, comments, add-on toggles with live totals, accept. Built (D70).
-8. `applyClientComment` and `summarizeClientComments`.
+8. `applyClientComment` and `summarizeClientComments`. Built (D71).
 9. E-sign: typed or drawn signature, consent, email code, both parties, locked PDF with SHA-256,
    audit trail page, signed copies by email. Changes after signing need a new version.
 10. Deposit instructions and "Mark deposit received".

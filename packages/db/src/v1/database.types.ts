@@ -1857,6 +1857,10 @@ export type Database = {
         Args: { chat_id: number; telegram_user_id: number; token_hash: string };
         Returns: string;
       };
+      resolve_deal_comment: {
+        Args: { p_comment_id: string; p_resolved: boolean };
+        Returns: undefined;
+      };
       restore_deal_pack_version: {
         Args: { p_base_version: number; p_version_id: string };
         Returns: number;

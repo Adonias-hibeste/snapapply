@@ -312,6 +312,7 @@ function Comments({
               <p className="text-caption text-muted">
                 {c.authorName} · {longDate(c.createdAt)}
                 {c.docKind ? ` · ${TITLES[c.docKind]}` : ""}
+                {c.resolved ? " · Resolved" : ""}
               </p>
               <p className="mt-1 whitespace-pre-wrap text-body">{c.body}</p>
             </li>

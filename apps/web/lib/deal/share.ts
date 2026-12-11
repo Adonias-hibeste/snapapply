@@ -95,3 +95,22 @@ export async function turnOffDealLink(
   revalidatePath(`/app/applications/${applicationId}/deal`);
   return { ok: true };
 }
+
+/** Marks a client comment resolved, or opens it again. The client's page shows which. */
+export async function resolveDealComment(
+  applicationId: string,
+  commentId: string,
+  resolved: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!UUID.test(applicationId) || !UUID.test(commentId)) {
+    return { ok: false, error: "That comment no longer exists." };
+  }
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("resolve_deal_comment", {
+    p_comment_id: commentId,
+    p_resolved: resolved,
+  });
+  if (error) return { ok: false, error: "That didn't work. Try again." };
+  revalidatePath(`/app/applications/${applicationId}/deal`);
+  return { ok: true };
+}

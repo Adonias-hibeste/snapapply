@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(25);
+select plan(29);
 
 insert into auth.users (id, email, aud, role) values
   ('aaaaaaaa-0000-4000-8000-000000000021', 'ada.client@pgtap.invalid', 'authenticated', 'authenticated'),
@@ -79,6 +79,26 @@ do $$ begin
 end $$;
 select throws_ok(format($$select public.client_add_comment(sha256('deal-token'::bytea), %L, null, 'Mara', 'one more', null)$$, :'v2'),
   '54000', null, 'at most 30 comments an hour');
+
+reset role;
+select id as first_comment from public.deal_comments where deal_send_id = :'v2' order by created_at, id limit 1 \gset
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "bbbbbbbb-0000-4000-8000-000000000021", "role": "authenticated", "aal": "aal1"}', true);
+select throws_ok(format($$select public.resolve_deal_comment(%L, true)$$, :'first_comment'),
+  'P0002', null, 'another workspace cannot resolve a comment');
+select set_config('request.jwt.claims', '{"sub": "aaaaaaaa-0000-4000-8000-000000000021", "role": "authenticated", "aal": "aal1"}', true);
+select public.resolve_deal_comment(:'first_comment', true);
+select isnt((select resolved_at from public.deal_comments where id = :'first_comment'), null, 'the freelancer resolves a comment');
+reset role;
+set local role service_role;
+select is(public.deal_view(sha256('deal-token'::bytea)) #>> '{comments,0,resolved}', 'true', 'and the client sees it resolved');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "aaaaaaaa-0000-4000-8000-000000000021", "role": "authenticated", "aal": "aal1"}', true);
+select public.resolve_deal_comment(:'first_comment', false);
+select is((select resolved_at from public.deal_comments where id = :'first_comment'), null, 'and can reopen it');
+reset role;
+set local role service_role;
 
 select public.client_accept_deal(sha256('deal-token'::bytea), :'v2', ' Mara Ortiz ', '{a1}', repeat('c', 32));
 select is((select accepted_name || ':' || array_to_string(accepted_addons, ',') from public.deal_sends where id = :'v2'),

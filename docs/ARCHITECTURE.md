@@ -727,6 +727,10 @@ profile the files' style is used, as before.
     hour per link) and `client_accept_deal`, each refused for a version that is no longer the
     newest or already accepted. Views use `record_deal_view` and the same rules as proof pages.
   - Same headers as proof pages; the owner opening their link sees a note and no forms.
+  - Comments on the deal pack (M5 step 8, D71): Apply with AI (`applyCommentWithAi`) opens the
+    usual review; Summarise (`summarizeComments`) groups the open comments on the live link;
+    Resolve and Reopen through `resolve_deal_comment` (migration `20261212000200`), shown to
+    the client too.
 - Signing needs a 6-digit email code. Events are written to `audit_events` with UTC time, IP and
   user agent; the signed PDF hash is stored.
 

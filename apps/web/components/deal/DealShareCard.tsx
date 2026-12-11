@@ -6,12 +6,12 @@ import { CheckCircle2, ExternalLink, Send } from "lucide-react";
 import { Button } from "@applyvue/ui/Button";
 import { Card } from "@applyvue/ui/Card";
 import { CopyButton } from "@applyvue/ui/CopyButton";
+import type { DealState } from "@applyvue/core/deal/ops";
 import type { DealShare } from "@/lib/deal/data";
 import { shareDeal, turnOffDealLink } from "@/lib/deal/share";
 import { longDate } from "@/lib/format";
-
-const DOC_TITLES = { budget: "Budget", timeline: "Timeline", contract: "Contract" } as const;
-const COMMENTS_SHOWN = 5;
+import { ClientComments } from "./ClientComments";
+import type { Proposal } from "./DealAi";
 
 /**
  * Sharing the deal with the client. Each share is a fixed copy (a version); the client's link
@@ -21,11 +21,16 @@ export function DealShareCard({
   applicationId,
   share,
   saved,
+  state,
+  onProposal,
 }: {
   applicationId: string;
   share: DealShare | null;
   /** False while the deal or a document still has unsaved changes. */
   saved: boolean;
+  /** The deal as shown now, for Apply with AI on a comment. */
+  state: () => DealState;
+  onProposal: (p: Proposal) => void;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -133,25 +138,12 @@ export function DealShareCard({
         )}
 
         {share && share.comments.length > 0 && (
-          <div className="flex flex-col gap-2 border-t border-border pt-3">
-            <h3 className="font-semibold">Client comments</h3>
-            <ol className="flex flex-col gap-2">
-              {share.comments.slice(0, COMMENTS_SHOWN).map((c) => (
-                <li key={c.id} className="rounded-input bg-surface-2 px-2 py-1.5">
-                  <p className="text-caption text-muted">
-                    {c.authorName} · {longDate(c.createdAt)} · v{String(c.sendN)}
-                    {c.docKind ? ` · ${DOC_TITLES[c.docKind]}` : ""}
-                  </p>
-                  <p className="mt-0.5 whitespace-pre-wrap">{c.body}</p>
-                </li>
-              ))}
-            </ol>
-            {share.comments.length > COMMENTS_SHOWN && (
-              <p className="text-caption text-muted">
-                And {String(share.comments.length - COMMENTS_SHOWN)} more on the client page.
-              </p>
-            )}
-          </div>
+          <ClientComments
+            applicationId={applicationId}
+            comments={share.comments}
+            state={state}
+            onProposal={onProposal}
+          />
         )}
 
         {share && (

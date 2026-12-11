@@ -447,6 +447,11 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
           applicationId={page.applicationId}
           share={page.share}
           saved={save.status === "saved" && Object.values(docStatus).every((st) => st === "saved")}
+          state={() => stateRef.current}
+          onProposal={(p) => {
+            setApplied(null);
+            setProposal(p);
+          }}
         />
 
         <DealSuggestions
