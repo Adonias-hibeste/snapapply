@@ -17,6 +17,8 @@ export interface StarterInput {
   profile?: { currency: string | null; hourlyRateMinor: number | null; name?: string | null };
   /** Today, YYYY-MM-DD, in the user's time zone. */
   today: string;
+  /** How the client pays, from the user's last deal, so they write it once. */
+  paymentInstructions?: string | null;
   newId: () => string;
 }
 
@@ -93,6 +95,7 @@ export function starterDeal(input: StarterInput): Deal {
     startDate: addDays(input.today, 7),
     deadline: null,
     dismissed: [],
+    payment: { instructions: input.paymentInstructions?.trim() ?? "" },
     terms: termsSchema.parse({
       providerName: input.profile?.name?.trim() ?? "",
       hourlyRate: ownRate,

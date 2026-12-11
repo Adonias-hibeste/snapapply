@@ -77,4 +77,17 @@ describe("check", () => {
     });
     expect(codes(upfront)).toEqual(["payment_before_work"]);
   });
+
+  it("warns when money is due on signing but the client isn't told how to pay", () => {
+    const deal = testDeal();
+    const none = { ...deal, payment: { instructions: "  " } };
+    expect(codes(none)).toEqual(["no_payment_instructions"]);
+    expect(check(none).ok).toBe(true);
+    const nothingUpfront = {
+      ...none,
+      deposit: null,
+      schedule: deal.schedule.filter((p) => p.due.kind !== "on_signing"),
+    };
+    expect(codes(nothingUpfront)).not.toContain("no_payment_instructions");
+  });
 });

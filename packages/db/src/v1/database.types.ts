@@ -358,6 +358,8 @@ export type Database = {
           created_by: string | null;
           data: NonNullable<Json>;
           deal_pack_id: string;
+          deposit_received_at: string | null;
+          deposit_received_by: string | null;
           documents: NonNullable<Json>;
           frozen_at: string | null;
           id: string;
@@ -381,6 +383,8 @@ export type Database = {
           created_by?: string | null;
           data: NonNullable<Json>;
           deal_pack_id: string;
+          deposit_received_at?: string | null;
+          deposit_received_by?: string | null;
           documents: NonNullable<Json>;
           frozen_at?: string | null;
           id?: string;
@@ -403,6 +407,8 @@ export type Database = {
           created_by?: string | null;
           data?: NonNullable<Json>;
           deal_pack_id?: string;
+          deposit_received_at?: string | null;
+          deposit_received_by?: string | null;
           documents?: NonNullable<Json>;
           frozen_at?: string | null;
           id?: string;
@@ -1984,6 +1990,7 @@ export type Database = {
           user_agent: string;
         }[];
       };
+      mark_deposit_received: { Args: { p_received: boolean; p_send_id: string }; Returns: string };
       mark_followup_sent: { Args: { followup_id: string }; Returns: undefined };
       mark_notifications_read: { Args: { ids?: string[] }; Returns: number };
       match_projects: {

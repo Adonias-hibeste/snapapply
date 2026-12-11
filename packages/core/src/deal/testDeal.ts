@@ -28,6 +28,7 @@ export function testDeal(overrides: Partial<Deal> = {}): Deal {
       { id: "m2", title: "Launch", durationDays: 10, reviewDays: 2, dependsOn: ["m1"] },
     ],
     startDate: "2027-01-04",
+    payment: { instructions: "Bank transfer, details on the invoice." },
     deadline: "2027-03-01",
     ...overrides,
   });

@@ -50,7 +50,7 @@ function today(timezone: string | null | undefined): string {
 export async function startDealPack(applicationId: string): Promise<{ error: string }> {
   if (!UUID.test(applicationId)) return { error: "This application no longer exists." };
   const { supabase, user } = await requireUser();
-  const [{ data: app }, { data: profile }] = await Promise.all([
+  const [{ data: app }, { data: profile }, { data: last }] = await Promise.all([
     supabase
       .from("applications")
       .select(
@@ -62,6 +62,15 @@ export async function startDealPack(applicationId: string): Promise<{ error: str
       .from("profiles")
       .select("currency, hourly_rate_minor, timezone, display_name")
       .eq("user_id", user.id)
+      .maybeSingle(),
+    // The newest deal's payment instructions, so the user writes them once.
+    supabase
+      .from("deal_packs")
+      .select("instructions:data->payment->>instructions")
+      .not("data->payment->>instructions", "is", null)
+      .neq("data->payment->>instructions", "")
+      .order("updated_at", { ascending: false })
+      .limit(1)
       .maybeSingle(),
   ]);
   if (!app) return { error: "This application no longer exists." };
@@ -83,6 +92,8 @@ export async function startDealPack(applicationId: string): Promise<{ error: str
     },
     today: today(profile?.timezone),
     newId: newBlockId,
+    // The typed select says string; a deal without instructions gives null.
+    paymentInstructions: (last?.instructions as string | null | undefined) ?? null,
   });
   const { error } = await supabase.rpc("start_deal_pack", {
     p_application_id: applicationId,

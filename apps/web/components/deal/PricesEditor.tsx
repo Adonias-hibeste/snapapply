@@ -448,6 +448,25 @@ export function PricesEditor({
             />
           </div>
         </div>
+
+        <label className="flex flex-col gap-1 text-small">
+          <span className="font-semibold">How the client pays</span>
+          <span className="text-caption text-muted">
+            Bank details or a payment link. The client sees this with the deposit due, and it goes
+            in their signed copy email. It is never sent to the AI.
+          </span>
+          <textarea
+            value={deal.payment.instructions}
+            maxLength={1500}
+            rows={3}
+            placeholder="For example: bank transfer to the account on the invoice, or pay at your payment link."
+            onChange={(e) => {
+              const instructions = e.target.value;
+              apply((d) => ({ ...d, payment: { instructions } }));
+            }}
+            className="rounded-input border border-border bg-surface px-2 py-1.5 text-body"
+          />
+        </label>
       </div>
     </Card>
   );

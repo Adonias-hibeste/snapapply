@@ -21,7 +21,8 @@ export type IssueCode =
   | "past_deadline"
   | "payment_before_work"
   | "discount_whole"
-  | "empty_label";
+  | "empty_label"
+  | "no_payment_instructions";
 
 export interface Issue {
   code: IssueCode;
@@ -109,6 +110,15 @@ export function check(deal: Deal): CheckResult {
         onSigning.map((p) => p.id),
       );
     }
+  }
+
+  // Money due on signing needs a way to pay it (M5 step 10).
+  const dueOnSigning = deal.schedule.some((p) => p.due.kind === "on_signing" && p.bp > 0);
+  if ((t.deposit.amount > 0n || dueOnSigning) && !deal.payment.instructions.trim()) {
+    warn(
+      "no_payment_instructions",
+      "A payment is due on signing, but the client isn't told how to pay. Add payment instructions.",
+    );
   }
 
   // Dates: dependencies exist and don't loop; nothing before the start; the end meets the deadline.

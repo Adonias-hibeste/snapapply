@@ -744,6 +744,12 @@ profile the files' style is used, as before.
     `/app/applications/{id}/deal/signed/{sendId}/{file}` (`my_signed_record`).
   - Events are in `audit_events` with UTC time, IP and user agent. The PDF and its hash come in
     step 11, made from the frozen HTML.
+- **Deposit (M5 step 10, built, D73).** Migration `20261212000400`: `deposit_received_at` and
+  `deposit_received_by` on `deal_sends`, `mark_deposit_received(send, received)` for members once
+  the version is agreed, and `deal_view` returns them with `payment_instructions` from the live
+  deal pack. Core: `dueOnSigning` and `payLines` in `deal/sign.ts`; the checker warning
+  `no_payment_instructions`. Web: the instructions field in `PricesEditor`, `DealDeposit` on the
+  share card, the Deposit section on `/d/{token}`.
 
 ## Integrations
 

@@ -81,6 +81,8 @@ export default async function DealPage({ params }: { params: Promise<{ token: st
         frozen={v.frozen}
         sha256={v.sha256}
         completedAt={v.completedAt}
+        depositReceivedAt={v.depositReceivedAt}
+        paymentInstructions={v.paymentInstructions}
         signatures={v.signatures}
       />
 

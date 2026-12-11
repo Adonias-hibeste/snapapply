@@ -77,6 +77,11 @@ export const dealSchema = z.object({
   deadline: isoDate.nullable().default(null),
   // Deals saved before contracts existed have no terms: they get the defaults.
   terms: termsSchema.prefault({}),
+  /**
+   * How the client pays (M5 step 10), in the user's words: bank details, a payment link. Shown to
+   * the client with the deposit due; never sent to the AI. Deals saved before have none.
+   */
+  payment: z.object({ instructions: z.string().max(1500).default("") }).prefault({}),
   /** Smart suggestions the user dismissed, by id, so they stay gone. */
   dismissed: z.array(z.string().min(1).max(40)).max(50).default([]),
 });

@@ -2,11 +2,16 @@ import "server-only";
 // Signed deals (M5 step 9): the record of a signed version, the HTML both parties sign, and the
 // signed copies sent by email once both have signed.
 import { z } from "zod";
-import { dealSchema } from "@applyvue/core/deal/deal";
+import { dealSchema, type Deal } from "@applyvue/core/deal/deal";
 import { dealDocSchema } from "@applyvue/core/deal/document";
 import { DEAL_DOC_KINDS } from "@applyvue/core/deal/ops";
 import { THEMES, type Theme } from "@applyvue/core/deal/render";
-import { certificateHtml, signedPacket, type SignedRecord } from "@applyvue/core/deal/sign";
+import {
+  certificateHtml,
+  payLines,
+  signedPacket,
+  type SignedRecord,
+} from "@applyvue/core/deal/sign";
 import { escapeHtml } from "@applyvue/core/mail";
 import { mailer } from "../mail/mailer";
 
@@ -132,7 +137,12 @@ export function packetFor(version: {
  * The client's comes as "<freelancer> via Applyvue" with replies to the freelancer. A retry never
  * sends twice. Failures are logged by kind only; the copies can still be downloaded.
  */
-export async function sendSignedCopies(signed: Signed, freelancerName: string): Promise<void> {
+export async function sendSignedCopies(
+  signed: Signed,
+  freelancerName: string,
+  /** The deal as signed: the client's email says what is due and how to pay it. */
+  deal: Deal,
+): Promise<void> {
   const { record } = signed;
   if (!record.completedAt) return;
   const freelancer = record.signatures.find((s) => s.party === "freelancer");
@@ -153,6 +163,7 @@ export async function sendSignedCopies(signed: Signed, freelancerName: string): 
       "Your signed copy is attached: the signed documents and a signature certificate with the SHA-256 that shows the documents were not changed.",
       "",
       "Keep both files.",
+      ...(s.party === "client" ? payLines(deal, freelancerName) : []),
     ].join("\n");
     const html = text
       .split("\n")

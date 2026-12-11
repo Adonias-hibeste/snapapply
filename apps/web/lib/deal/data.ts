@@ -2,13 +2,23 @@ import "server-only";
 import { check } from "@applyvue/core/deal/checker";
 import { dealSchema, type Deal } from "@applyvue/core/deal/deal";
 import { dealDocSchema, docText, type DealDoc } from "@applyvue/core/deal/document";
+import { format } from "@applyvue/core/deal/money";
 import { THEMES, type Theme } from "@applyvue/core/deal/render";
+import { dueOnSigning, withAddons } from "@applyvue/core/deal/sign";
 import { dealToJson } from "@applyvue/core/deal/starter";
 import { env } from "../env";
 import { linkToken } from "../share/tokens";
 import type { supabaseServer } from "../supabase/server";
 
 type Db = Awaited<ReturnType<typeof supabaseServer>>;
+
+/** The deposit of a shared version, with the add-ons the client picked (or the defaults). */
+function depositDue(data: unknown, picked: string[] | null): string | null {
+  const deal = dealSchema.safeParse(data);
+  if (!deal.success) return null;
+  const due = dueOnSigning(picked ? withAddons(deal.data, picked) : deal.data);
+  return due.amount > 0n ? format(due) : null;
+}
 
 export const DEAL_DOC_KINDS = ["budget", "timeline", "contract"] as const;
 export type DealDocKind = (typeof DEAL_DOC_KINDS)[number];
@@ -62,6 +72,9 @@ export interface DealSendInfo {
   hasContract: boolean;
   frozenAt: string | null;
   completedAt: string | null;
+  /** Due on signing for this version with the client's add-ons, formatted; null if nothing. */
+  depositDue: string | null;
+  depositReceivedAt: string | null;
   signatures: { party: "client" | "freelancer"; name: string; email: string; signedAt: string }[];
 }
 
@@ -108,7 +121,7 @@ async function getDealShare(db: Db, applicationId: string): Promise<DealShare | 
   const { data: sends } = await db
     .from("deal_sends")
     .select(
-      "id, n, data, created_at, accepted_at, accepted_name, accepted_addons, client_addons, frozen_at, completed_at, contract:documents->contract->>type, deal_signatures(party, name, email, signed_at), deal_comments(id, doc_kind, author_name, body, created_at, resolved_at)",
+      "id, n, data, created_at, accepted_at, accepted_name, accepted_addons, client_addons, frozen_at, completed_at, deposit_received_at, contract:documents->contract->>type, deal_signatures(party, name, email, signed_at), deal_comments(id, doc_kind, author_name, body, created_at, resolved_at)",
     )
     .eq("share_link_id", link.id)
     .order("n", { ascending: false });
@@ -129,6 +142,8 @@ async function getDealShare(db: Db, applicationId: string): Promise<DealShare | 
       hasContract: (r.contract as string | null) !== null,
       frozenAt: r.frozen_at,
       completedAt: r.completed_at,
+      depositDue: depositDue(r.data, r.accepted_addons ?? r.client_addons),
+      depositReceivedAt: r.deposit_received_at,
       signatures: r.deal_signatures.map((x) => ({
         party: x.party,
         name: x.name,

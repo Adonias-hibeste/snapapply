@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { budgetTemplate } from "./document.js";
 import {
+  dueOnSigning,
+  payLines,
   certificateHtml,
   drawingSvg,
   signedPacket,
@@ -9,6 +11,8 @@ import {
   withAddons,
   type SignedRecord,
 } from "./sign.js";
+import { check } from "./checker.js";
+import { format } from "./money.js";
 import { testDeal } from "./testDeal.js";
 
 const ids = () => {
@@ -119,5 +123,27 @@ describe("certificateHtml", () => {
 
   it("writes times in UTC", () => {
     expect(utc("2026-12-11T10:00:00.000+02:00")).toBe("2026-12-11 08:00:00 UTC");
+  });
+});
+
+describe("dueOnSigning", () => {
+  it("is the payment on signing, following the add-ons picked", () => {
+    const deal = testDeal();
+    const due = dueOnSigning(deal);
+    expect(due).toEqual({ amount: check(deal).payments[0]?.amount.amount, currency: "USD" });
+    expect(dueOnSigning({ ...deal, schedule: deal.schedule.slice(1) }).amount).toBe(0n);
+  });
+});
+
+describe("payLines", () => {
+  it("tells the client what is due and how to pay, line by line", () => {
+    const deal = { ...testDeal(), payment: { instructions: "Bank transfer\nRef: ACME-1" } };
+    const lines = payLines(deal, "Ada");
+    expect(lines[1]).toBe(`The deposit of ${format(dueOnSigning(deal))} is due now.`);
+    expect(lines.slice(2)).toEqual(["How to pay:", "Bank transfer", "Ref: ACME-1"]);
+    expect(payLines({ ...deal, payment: { instructions: " " } }, "Ada").at(-1)).toBe(
+      "Ada will tell you how to pay.",
+    );
+    expect(payLines({ ...deal, schedule: deal.schedule.slice(1) }, "Ada")).toEqual([]);
   });
 });

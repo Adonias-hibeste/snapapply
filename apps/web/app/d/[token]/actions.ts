@@ -4,7 +4,7 @@
 // the database on every call; a version that is no longer the newest is refused, so the client
 // never accepts something other than what the freelancer last shared.
 import { DEAL_DOC_KINDS } from "@applyvue/core/deal/ops";
-import { CONSENT_TEXT, DRAWING, signedPacket } from "@applyvue/core/deal/sign";
+import { CONSENT_TEXT, DRAWING, signedPacket, withAddons } from "@applyvue/core/deal/sign";
 import { escapeHtml } from "@applyvue/core/mail";
 import {
   clientAccept,
@@ -189,6 +189,10 @@ export async function signDeal(
     };
   }
   const signed = parseSigned(await loadSignedRecordByToken(token));
-  if (signed?.record.completedAt) await sendSignedCopies(signed, view.name);
+  if (signed?.record.completedAt)
+    await sendSignedCopies(signed, view.name, {
+      ...withAddons(view.deal, input.addons),
+      payment: { instructions: view.paymentInstructions },
+    });
   return { ok: true };
 }

@@ -25,6 +25,8 @@ const viewSchema = z.object({
   frozen: z.boolean().default(false),
   sha256: z.string().nullable().default(null),
   completed_at: z.string().nullable().default(null),
+  deposit_received_at: z.string().nullable().default(null),
+  payment_instructions: z.string().default(""),
   signatures: z
     .array(
       z.object({
@@ -84,6 +86,10 @@ export interface DealView {
   frozen: boolean;
   sha256: string | null;
   completedAt: string | null;
+  /** Marked received by the freelancer (M5 step 10). */
+  depositReceivedAt: string | null;
+  /** How to pay, from the live deal pack (D73). */
+  paymentInstructions: string;
   signatures: ShownSignature[];
   jobTitle: string | null;
   company: string | null;
@@ -119,6 +125,8 @@ export async function loadDealView(token: string): Promise<DealView | null> {
     frozen: v.frozen,
     sha256: v.sha256,
     completedAt: v.completed_at,
+    depositReceivedAt: v.deposit_received_at,
+    paymentInstructions: v.payment_instructions,
     signatures: v.signatures.map((x) => ({
       party: x.party,
       name: x.name,

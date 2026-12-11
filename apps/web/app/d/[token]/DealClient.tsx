@@ -7,10 +7,11 @@ import { Button } from "@applyvue/ui/Button";
 import { check } from "@applyvue/core/deal/checker";
 import { dealSchema } from "@applyvue/core/deal/deal";
 import type { DealDoc } from "@applyvue/core/deal/document";
-import { format } from "@applyvue/core/deal/money";
+import { format, type Currency } from "@applyvue/core/deal/money";
 import type { DealDocKind } from "@applyvue/core/deal/ops";
 import { lineAmount } from "@applyvue/core/deal/pricing";
 import { renderDocument, type Theme } from "@applyvue/core/deal/render";
+import { dueOnSigning } from "@applyvue/core/deal/sign";
 import type { ClientComment, ShownSignature } from "@/lib/deal/client";
 import { longDate } from "@/lib/format";
 import { acceptDeal, addComment, setAddons } from "./actions";
@@ -37,6 +38,8 @@ interface Props {
   frozen: boolean;
   sha256: string | null;
   completedAt: string | null;
+  depositReceivedAt: string | null;
+  paymentInstructions: string;
   signatures: ShownSignature[];
 }
 
@@ -194,6 +197,15 @@ export function DealClient(props: Props) {
             <Row label="Total" value={format(t.total)} strong />
             {t.deposit.amount > 0n && <Row label="Deposit to start" value={format(t.deposit)} />}
           </section>
+
+          <PayNow
+            due={dueOnSigning(ctx.deal).amount}
+            currency={base.currency}
+            instructions={props.paymentInstructions}
+            agreed={props.completedAt !== null || (!props.hasContract && props.accepted !== null)}
+            receivedAt={props.depositReceivedAt}
+            from={props.freelancer}
+          />
 
           {props.hasContract && !props.own && !clientSigned && (
             <SignForm
@@ -412,6 +424,73 @@ function Comments({
             {busy ? "Sending…" : "Comment"}
           </Button>
         </form>
+      )}
+    </section>
+  );
+}
+
+const LINK = /(https:\/\/[^\s<>"]+)/;
+
+/** Text with https links made clickable; everything else stays plain text. */
+function Linked({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(LINK).map((part, i) =>
+        i % 2 === 1 ? (
+          <a
+            key={i}
+            href={part}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="break-all text-accent underline underline-offset-2"
+          >
+            {part}
+          </a>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
+/** What is due on signing and how to pay it, then "received" once the freelancer marks it. */
+function PayNow({
+  due,
+  currency,
+  instructions,
+  agreed,
+  receivedAt,
+  from,
+}: {
+  due: bigint;
+  currency: Currency;
+  instructions: string;
+  agreed: boolean;
+  receivedAt: string | null;
+  from: string;
+}) {
+  if (due <= 0n && !receivedAt) return null;
+  const amount = format({ amount: due, currency });
+  return (
+    <section aria-label="Deposit" className="flex flex-col gap-1">
+      <h2 className="mb-1 text-body font-semibold">Deposit</h2>
+      {receivedAt ? (
+        <p className="flex items-start gap-2 text-small">
+          <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-success" aria-hidden />
+          {amount} received on {longDate(receivedAt)}. Thank you.
+        </p>
+      ) : (
+        <>
+          <Row label={agreed ? "Due now" : "Due on signing"} value={amount} strong={agreed} />
+          {instructions.trim() ? (
+            <p className="whitespace-pre-wrap rounded-input bg-surface-2 px-3 py-2 text-small">
+              <Linked text={instructions.trim()} />
+            </p>
+          ) : (
+            <p className="text-caption text-muted">{from} will tell you how to pay.</p>
+          )}
+        </>
       )}
     </section>
   );

@@ -6,6 +6,7 @@
 import { escapeHtml } from "../mail.js";
 import { check } from "./checker.js";
 import type { Deal } from "./deal.js";
+import { format, type Money } from "./money.js";
 import type { DealDoc } from "./document.js";
 import type { DealDocKind } from "./ops.js";
 import { renderPacket, type Theme } from "./render.js";
@@ -26,6 +27,29 @@ export function withAddons(deal: Deal, picked: readonly string[]): Deal {
     ...deal,
     items: deal.items.map((i) => (i.optional ? { ...i, selected: picked.includes(i.id) } : i)),
   };
+}
+
+/** What is due on signing (the deposit), worked out like every payment: exact to the cent. */
+export function dueOnSigning(deal: Deal): Money {
+  const { payments } = check(deal);
+  const amount = payments
+    .filter((_, i) => deal.schedule[i]?.due.kind === "on_signing")
+    .reduce((sum, p) => sum + p.amount.amount, 0n);
+  return { amount, currency: deal.currency };
+}
+
+/** The deposit due and the freelancer's payment instructions, for the client's signed-copy email. */
+export function payLines(deal: Deal, freelancerName: string): string[] {
+  const due = dueOnSigning(deal);
+  if (due.amount <= 0n) return [];
+  const how = deal.payment.instructions.trim();
+  return [
+    "",
+    `The deposit of ${format(due)} is due now.`,
+    ...(how
+      ? ["How to pay:", ...how.split(/\r?\n/)]
+      : [`${freelancerName} will tell you how to pay.`]),
+  ];
 }
 
 /** The documents of a version as one page: what both parties sign. */

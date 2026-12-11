@@ -15,7 +15,7 @@ import {
 import { DEAL_DOC_KINDS, type DealDocKind } from "@applyvue/core/deal/ops";
 import { dealToJson } from "@applyvue/core/deal/starter";
 import type { Json } from "@applyvue/db/v1/database.types";
-import { CONSENT_TEXT, DRAWING } from "@applyvue/core/deal/sign";
+import { CONSENT_TEXT, DRAWING, withAddons } from "@applyvue/core/deal/sign";
 import { requireUser } from "../auth/session";
 import { requestInfo } from "./client";
 import { packetFor, parseSigned, sendSignedCopies } from "./signed";
@@ -137,7 +137,7 @@ export async function signAsFreelancer(
     return { ok: false, error: "Draw your signature, or type it instead." };
   }
   const { supabase } = await requireUser();
-  const [{ data: v }, { data: app }] = await Promise.all([
+  const [{ data: v }, { data: app }, { data: pack }] = await Promise.all([
     supabase
       .from("deal_sends")
       .select("data, documents, theme, client_addons")
@@ -148,6 +148,12 @@ export async function signAsFreelancer(
       .from("applications")
       .select("job:jobs!inner(title, company)")
       .eq("id", applicationId)
+      .maybeSingle(),
+    // How to pay comes from the live deal pack, not the version (D73).
+    supabase
+      .from("deal_packs")
+      .select("instructions:data->payment->>instructions")
+      .eq("application_id", applicationId)
       .maybeSingle(),
   ]);
   if (!v || !app) return { ok: false, error: "That version no longer exists." };
@@ -183,7 +189,36 @@ export async function signAsFreelancer(
   }
   const { data: record } = await supabase.rpc("my_signed_record", { p_send_id: sendId });
   const signed = parseSigned(record);
-  if (signed?.record.completedAt) await sendSignedCopies(signed, name);
+  if (signed?.record.completedAt)
+    await sendSignedCopies(signed, name, {
+      ...withAddons(deal.data, addons),
+      // The typed select says string; a deal without instructions gives null.
+      payment: { instructions: (pack?.instructions as string | null | undefined) ?? "" },
+    });
+  revalidatePath(`/app/applications/${applicationId}/deal`);
+  return { ok: true };
+}
+
+/** Marks the deposit of an agreed version received, or undoes that (M5 step 10). */
+export async function markDepositReceived(
+  applicationId: string,
+  sendId: string,
+  received: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!UUID.test(applicationId) || !UUID.test(sendId)) {
+    return { ok: false, error: "That version no longer exists." };
+  }
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("mark_deposit_received", {
+    p_send_id: sendId,
+    p_received: received,
+  });
+  if (error) {
+    if (error.code === "55000") {
+      return { ok: false, error: "The client hasn't accepted or signed this version yet." };
+    }
+    return { ok: false, error: "That didn't work. Try again." };
+  }
   revalidatePath(`/app/applications/${applicationId}/deal`);
   return { ok: true };
 }

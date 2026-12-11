@@ -11,6 +11,7 @@ import type { DealShare } from "@/lib/deal/data";
 import { shareDeal, turnOffDealLink } from "@/lib/deal/share";
 import { longDate } from "@/lib/format";
 import { ClientComments } from "./ClientComments";
+import { DealDeposit } from "./DealDeposit";
 import { DealSigning } from "./DealSigning";
 import type { Proposal } from "./DealAi";
 
@@ -44,6 +45,8 @@ export function DealShareCard({
   const earlier = share?.sends.find((x) => x.acceptedAt);
   // A version signed by both before the newest one: its copy stays on record.
   const earlierSigned = share?.sends.slice(1).find((x) => x.completedAt);
+  // The newest version the client has agreed to: signed by both, or accepted without a contract.
+  const agreed = share?.sends.find((x) => x.completedAt ?? (!x.hasContract && x.acceptedAt));
 
   const doShare = () => {
     setMessage(null);
@@ -146,6 +149,7 @@ export function DealShareCard({
         {latest?.hasContract && (
           <DealSigning applicationId={applicationId} send={latest} profileName={profileName} />
         )}
+        {agreed && <DealDeposit applicationId={applicationId} send={agreed} />}
         {earlierSigned && (
           <p className="text-caption text-muted">
             Version {String(earlierSigned.n)} was signed by both on{" "}

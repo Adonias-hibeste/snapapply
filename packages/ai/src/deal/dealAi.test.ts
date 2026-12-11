@@ -41,6 +41,16 @@ describe("dealContext", () => {
     expect(text).toContain("[clause liability]");
     expect(dealContext(state(), false)).not.toContain("budget document");
   });
+
+  it("never sends the payment instructions (bank details) to the model", () => {
+    const s = state();
+    const text = dealContext({
+      ...s,
+      deal: { ...s.deal, payment: { instructions: "IBAN XX00 1234" } },
+    });
+    expect(text).not.toContain("IBAN");
+    expect(text).not.toContain("instructions");
+  });
 });
 
 describe("prompts", () => {
