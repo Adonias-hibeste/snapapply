@@ -275,8 +275,9 @@ const CASES: Case[] = [
   {
     id: "comment-pay-days",
     task: "comment",
-    input: "We usually pay invoices within 14 days, so feel free to put that in the contract.",
-    expect: (a) => need(a.state.deal.terms.paymentDays === 14, "payment days not 14"),
+    input:
+      "Our accounts team pays every invoice within 7 days, so please put 7 days in the contract.",
+    expect: (a) => need(a.state.deal.terms.paymentDays === 7, "payment days not 7"),
   },
 ];
 

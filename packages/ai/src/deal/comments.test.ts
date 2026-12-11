@@ -57,6 +57,41 @@ describe("applyClientComment", () => {
   });
 });
 
+describe("applyClientComment keeps to what was asked", () => {
+  it("drops a schedule the comment didn't ask about, and keeps one it did", async () => {
+    const steps = [
+      { label: "Deposit", percent: 50, due: "signing", milestoneId: null, date: null },
+      { label: "Rest", percent: 50, due: "signing", milestoneId: null, date: null },
+    ];
+    const answer = {
+      note: "Added it.",
+      ops: [
+        {
+          op: "add_item",
+          id: "new1",
+          label: "Logo design",
+          quantity: 1,
+          unitPrice: 300,
+          optional: false,
+          reason: null,
+        },
+        { op: "set_schedule", steps, reason: null },
+      ],
+    };
+    const comment = { id: "c", author: "Dana", doc: null };
+    const a = await applyClientComment(fixed(answer).deps, state(), {
+      ...comment,
+      body: "Could you add a logo design for $300?",
+    });
+    expect(a.ops.map((o) => o.op)).toEqual(["add_item"]);
+    const b = await applyClientComment(fixed(answer).deps, state(), {
+      ...comment,
+      body: "Add a logo for $300 and split the payments in two.",
+    });
+    expect(b.ops.map((o) => o.op)).toEqual(["add_item", "set_schedule"]);
+  });
+});
+
 describe("summarizeClientComments", () => {
   const comments = [
     { id: "id-1", author: "Dana", doc: "budget" as const, body: "Could the deposit be 20%?" },

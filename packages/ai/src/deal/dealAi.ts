@@ -135,6 +135,7 @@ const OP_GUIDE = `Operations:
 - add_item, update_item (null for a field you leave alone), remove_item: price rows.
 - add_milestone (after: the milestone it follows, null for the end), update_milestone, remove_milestone.
 - set_schedule: the whole payment schedule (due: "signing", "milestone" with milestoneId, or "date" with date).
+  Payments are shares of the total, so adding, removing or repricing a row never needs a new schedule. Send set_schedule only when asked to change when or how the client pays.
 - set_deposit and set_discount: a percentage, or null for none.
 - set_deadline: a date YYYY-MM-DD or null.
 - set_terms: contract terms; null for each one you leave alone.
