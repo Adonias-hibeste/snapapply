@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { Card } from "@applyvue/ui/Card";
 import { cx } from "@applyvue/ui/cx";
-import { check } from "@applyvue/core/deal/checker";
+import { check, type IssueCode } from "@applyvue/core/deal/checker";
+import { depositFromSchedule, fillSchedule } from "@applyvue/core/deal/edits";
 import { dealSchema, type Deal } from "@applyvue/core/deal/deal";
 import {
   DATA_BLOCK_LABELS,
@@ -30,6 +31,8 @@ import { restoreDealDocument, saveDealPack } from "@/lib/deal/actions";
 import type { DealDocument, DealHistoryEntry, DealPage } from "@/lib/deal/data";
 import { longDate } from "@/lib/format";
 import { DealDocEditor } from "./DealDocEditor";
+import { PricesEditor } from "./PricesEditor";
+import { TimelineEditor } from "./TimelineEditor";
 import { statusText, useAutosave } from "./useAutosave";
 
 const input =
@@ -72,9 +75,16 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
     ),
   );
 
+  const markChanged = save.changed;
+  const apply = useCallback(
+    (change: (d: Deal) => Deal) => {
+      setDeal(change);
+      markChanged();
+    },
+    [markChanged],
+  );
   const update = (patch: Partial<Deal>) => {
-    setDeal((d) => ({ ...d, ...patch }));
-    save.changed();
+    apply((d) => ({ ...d, ...patch }));
   };
 
   const result = useMemo(() => check(deal), [deal]);
@@ -142,6 +152,10 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
             {preview ? "Edit" : "Preview"}
           </button>
         </div>
+        {!preview && tab === "budget" && <PricesEditor deal={deal} result={result} apply={apply} />}
+        {!preview && tab === "timeline" && (
+          <TimelineEditor deal={deal} result={result} apply={apply} />
+        )}
         {doc && current && preview && (
           <iframe
             title={`${TITLES[doc.kind]} preview`}
@@ -292,7 +306,7 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
 
         <Card title="Checks">
           <Checks
-            errors={errors.map((i) => i.message)}
+            errors={errors.map((i) => ({ text: i.message, fix: fixFor(i.code, apply) }))}
             missing={missing.map(
               (m) => `${m.doc}: add the ${VARIABLE_LABELS[m.key].toLowerCase()}.`,
             )}
@@ -321,12 +335,38 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
   );
 }
 
+/** The one-click fix for a check, where there is an obvious one. */
+function fixFor(code: IssueCode, apply: (change: (d: Deal) => Deal) => void): Fix | undefined {
+  if (code === "schedule_not_full") {
+    return {
+      label: "Make the last payment fill it",
+      run: () => {
+        apply((d) => fillSchedule(d) ?? d);
+      },
+    };
+  }
+  if (code === "deposit_mismatch" || code === "no_deposit_step") {
+    return {
+      label: "Match the deposit to the schedule",
+      run: () => {
+        apply(depositFromSchedule);
+      },
+    };
+  }
+  return undefined;
+}
+
+interface Fix {
+  label: string;
+  run: () => void;
+}
+
 function Checks({
   errors,
   missing,
   warnings,
 }: {
-  errors: string[];
+  errors: { text: string; fix: Fix | undefined }[];
   missing: string[];
   warnings: string[];
 }) {
@@ -337,7 +377,7 @@ function Checks({
       </p>
     );
   }
-  const row = (text: string, kind: "error" | "warning", i: number) => (
+  const row = (text: string, kind: "error" | "warning", i: number, fix?: Fix) => (
     <li key={`${kind}${String(i)}`} className="flex gap-2 text-small">
       {kind === "error" ? (
         <CircleAlert size={16} className="mt-0.5 shrink-0 text-danger" aria-label="Must fix" />
@@ -348,12 +388,24 @@ function Checks({
           aria-label="Worth a look"
         />
       )}
-      <span>{text}</span>
+      <span className="flex flex-col items-start gap-1">
+        {text}
+        {fix && (
+          <button
+            type="button"
+            onClick={fix.run}
+            className="text-small font-medium text-accent hover:underline"
+          >
+            {fix.label}
+          </button>
+        )}
+      </span>
     </li>
   );
   return (
     <ul className="flex flex-col gap-2">
-      {[...errors, ...missing].map((t, i) => row(t, "error", i))}
+      {errors.map((e, i) => row(e.text, "error", i, e.fix))}
+      {missing.map((t, i) => row(t, "error", errors.length + i))}
       {warnings.map((t, i) => row(t, "warning", i))}
     </ul>
   );

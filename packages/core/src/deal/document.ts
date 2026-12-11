@@ -145,8 +145,14 @@ export function resolve(key: VariableKey, { deal, result }: Context): string | n
       return `${String(Number((t.deposit.amount * 10_000n) / t.total.amount) / 100)}%`;
     case "deal.balance":
       return money(t.balance);
-    case "project.start":
-      return longDay(deal.startDate);
+    case "project.start": {
+      // When work really begins: the earliest milestone, which may be later than the anchor date.
+      const first = [...result.dates.values()].reduce<string | null>(
+        (min, d) => (min === null || d.start < min ? d.start : min),
+        null,
+      );
+      return longDay(first ?? deal.startDate);
+    }
     case "project.end":
       return datesOk ? longDay(result.end) : null;
     case "project.deadline":

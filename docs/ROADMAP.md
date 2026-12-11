@@ -90,7 +90,7 @@ The largest milestone; built in this order so each part is usable on its own.
    (D64): `packages/core/src/deal`, 100% of lines and 96% of branches covered.
 2. Documents with variables, six themes, the shared HTML renderer, autosave and history. Built (D65):
    `/app/applications/[id]/deal`; editing the price table and milestones comes in step 3.
-3. Budget table editing in place; Gantt-style timeline with drag to move dates.
+3. Budget table editing in place; Gantt-style timeline with drag to move dates. Built (D66).
 4. Contract templates (fixed price, milestone SOW, hourly or retainer, mutual NDA), clause library
    with toggles and plain-English hints, "Template only, not legal advice" line.
 5. `draftDealPack`, `suggestClauses`, `dealPackEdit` (cross-document) with diff review, contract

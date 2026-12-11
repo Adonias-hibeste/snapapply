@@ -38,6 +38,13 @@ describe("deal documents", () => {
     });
   });
 
+  it("starts the project when the first milestone starts", () => {
+    const deal = testDeal();
+    deal.milestones = deal.milestones.map((m) => (m.id === "m1" ? { ...m, lagDays: 5 } : m));
+    expect(resolve("project.start", ctx(deal))).toBe("9 Jan 2027");
+    expect(resolve("project.start", ctx(testDeal({ milestones: [] })))).toBe("4 Jan 2027");
+  });
+
   it("has no value where the deal has none, so the document asks for it", () => {
     const deal = testDeal({ client: { name: " ", company: null }, deadline: null, items: [] });
     const c = ctx(deal);
