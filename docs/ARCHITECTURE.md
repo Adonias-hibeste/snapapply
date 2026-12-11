@@ -750,6 +750,14 @@ profile the files' style is used, as before.
   deal pack. Core: `dueOnSigning` and `payLines` in `deal/sign.ts`; the checker warning
   `no_payment_instructions`. Web: the instructions field in `PricesEditor`, `DealDeposit` on the
   share card, the Deposit section on `/d/{token}`.
+- **Signed PDF and Word (M5 step 11, built, D74).** Migration `20261212000500`: `pdf_status`,
+  `pdf_updated_at` and `copies_sent_at` on `deal_sends`, `deal_signed_pdfs` (bytea with a generated
+  `sha256`), `retry_signed_pdf`, `my_signed_pdf`, `deal_signed_pdf` (secret key). Worker:
+  `src/deal/pdf.ts` (Chromium print, `joinPdfs`) and `src/deal/signed.ts` (`finishSigned`: PDF,
+  then the signed-copy emails), queues `signed-finish` and `signed-scan`, channel `deal_signed`.
+  Core: `deal/signed.ts` (record parsing, `signedCopyMails`), `deal/docx.ts` (`documentDocx`),
+  `tableData` in `deal/render.ts`. Web: `/d/{token}/signed/pdf`, the owner's `.../signed/{id}/pdf`,
+  and `.../deal/docx/{kind}` behind the Word button.
 
 ## Integrations
 

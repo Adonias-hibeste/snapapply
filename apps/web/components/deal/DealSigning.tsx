@@ -6,7 +6,7 @@ import { CheckCircle2, Download, PenLine } from "lucide-react";
 import { Button } from "@applyvue/ui/Button";
 import { CONSENT_TEXT } from "@applyvue/core/deal/sign";
 import type { DealSendInfo } from "@/lib/deal/data";
-import { signAsFreelancer } from "@/lib/deal/share";
+import { retrySignedPdf, signAsFreelancer } from "@/lib/deal/share";
 import { longDate } from "@/lib/format";
 import { SignaturePad, type SignatureValue } from "./SignaturePad";
 
@@ -60,6 +60,14 @@ export function DealSigning({
       </ul>
       {send.frozenAt && (
         <div className="flex flex-wrap gap-3">
+          {send.pdfStatus === "ready" && (
+            <a
+              href={`${base}/pdf`}
+              className="inline-flex items-center gap-1 font-medium text-accent underline-offset-2 hover:underline"
+            >
+              <Download size={14} aria-hidden /> Signed PDF
+            </a>
+          )}
           <a
             href={`${base}/documents`}
             className="inline-flex items-center gap-1 text-accent underline-offset-2 hover:underline"
@@ -73,6 +81,30 @@ export function DealSigning({
             <Download size={14} aria-hidden /> Certificate
           </a>
         </div>
+      )}
+      {(send.pdfStatus === "pending" || send.pdfStatus === "rendering") && (
+        <p className="text-caption text-muted">
+          Making the signed PDF. It shows here within a minute or two.
+        </p>
+      )}
+      {send.pdfStatus === "failed" && (
+        <p className="flex flex-wrap items-center gap-2 text-caption text-danger">
+          The PDF couldn&apos;t be made. The signed copies went by email as HTML.
+          <button
+            type="button"
+            className="text-accent hover:underline"
+            disabled={pending}
+            onClick={() => {
+              start(async () => {
+                const r = await retrySignedPdf(applicationId, send.id);
+                if (r.ok) router.refresh();
+                else setError(r.error);
+              });
+            }}
+          >
+            Try again
+          </button>
+        </p>
       )}
       {send.completedAt && (
         <p className="text-caption text-muted">

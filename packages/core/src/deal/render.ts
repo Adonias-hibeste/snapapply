@@ -157,30 +157,77 @@ function inline(nodes: DealInline[] | undefined, ctx: Context): string {
 const quantity = (milli: number): string =>
   (milli / 1000).toLocaleString("en", { maximumFractionDigits: 3 });
 
-function budgetTable({ deal, result }: Context): string {
+export interface TableCell {
+  text: string;
+  /** Right-aligned figures. */
+  num?: boolean;
+  /** Columns this cell spans. */
+  span?: number;
+  /** A small label after the text, like "Add-on". */
+  tag?: string;
+}
+export interface TableRow {
+  cells: TableCell[];
+  /** "off": an add-on not taken; "sum" and "total": the lines under the items. */
+  kind?: "off" | "sum" | "total";
+}
+export interface TableData {
+  head: TableCell[];
+  body: TableRow[];
+  foot: TableRow[];
+}
+
+function budgetData({ deal, result }: Context): TableData {
   const t = result.totals;
-  const rows = deal.items
-    .map((i) => {
-      const off = i.optional && !i.selected;
-      const label = `${h(i.label)}${i.optional ? `<span class="tag">${i.selected ? "Add-on" : "Optional"}</span>` : ""}`;
-      return `<tr${off ? ' class="off"' : ""}><td>${label}</td><td class="num">${quantity(i.quantityMilli)}</td><td class="num">${h(format({ amount: i.unitPrice, currency: deal.currency }))}</td><td class="num">${h(format(lineAmount(i, deal.currency)))}</td></tr>`;
-    })
-    .join("");
-  const foot: string[] = [
-    `<tr class="sum"><td colspan="3">Subtotal</td><td class="num">${h(format(t.subtotal))}</td></tr>`,
+  const money = (amount: bigint) => format({ amount, currency: deal.currency });
+  const foot: TableRow[] = [
+    {
+      kind: "sum",
+      cells: [
+        { text: "Subtotal", span: 3 },
+        { text: format(t.subtotal), num: true },
+      ],
+    },
   ];
   if (t.discount.amount > 0n)
-    foot.push(
-      `<tr><td colspan="3">Discount</td><td class="num">−${h(format(t.discount))}</td></tr>`,
-    );
+    foot.push({
+      cells: [
+        { text: "Discount", span: 3 },
+        { text: `−${format(t.discount)}`, num: true },
+      ],
+    });
   if (deal.tax)
-    foot.push(
-      `<tr><td colspan="3">${h(deal.tax.label)} (${String(deal.tax.bp / 100)}%)</td><td class="num">${h(format(t.tax))}</td></tr>`,
-    );
-  foot.push(
-    `<tr class="total"><td colspan="3">Total</td><td class="num">${h(format(t.total))}</td></tr>`,
-  );
-  return `<table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>${rows}</tbody><tfoot>${foot.join("")}</tfoot></table>`;
+    foot.push({
+      cells: [
+        { text: `${deal.tax.label} (${String(deal.tax.bp / 100)}%)`, span: 3 },
+        { text: format(t.tax), num: true },
+      ],
+    });
+  foot.push({
+    kind: "total",
+    cells: [
+      { text: "Total", span: 3 },
+      { text: format(t.total), num: true },
+    ],
+  });
+  return {
+    head: [
+      { text: "Item" },
+      { text: "Qty", num: true },
+      { text: "Price", num: true },
+      { text: "Amount", num: true },
+    ],
+    body: deal.items.map((i) => ({
+      ...(i.optional && !i.selected && { kind: "off" as const }),
+      cells: [
+        { text: i.label, ...(i.optional && { tag: i.selected ? "Add-on" : "Optional" }) },
+        { text: quantity(i.quantityMilli), num: true },
+        { text: money(i.unitPrice), num: true },
+        { text: format(lineAmount(i, deal.currency)), num: true },
+      ],
+    })),
+    foot,
+  };
 }
 
 function dueText(due: Deal["schedule"][number]["due"], ctx: Context): string {
@@ -190,33 +237,75 @@ function dueText(due: Deal["schedule"][number]["due"], ctx: Context): string {
   return m ? `On delivery of ${m.title}` : "[ADD: milestone]";
 }
 
-function scheduleTable(ctx: Context): string {
-  const rows = ctx.deal.schedule
-    .map((p) => {
+function scheduleData(ctx: Context): TableData {
+  return {
+    head: [
+      { text: "Payment" },
+      { text: "Due" },
+      { text: "Share", num: true },
+      { text: "Amount", num: true },
+    ],
+    body: ctx.deal.schedule.map((p) => {
       const amount = ctx.result.payments.find((x) => x.id === p.id)?.amount;
-      return `<tr><td>${h(p.label)}</td><td>${h(dueText(p.due, ctx))}</td><td class="num">${String(p.bp / 100)}%</td><td class="num">${amount ? h(format(amount)) : ""}</td></tr>`;
-    })
-    .join("");
-  return `<table><thead><tr><th>Payment</th><th>Due</th><th class="num">Share</th><th class="num">Amount</th></tr></thead><tbody>${rows}</tbody></table>`;
+      return {
+        cells: [
+          { text: p.label },
+          { text: dueText(p.due, ctx) },
+          { text: `${String(p.bp / 100)}%`, num: true },
+          { text: amount ? format(amount) : "", num: true },
+        ],
+      };
+    }),
+    foot: [],
+  };
 }
 
-function timelineTable(ctx: Context): string {
-  const rows = ctx.deal.milestones
-    .map((m) => {
+function timelineData(ctx: Context): TableData {
+  return {
+    head: [
+      { text: "Milestone" },
+      { text: "Starts" },
+      { text: "Delivered" },
+      { text: "Your review" },
+    ],
+    body: ctx.deal.milestones.map((m) => {
       const d = ctx.result.dates.get(m.id);
       const review =
         m.reviewDays && d ? `${String(m.reviewDays)} days, until ${longDay(d.reviewEnd)}` : "None";
-      return `<tr><td>${h(m.title)}</td><td>${d ? longDay(d.start) : "?"}</td><td>${d ? longDay(d.end) : "?"}</td><td>${h(review)}</td></tr>`;
-    })
-    .join("");
-  return `<table><thead><tr><th>Milestone</th><th>Starts</th><th>Delivered</th><th>Your review</th></tr></thead><tbody>${rows}</tbody></table>`;
+      return {
+        cells: [
+          { text: m.title },
+          { text: d ? longDay(d.start) : "?" },
+          { text: d ? longDay(d.end) : "?" },
+          { text: review },
+        ],
+      };
+    }),
+    foot: [],
+  };
 }
 
-const TABLES: Record<DataBlockKey, (ctx: Context) => string> = {
-  budget_table: budgetTable,
-  payment_schedule: scheduleTable,
-  timeline_table: timelineTable,
+const TABLE_DATA: Record<DataBlockKey, (ctx: Context) => TableData> = {
+  budget_table: budgetData,
+  payment_schedule: scheduleData,
+  timeline_table: timelineData,
 };
+
+/** A table's rows from the deal: the same figures in HTML, the PDF and Word. */
+export const tableData = (key: DataBlockKey, ctx: Context): TableData => TABLE_DATA[key](ctx);
+
+function cellHtml(c: TableCell, tag: "td" | "th"): string {
+  const attrs = `${c.span ? ` colspan="${String(c.span)}"` : ""}${c.num ? ' class="num"' : ""}`;
+  return `<${tag}${attrs}>${h(c.text)}${c.tag ? `<span class="tag">${h(c.tag)}</span>` : ""}</${tag}>`;
+}
+const rowHtml = (r: TableRow) =>
+  `<tr${r.kind ? ` class="${r.kind}"` : ""}>${r.cells.map((c) => cellHtml(c, "td")).join("")}</tr>`;
+
+function tableHtml(key: DataBlockKey, ctx: Context): string {
+  const t = tableData(key, ctx);
+  const foot = t.foot.length ? `<tfoot>${t.foot.map(rowHtml).join("")}</tfoot>` : "";
+  return `<table><thead><tr>${t.head.map((c) => cellHtml(c, "th")).join("")}</tr></thead><tbody>${t.body.map(rowHtml).join("")}</tbody>${foot}</table>`;
+}
 
 /** The document's body as HTML. */
 export function renderBody(doc: DealDoc, ctx: Context): string {
@@ -236,7 +325,7 @@ function block(b: FlowBlock, ctx: Context): string {
     case "heading":
       return `<h${String(b.attrs.level)}>${inline(b.content, ctx)}</h${String(b.attrs.level)}>`;
     case "dataBlock":
-      return TABLES[b.attrs.key](ctx);
+      return tableHtml(b.attrs.key, ctx);
     default: {
       const tag = b.type === "orderedList" ? "ol" : "ul";
       const start =

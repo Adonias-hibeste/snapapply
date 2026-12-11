@@ -16,6 +16,8 @@ import { scoreJob, type FitScorerOptions } from "./fit/score.js";
 import { writeDraft, type DraftWriterOptions } from "./draft/write.js";
 import { buildVoice, type VoiceBuilderOptions } from "./voice/build.js";
 import { readSource, type SourceReaderOptions } from "./sources/read.js";
+import type { PdfRenderer } from "./deal/pdf.js";
+import { finishSigned } from "./deal/signed.js";
 
 // Queue names. Every job that acts on a row carries a key so the same work is never queued twice.
 export const QUEUES = {
@@ -32,6 +34,8 @@ export const QUEUES = {
   writeDraft: "write-draft",
   scanVoices: "voices-scan",
   buildVoice: "build-voice",
+  scanSigned: "signed-scan",
+  finishSigned: "signed-finish",
 } as const;
 
 export interface WorkerOptions {
@@ -51,6 +55,8 @@ export interface WorkerOptions {
   fit?: Omit<FitScorerOptions, "logger"> | undefined;
   /** Proposal drafts for the web app; off unless given. */
   drafts?: Omit<DraftWriterOptions, "logger"> | undefined;
+  /** Prints signed deals to PDF (headless Chromium). Without it signed copies go as HTML. */
+  pdfRenderer?: PdfRenderer | undefined;
   /** Building voice profiles from the user's samples. Off when not given. */
   voice?: Omit<VoiceBuilderOptions, "logger"> | undefined;
 }
@@ -171,6 +177,7 @@ export async function startWorker(options: WorkerOptions): Promise<Worker> {
   if (options.voice) {
     channels.voice_profile_pending = await startVoiceBuilding(boss, db, options, options.voice);
   }
+  channels.deal_signed = await startSigned(boss, db, options);
   if (Object.keys(channels).length) {
     listener = listen(options.connectionString, channels, logger);
   }
@@ -429,5 +436,51 @@ function listen(
       closed = true;
       void client?.end().catch(() => undefined);
     },
+  };
+}
+
+/** Signed deals: the PDF, then the signed copies by email (M5 step 11). */
+async function startSigned(
+  boss: PgBoss,
+  db: Db,
+  options: WorkerOptions,
+): Promise<(id: string) => void> {
+  const { logger } = options;
+  const signing = { renderer: options.pdfRenderer, mailer: options.mailer, logger };
+  await boss.createQueue(QUEUES.scanSigned, { policy: "exclusive" });
+  // A failed email retries; the PDF itself is tried once and then shown as failed in the app.
+  await boss.createQueue(QUEUES.finishSigned, {
+    policy: "exclusive",
+    retryLimit: 3,
+    retryDelay: 60,
+    retryBackoff: true,
+  });
+  const queue = (id: string) => boss.send(QUEUES.finishSigned, { id }, { singletonKey: id });
+
+  await boss.work<{ id: string }>(QUEUES.finishSigned, async (jobs) => {
+    for (const job of jobs) await finishSigned(db, job.data.id, signing);
+  });
+
+  // Every minute: missed notifications, and PDFs stuck for ten minutes after a restart.
+  await boss.schedule(QUEUES.scanSigned, "* * * * *");
+  await boss.work(QUEUES.scanSigned, async () => {
+    await db.query(
+      `update public.deal_sends set pdf_status = 'pending'
+       where pdf_status = 'rendering' and pdf_updated_at < now() - interval '10 minutes'`,
+    );
+    const waiting = await db.query<{ id: string }>(
+      `select id from public.deal_sends
+       where completed_at is not null
+         and (($1 and pdf_status = 'pending') or ($2 and copies_sent_at is null))
+       order by completed_at limit 20`,
+      [signing.renderer !== undefined, signing.mailer !== undefined],
+    );
+    for (const row of waiting) await queue(row.id);
+  });
+
+  return (id) => {
+    void queue(id).catch((err: unknown) => {
+      logger.error({ err }, "could not queue a signed deal");
+    });
   };
 }

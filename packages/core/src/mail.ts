@@ -10,17 +10,21 @@ export interface Mail {
   html: string;
   /** The same key never sends twice, even if a request is retried. */
   idempotencyKey: string;
-  /** Small text files (a signed contract as HTML). */
+  /** Small files: a signed PDF, or text such as HTML. */
   attachments?: MailAttachment[] | undefined;
 }
 
 export interface MailAttachment {
   filename: string;
-  content: string;
+  /** Text (sent as UTF-8) or bytes. */
+  content: string | Uint8Array;
   contentType: string;
 }
 
-const base64 = (text: string) => Buffer.from(text, "utf8").toString("base64");
+const base64 = (content: string | Uint8Array) =>
+  (typeof content === "string" ? Buffer.from(content, "utf8") : Buffer.from(content)).toString(
+    "base64",
+  );
 
 export interface Mailer {
   provider: "resend" | "mailpit";

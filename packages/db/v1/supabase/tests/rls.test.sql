@@ -71,7 +71,7 @@ select is_empty(
   'users hold no TRUNCATE, REFERENCES or TRIGGER on any table');
 select is(
   (select array_agg(tablename::text order by tablename) from pg_tables where schemaname = 'public'),
-  array['ai_runs', 'applications', 'audit_events', 'brand_kits', 'deal_comments', 'deal_pack_versions', 'deal_packs', 'deal_sends', 'deal_sign_codes', 'deal_signatures', 'document_versions', 'documents', 'drafts', 'email_sends', 'fit_checks', 'followups', 'job_inputs', 'jobs', 'knowledge_sources', 'members', 'notifications', 'portfolio_items', 'processed_updates', 'profile_facts', 'profiles', 'reviews', 'share_links', 'stage_events', 'suggestions', 'telegram_link_tokens', 'telegram_links', 'telegram_messages', 'views', 'voice_profiles', 'voice_samples', 'workspace_flags', 'workspace_settings', 'workspaces'],
+  array['ai_runs', 'applications', 'audit_events', 'brand_kits', 'deal_comments', 'deal_pack_versions', 'deal_packs', 'deal_sends', 'deal_sign_codes', 'deal_signatures', 'deal_signed_pdfs', 'document_versions', 'documents', 'drafts', 'email_sends', 'fit_checks', 'followups', 'job_inputs', 'jobs', 'knowledge_sources', 'members', 'notifications', 'portfolio_items', 'processed_updates', 'profile_facts', 'profiles', 'reviews', 'share_links', 'stage_events', 'suggestions', 'telegram_link_tokens', 'telegram_links', 'telegram_messages', 'views', 'voice_profiles', 'voice_samples', 'workspace_flags', 'workspace_settings', 'workspaces'],
   'every public table is listed in this test file'
 );
 select is(

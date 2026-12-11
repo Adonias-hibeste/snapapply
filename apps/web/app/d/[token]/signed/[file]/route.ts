@@ -1,15 +1,15 @@
-import { loadSignedRecordByToken } from "@/lib/deal/client";
-import { SIGNED_FILES, parseSigned, signedFileResponse, type SignedFile } from "@/lib/deal/signed";
+import { loadSignedPdfByToken, loadSignedRecordByToken } from "@/lib/deal/client";
+import { bytesFromHex, isSignedFile, parseSigned, signedFileResponse } from "@/lib/deal/signed";
 
-const isFile = (f: string): f is SignedFile => Object.hasOwn(SIGNED_FILES, f);
-
-/** The client's signed copy: the frozen documents or the signature certificate. */
+/** The client's signed copy: the PDF, the frozen documents or the signature certificate. */
 export async function GET(
   _: Request,
   { params }: { params: Promise<{ token: string; file: string }> },
 ) {
   const { token, file } = await params;
-  const signed = isFile(file) ? parseSigned(await loadSignedRecordByToken(token)) : null;
-  if (!signed || !isFile(file)) return new Response("Not found", { status: 404 });
-  return signedFileResponse(signed, file);
+  if (!isSignedFile(file)) return new Response("Not found", { status: 404 });
+  const signed = parseSigned(await loadSignedRecordByToken(token));
+  if (!signed) return new Response("Not found", { status: 404 });
+  const pdf = file === "pdf" ? bytesFromHex(await loadSignedPdfByToken(token)) : null;
+  return signedFileResponse(signed, file, pdf);
 }

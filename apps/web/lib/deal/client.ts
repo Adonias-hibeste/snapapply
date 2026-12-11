@@ -27,6 +27,7 @@ const viewSchema = z.object({
   completed_at: z.string().nullable().default(null),
   deposit_received_at: z.string().nullable().default(null),
   payment_instructions: z.string().default(""),
+  pdf_ready: z.boolean().nullable().default(false),
   signatures: z
     .array(
       z.object({
@@ -90,6 +91,8 @@ export interface DealView {
   depositReceivedAt: string | null;
   /** How to pay, from the live deal pack (D73). */
   paymentInstructions: string;
+  /** The signed PDF can be downloaded (M5 step 11). */
+  pdfReady: boolean;
   signatures: ShownSignature[];
   jobTitle: string | null;
   company: string | null;
@@ -127,6 +130,7 @@ export async function loadDealView(token: string): Promise<DealView | null> {
     completedAt: v.completed_at,
     depositReceivedAt: v.deposit_received_at,
     paymentInstructions: v.payment_instructions,
+    pdfReady: v.pdf_ready === true,
     signatures: v.signatures.map((x) => ({
       party: x.party,
       name: x.name,
@@ -281,5 +285,15 @@ export async function loadSignedRecordByToken(token: string): Promise<unknown> {
     p_token_hash: tokenHash(token),
   });
   if (error) throw new Error(`signed record: ${error.code}`);
+  return data;
+}
+
+/** The signed PDF for the version on this link, as PostgREST sends bytea ("\x" and hex). */
+export async function loadSignedPdfByToken(token: string): Promise<unknown> {
+  if (!TOKEN.test(token)) return null;
+  const { data, error } = await supabaseAdmin().rpc("deal_signed_pdf", {
+    p_token_hash: tokenHash(token),
+  });
+  if (error) throw new Error(`signed pdf: ${error.code}`);
   return data;
 }

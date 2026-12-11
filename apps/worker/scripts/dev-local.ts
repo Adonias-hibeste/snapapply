@@ -2,6 +2,7 @@
 // this machine. Reminders are printed instead of sent to Telegram. Jobs are read by a free
 // stand-in unless --live is passed, which uses OpenRouter (costs money) with OPENROUTER_API_KEY.
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import pino from "pino";
 import { OpenRouterProvider } from "@applyvue/ai/openrouter";
@@ -9,6 +10,7 @@ import { createMailer } from "@applyvue/core/mail";
 import { standInProvider } from "../src/capture/standIn.js";
 import { storageDownloader } from "../src/sources/files.js";
 import { startWorker } from "../src/worker.js";
+import { chromiumRenderer, localChrome } from "../src/deal/pdf.js";
 
 const logger = pino({
   level: "info",
@@ -42,6 +44,8 @@ if (live && !apiKey) throw new Error("--live needs OPENROUTER_API_KEY in .env");
 const provider = live && apiKey ? new OpenRouterProvider({ apiKey }) : standInProvider;
 const model = process.env.MODEL_EXTRACT ?? "deepseek/deepseek-v4.1-flash";
 
+const chrome = process.env.CHROMIUM_PATH ?? localChrome(existsSync);
+
 const worker = await startWorker({
   connectionString: dbUrl,
   logger,
@@ -72,8 +76,13 @@ const worker = await startWorker({
     checkModel: process.env.MODEL_CHECK ?? model,
   },
   voice: { provider, model },
+  // Signed PDFs with the Chrome on this machine, if there is one.
+  ...(chrome && { pdfRenderer: chromiumRenderer(chrome) }),
 });
-logger.info({ reader: live ? model : "stand-in" }, "local worker running; Ctrl+C to stop");
+logger.info(
+  { reader: live ? model : "stand-in", pdf: chrome ? "chrome" : "off" },
+  "local worker running; Ctrl+C to stop",
+);
 
 const stop = () => {
   void worker.stop().then(() => process.exit(0));

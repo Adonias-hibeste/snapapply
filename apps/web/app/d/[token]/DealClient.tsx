@@ -40,6 +40,7 @@ interface Props {
   completedAt: string | null;
   depositReceivedAt: string | null;
   paymentInstructions: string;
+  pdfReady: boolean;
   signatures: ShownSignature[];
 }
 
@@ -95,6 +96,7 @@ export function DealClient(props: Props) {
           signatures={props.signatures}
           completedAt={props.completedAt}
           sha256={props.sha256}
+          pdfReady={props.pdfReady}
         />
       )}
       {props.accepted && !props.hasContract && (
@@ -215,6 +217,7 @@ export function DealClient(props: Props) {
               total={format(t.total)}
               addons={picked}
               frozen={props.frozen}
+              freelancerSigned={props.signatures.some((x) => x.party === "freelancer")}
               onDone={() => {
                 setError(null);
                 router.refresh();

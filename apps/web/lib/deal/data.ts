@@ -5,6 +5,7 @@ import { dealDocSchema, docText, type DealDoc } from "@applyvue/core/deal/docume
 import { format } from "@applyvue/core/deal/money";
 import { THEMES, type Theme } from "@applyvue/core/deal/render";
 import { dueOnSigning, withAddons } from "@applyvue/core/deal/sign";
+import type { PdfStatus } from "@applyvue/core/deal/signed";
 import { dealToJson } from "@applyvue/core/deal/starter";
 import { env } from "../env";
 import { linkToken } from "../share/tokens";
@@ -75,6 +76,8 @@ export interface DealSendInfo {
   /** Due on signing for this version with the client's add-ons, formatted; null if nothing. */
   depositDue: string | null;
   depositReceivedAt: string | null;
+  /** The signed PDF (M5 step 11): null before both sign. */
+  pdfStatus: PdfStatus | null;
   signatures: { party: "client" | "freelancer"; name: string; email: string; signedAt: string }[];
 }
 
@@ -121,7 +124,7 @@ async function getDealShare(db: Db, applicationId: string): Promise<DealShare | 
   const { data: sends } = await db
     .from("deal_sends")
     .select(
-      "id, n, data, created_at, accepted_at, accepted_name, accepted_addons, client_addons, frozen_at, completed_at, deposit_received_at, contract:documents->contract->>type, deal_signatures(party, name, email, signed_at), deal_comments(id, doc_kind, author_name, body, created_at, resolved_at)",
+      "id, n, data, created_at, accepted_at, accepted_name, accepted_addons, client_addons, frozen_at, completed_at, deposit_received_at, pdf_status, contract:documents->contract->>type, deal_signatures(party, name, email, signed_at), deal_comments(id, doc_kind, author_name, body, created_at, resolved_at)",
     )
     .eq("share_link_id", link.id)
     .order("n", { ascending: false });
@@ -144,6 +147,8 @@ async function getDealShare(db: Db, applicationId: string): Promise<DealShare | 
       completedAt: r.completed_at,
       depositDue: depositDue(r.data, r.accepted_addons ?? r.client_addons),
       depositReceivedAt: r.deposit_received_at,
+      // The column is checked to these four values.
+      pdfStatus: r.pdf_status as PdfStatus | null,
       signatures: r.deal_signatures.map((x) => ({
         party: x.party,
         name: x.name,

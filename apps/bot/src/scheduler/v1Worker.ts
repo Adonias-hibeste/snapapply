@@ -4,6 +4,7 @@ import type { AiProvider } from "@applyvue/ai/provider";
 import { createMailer } from "@applyvue/core/mail";
 import { pdfText, storageDownloader } from "@applyvue/worker/sources/files";
 import { startWorker, type Worker } from "@applyvue/worker/worker";
+import { chromiumRenderer } from "@applyvue/worker/deal/pdf";
 import { reminderKeyboard } from "../bot/tracking.js";
 import type { Env } from "../config/env.js";
 
@@ -33,6 +34,8 @@ export async function startV1Worker(
             mailpitUrl: "",
           })
         : undefined,
+    // Signed deal PDFs, when the host has a Chromium.
+    pdfRenderer: env.CHROMIUM_PATH ? chromiumRenderer(env.CHROMIUM_PATH) : undefined,
     // Reading CVs and websites needs the storage key to fetch uploaded files.
     sources:
       env.SUPABASE_V1_URL && env.SUPABASE_V1_SECRET_KEY

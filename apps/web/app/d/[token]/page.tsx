@@ -83,6 +83,7 @@ export default async function DealPage({ params }: { params: Promise<{ token: st
         completedAt={v.completedAt}
         depositReceivedAt={v.depositReceivedAt}
         paymentInstructions={v.paymentInstructions}
+        pdfReady={v.pdfReady}
         signatures={v.signatures}
       />
 

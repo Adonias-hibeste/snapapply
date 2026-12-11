@@ -54,6 +54,8 @@ const envSchema = z
     // Email reminders from the v1 worker; off unless both are set.
     RESEND_API_KEY: optionalString,
     MAIL_FROM: optionalString.pipe(z.email().optional()),
+    // Chromium or Chrome for signed PDFs (M5 step 11); without it signed copies go as HTML.
+    CHROMIUM_PATH: optionalString,
   })
   .superRefine((env, ctx) => {
     const supabaseVars = [env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY];

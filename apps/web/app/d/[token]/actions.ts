@@ -4,7 +4,7 @@
 // the database on every call; a version that is no longer the newest is refused, so the client
 // never accepts something other than what the freelancer last shared.
 import { DEAL_DOC_KINDS } from "@applyvue/core/deal/ops";
-import { CONSENT_TEXT, DRAWING, signedPacket, withAddons } from "@applyvue/core/deal/sign";
+import { CONSENT_TEXT, DRAWING, signedPacket } from "@applyvue/core/deal/sign";
 import { escapeHtml } from "@applyvue/core/mail";
 import {
   clientAccept,
@@ -13,9 +13,8 @@ import {
   clientSetAddons,
   clientSign,
   loadDealView,
-  loadSignedRecordByToken,
 } from "@/lib/deal/client";
-import { parseSigned, sendSignedCopies, titleFor } from "@/lib/deal/signed";
+import { titleFor } from "@/lib/deal/signed";
 import { env } from "@/lib/env";
 import { mailer } from "@/lib/mail/mailer";
 import { CODE, EMAIL, TOKEN, signCode, signCodeHash } from "@/lib/share/tokens";
@@ -188,11 +187,6 @@ export async function signDeal(
       error: "That code has expired or was used too many times. Send a new one.",
     };
   }
-  const signed = parseSigned(await loadSignedRecordByToken(token));
-  if (signed?.record.completedAt)
-    await sendSignedCopies(signed, view.name, {
-      ...withAddons(view.deal, input.addons),
-      payment: { instructions: view.paymentInstructions },
-    });
+  // Signed by both: the worker makes the PDF and emails the copies (D74).
   return { ok: true };
 }

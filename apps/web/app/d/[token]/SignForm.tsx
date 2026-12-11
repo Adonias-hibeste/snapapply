@@ -19,12 +19,14 @@ export function SignatureStatus({
   signatures,
   completedAt,
   sha256,
+  pdfReady,
 }: {
   token: string;
   freelancer: string;
   signatures: ShownSignature[];
   completedAt: string | null;
   sha256: string | null;
+  pdfReady: boolean;
 }) {
   const client = signatures.find((s) => s.party === "client");
   const mine = signatures.find((s) => s.party === "freelancer");
@@ -52,6 +54,14 @@ export function SignatureStatus({
       {sha256 && (
         <div className="flex flex-col gap-1 text-small">
           <div className="flex flex-wrap gap-3">
+            {pdfReady && (
+              <a
+                href={`/d/${token}/signed/pdf`}
+                className="inline-flex items-center gap-1 font-medium text-accent underline-offset-2 hover:underline"
+              >
+                <Download size={14} aria-hidden /> Signed PDF
+              </a>
+            )}
             <a
               href={`/d/${token}/signed/documents`}
               className="inline-flex items-center gap-1 text-accent underline-offset-2 hover:underline"
@@ -113,6 +123,7 @@ export function SignForm({
   total,
   addons,
   frozen,
+  freelancerSigned,
   onDone,
   onError,
 }: {
@@ -123,6 +134,7 @@ export function SignForm({
   addons: string[];
   /** Already signed by the freelancer: add-ons are fixed. */
   frozen: boolean;
+  freelancerSigned: boolean;
   onDone: () => void;
   onError: (r: Extract<ClientResult, { ok: false }>) => void;
 }) {
@@ -257,7 +269,9 @@ export function SignForm({
         </button>
       )}
       <p className="text-caption text-muted">
-        You both get a signed copy by email once {freelancer} has signed too.
+        {freelancerSigned
+          ? `${freelancer} has signed. You both get the signed PDF by email once you sign.`
+          : `You both get the signed PDF by email once ${freelancer} has signed too.`}
       </p>
     </form>
   );

@@ -103,7 +103,8 @@ The largest milestone; built in this order so each part is usable on its own.
    audit trail page, signed copies by email. Changes after signing need a new version. Built (D72): the
    signed HTML is frozen and hashed now; the PDF of it comes with step 11.
 10. Deposit instructions and "Mark deposit received". Built (D73).
-11. PDF from Chromium in the worker, DOCX for contracts.
+11. PDF from Chromium in the worker, DOCX for contracts. Built (D74): signed PDF of the frozen HTML
+    and the certificate, hashed in Postgres, emailed to both; Word for every deal document.
 12. Events (viewed, commented, add-on changed, accepted, signed, expired) notify the user and move
     the stage.
 

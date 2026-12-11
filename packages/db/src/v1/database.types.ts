@@ -354,6 +354,7 @@ export type Database = {
           application_id: string;
           client_addons: string[] | null;
           completed_at: string | null;
+          copies_sent_at: string | null;
           created_at: string;
           created_by: string | null;
           data: NonNullable<Json>;
@@ -364,6 +365,8 @@ export type Database = {
           frozen_at: string | null;
           id: string;
           n: number;
+          pdf_status: string | null;
+          pdf_updated_at: string | null;
           share_link_id: string;
           signed_hash: string | null;
           signed_html: string | null;
@@ -379,6 +382,7 @@ export type Database = {
           application_id: string;
           client_addons?: string[] | null;
           completed_at?: string | null;
+          copies_sent_at?: string | null;
           created_at?: string;
           created_by?: string | null;
           data: NonNullable<Json>;
@@ -389,6 +393,8 @@ export type Database = {
           frozen_at?: string | null;
           id?: string;
           n: number;
+          pdf_status?: string | null;
+          pdf_updated_at?: string | null;
           share_link_id: string;
           signed_hash?: string | null;
           signed_html?: string | null;
@@ -403,6 +409,7 @@ export type Database = {
           application_id?: string;
           client_addons?: string[] | null;
           completed_at?: string | null;
+          copies_sent_at?: string | null;
           created_at?: string;
           created_by?: string | null;
           data?: NonNullable<Json>;
@@ -413,6 +420,8 @@ export type Database = {
           frozen_at?: string | null;
           id?: string;
           n?: number;
+          pdf_status?: string | null;
+          pdf_updated_at?: string | null;
           share_link_id?: string;
           signed_hash?: string | null;
           signed_html?: string | null;
@@ -541,6 +550,46 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "deal_sends";
             referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      deal_signed_pdfs: {
+        Row: {
+          created_at: string;
+          deal_send_id: string;
+          pdf: string;
+          sha256: string | null;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          deal_send_id: string;
+          pdf: string;
+          sha256?: never;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          deal_send_id?: string;
+          pdf?: string;
+          sha256?: never;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deal_signed_pdfs_deal_send_id_fkey";
+            columns: ["deal_send_id"];
+            isOneToOne: true;
+            referencedRelation: "deal_sends";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deal_signed_pdfs_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -1959,6 +2008,7 @@ export type Database = {
         Returns: string;
       };
       create_telegram_link_token: { Args: { token_hash: string }; Returns: string };
+      deal_signed_pdf: { Args: { p_token_hash: string }; Returns: string };
       deal_signed_record: { Args: { p_token_hash: string }; Returns: Json };
       deal_view: { Args: { p_token_hash: string }; Returns: Json };
       finish_email_send: {
@@ -2001,6 +2051,7 @@ export type Database = {
         }[];
       };
       move_followup: { Args: { due: string; followup_id: string }; Returns: undefined };
+      my_signed_pdf: { Args: { p_send_id: string }; Returns: string };
       my_signed_record: { Args: { p_send_id: string }; Returns: Json };
       proof_page: { Args: { p_token_hash: string }; Returns: Json };
       publish_deal: {
@@ -2038,6 +2089,7 @@ export type Database = {
         Args: { p_base_version: number; p_version_id: string };
         Returns: number;
       };
+      retry_signed_pdf: { Args: { p_send_id: string }; Returns: undefined };
       revoke_my_session: { Args: { session_id: string }; Returns: boolean };
       revoke_share_link: { Args: { p_link_id: string }; Returns: undefined };
       save_ai_edit: {

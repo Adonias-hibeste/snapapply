@@ -1,6 +1,14 @@
 "use client";
 
-import { CircleAlert, CircleCheck, Eye, PencilLine, RotateCcw, TriangleAlert } from "lucide-react";
+import {
+  CircleAlert,
+  CircleCheck,
+  Eye,
+  PencilLine,
+  RotateCcw,
+  TriangleAlert,
+  FileDown,
+} from "lucide-react";
 import type { Editor, JSONContent } from "@tiptap/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
@@ -243,6 +251,16 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
               </button>
             ))}
           </div>
+          {doc && (
+            <a
+              href={`/app/applications/${page.applicationId}/deal/docx/${doc.kind}`}
+              title="Download as Word, as last saved"
+              className="ml-auto inline-flex h-9 items-center gap-2 rounded-card border border-border bg-surface px-3 text-small font-medium hover:bg-surface-2"
+            >
+              <FileDown size={16} aria-hidden />
+              Word
+            </a>
+          )}
           <button
             type="button"
             disabled={!doc}
@@ -250,7 +268,10 @@ export function DealPack({ page }: { page: DealPage & { pack: NonNullable<DealPa
             onClick={() => {
               setPreview((p) => !p);
             }}
-            className="ml-auto inline-flex h-9 items-center gap-2 rounded-card border border-border bg-surface px-3 text-small font-medium hover:bg-surface-2 disabled:opacity-40"
+            className={cx(
+              "inline-flex h-9 items-center gap-2 rounded-card border border-border bg-surface px-3 text-small font-medium hover:bg-surface-2 disabled:opacity-40",
+              !doc && "ml-auto",
+            )}
           >
             {preview ? <PencilLine size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
             {preview ? "Edit" : "Preview"}
