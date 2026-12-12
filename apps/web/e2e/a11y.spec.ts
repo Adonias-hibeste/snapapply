@@ -67,9 +67,10 @@ for (const scheme of ["light", "dark"] as const) {
 
 test.describe("signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
-  for (const path of ["/sign-in", "/privacy"]) {
+  for (const path of ["/", "/sign-in", "/privacy", "/terms", "/refunds"]) {
     test(`${path} has no serious axe findings`, async ({ page }) => {
       await page.goto(path);
+      await page.waitForLoadState("networkidle");
       await check(page);
     });
   }

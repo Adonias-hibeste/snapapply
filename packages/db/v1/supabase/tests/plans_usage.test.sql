@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(22);
+select plan(24);
 
 insert into auth.users (id, email, aud, role) values
   ('aaaaaaaa-0000-4000-8000-000000000041', 'ada.plan@pgtap.invalid', 'authenticated', 'authenticated'),
@@ -84,6 +84,12 @@ reset role;
 update public.subscriptions set status = 'canceled' where workspace_id = :'ws';
 set local role authenticated;
 select is((public.my_usage(:'ws')) ->> 'plan', 'free', 'a cancelled subscription is Free again');
+
+-- The public pricing reads the same limits the database enforces.
+set local role anon;
+select is((public.plan_catalog() #>> '{free,draft}')::int, 10, 'anyone can read the Free draft limit');
+select is(public.plan_catalog() #> '{pro,deal_share}', 'null'::jsonb, 'Pro deal shares are unlimited');
+reset role;
 
 select * from finish();
 rollback;

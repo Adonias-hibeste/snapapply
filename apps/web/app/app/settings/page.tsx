@@ -184,6 +184,23 @@ export default async function SettingsPage() {
           {usage && (
             <Section id="plan" title="Plan and billing">
               <PlanCard usage={usage} billingReady={env.billingReady()} />
+              <p className="text-small text-muted">
+                Full refund within 14 days of your first payment.{" "}
+                <a
+                  href="/refunds"
+                  className="text-accent underline underline-offset-2 hover:decoration-2"
+                >
+                  Refund policy
+                </a>{" "}
+                and{" "}
+                <a
+                  href="/terms"
+                  className="text-accent underline underline-offset-2 hover:decoration-2"
+                >
+                  terms
+                </a>
+                .
+              </p>
             </Section>
           )}
 

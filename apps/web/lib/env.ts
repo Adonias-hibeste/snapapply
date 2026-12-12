@@ -35,6 +35,9 @@ export const env = {
   mailFrom: () =>
     process.env.MAIL_FROM ??
     (process.env.NODE_ENV === "production" ? required("MAIL_FROM") : "proposals@applyvue.test"),
+  /** Who runs Applyvue and under which country's law (Terms). Unset until the owner has them. */
+  legalName: (): string | null => process.env.LEGAL_NAME ?? null,
+  legalCountry: (): string | null => process.env.LEGAL_COUNTRY ?? null,
   /**
    * Where people write about privacy and their data (privacy page): SUPPORT_EMAIL, else MAIL_FROM,
    * else null. Never throws, so a public page can't fail on a missing mail setting.

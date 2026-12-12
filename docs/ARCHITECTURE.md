@@ -809,6 +809,10 @@ profile the files' style is used, as before.
 - **Evals, budgets and smoke test (M7 step 3, built, D86).** `evals/scores.json` with
   `packages/ai/src/evals/scores.ts` (`finishEval`, `--check`, `--record`); page budgets
   `apps/web/e2e/perf.spec.ts`; k6 `apps/web/load/smoke.js`; all in the CI `browser` job.
+- **Launch pages (M7 step 4, built, D87).** `app/page.tsx` (public home with pricing from
+  `public.plan_catalog()`, migration `20261212001400`, read by `lib/plans/catalog.ts`),
+  `app/terms`, `app/refunds`, and the shared frame `components/legal` (`LegalPage`,
+  `ContactLine`).
 
 ## Integrations
 

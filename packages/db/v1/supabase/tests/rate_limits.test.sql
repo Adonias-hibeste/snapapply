@@ -4,6 +4,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 select plan(9);
+-- Counters left by local use would collide with the pruning check below (rolled back at the end).
+delete from app.rate_counters;
 
 insert into auth.users (id, email, aud, role) values
   ('aaaaaaaa-0000-4000-8000-000000000081', 'ada.rate@pgtap.invalid', 'authenticated', 'authenticated'),

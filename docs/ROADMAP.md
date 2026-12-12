@@ -156,7 +156,8 @@ Hardening first, then the public parts (D83). Steps:
    on every push, live scores tracked in a committed file (live runs only when asked). Built
    (D86): `evals/scores.json`, `e2e/perf.spec.ts`, `apps/web/load/smoke.js`.
 4. Launch pages: a public home page with pricing (Free, Pro at $12/$120), Terms and a Refund
-   policy next to Privacy, as Paddle requires before real payments.
+   policy next to Privacy, as Paddle requires before real payments. Built (D87): limits read
+   from the database, 14-day refunds.
 5. Demo: a fictional freelancer (five projects, 25 applications, three deal packs, one signed);
    public `/demo` that resets every hour, uses the free AI stand-in and sends no email; hero
    screens tuned for 16:9 and 9:16 recordings.

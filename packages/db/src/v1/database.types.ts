@@ -2282,6 +2282,7 @@ export type Database = {
       my_signed_pdf: { Args: { p_send_id: string }; Returns: string };
       my_signed_record: { Args: { p_send_id: string }; Returns: Json };
       my_usage: { Args: { p_workspace_id: string }; Returns: Json };
+      plan_catalog: { Args: Record<PropertyKey, never>; Returns: Json };
       proof_page: { Args: { p_token_hash: string }; Returns: Json };
       publish_deal: {
         Args: {

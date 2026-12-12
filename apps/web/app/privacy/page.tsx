@@ -2,9 +2,9 @@
 // @applyvue/core/providers, so adding a service there updates this page.
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LogoMark } from "@applyvue/ui/Logo";
+import { ContactLine } from "@/components/legal/Contact";
+import { LegalH, LegalPage } from "@/components/legal/LegalPage";
 import { PROVIDERS } from "@applyvue/core/providers";
-import { env } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -13,27 +13,9 @@ export const metadata: Metadata = {
 
 const UPDATED = "12 December 2026";
 
-function H({ id, children }: { id: string; children: React.ReactNode }) {
-  return (
-    <h2 id={id} className="mt-10 scroll-mt-6 text-heading font-semibold tracking-[-0.01em]">
-      {children}
-    </h2>
-  );
-}
-
 export default function PrivacyPage() {
-  const contact = env.supportEmail();
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 py-10 text-body leading-relaxed [&_li]:mt-1.5 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
-      <Link
-        href="/"
-        className="inline-flex items-center gap-2 text-small text-muted hover:text-text"
-      >
-        <LogoMark size={22} /> Applyvue
-      </Link>
-      <h1 className="mt-6 text-display font-semibold tracking-[-0.02em]">Privacy</h1>
-      <p className="text-small text-muted">Last updated {UPDATED}</p>
-
+    <LegalPage title="Privacy" updated={UPDATED}>
       <p>
         Applyvue helps freelancers turn job posts into applications, proposals and deals. This page
         says what we collect, why, who else processes it, how long we keep it, and how you take it
@@ -41,7 +23,7 @@ export default function PrivacyPage() {
         never sold or used for ads, and is never used to train AI models.
       </p>
 
-      <H id="collect">What we collect</H>
+      <LegalH id="collect">What we collect</LegalH>
       <ul>
         <li>
           <strong>Your account:</strong> email address, name if you add it, sign-in sessions (with
@@ -73,7 +55,7 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <H id="use">How we use it</H>
+      <LegalH id="use">How we use it</LegalH>
       <ul>
         <li>
           To run Applyvue for you: store your work, write drafts, send what you ask us to send.
@@ -87,7 +69,7 @@ export default function PrivacyPage() {
         <li>We do not sell data, show ads, or use your content to train AI models.</li>
       </ul>
 
-      <H id="ai">AI</H>
+      <LegalH id="ai">AI</LegalH>
       <p>
         When you use an AI feature, the text or image the task needs is sent through OpenRouter to a
         model host. We only allow hosts that keep no data once they answer and do not train on it.
@@ -95,7 +77,7 @@ export default function PrivacyPage() {
         never drafts or messages.
       </p>
 
-      <H id="providers">Who processes it</H>
+      <LegalH id="providers">Who processes it</LegalH>
       <p>These services process data for us, only to provide Applyvue:</p>
       {/* Phones: one card per service, so nothing scrolls sideways. */}
       <ul className="!mt-4 !list-none space-y-3 !pl-0 sm:hidden">
@@ -149,7 +131,7 @@ export default function PrivacyPage() {
         your country; they protect it under their own terms and the safeguards the law requires.
       </p>
 
-      <H id="keep">How long we keep it</H>
+      <LegalH id="keep">How long we keep it</LegalH>
       <ul>
         <li>Your account and content: until you delete them or your account.</li>
         <li>Data exports: deleted seven days after they are made.</li>
@@ -166,7 +148,7 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <H id="rights">Your choices</H>
+      <LegalH id="rights">Your choices</LegalH>
       <ul>
         <li>
           <strong>See and correct:</strong> everything is editable in the app, and your profile in{" "}
@@ -207,40 +189,27 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <H id="security">Security</H>
+      <LegalH id="security">Security</LegalH>
       <p>
         Connections are encrypted. Files sit in private storage and open only through short-lived
         signed links. Every row is limited to its own workspace in the database itself. Two-factor
         sign-in is available, and a fresh code is needed to delete an account.
       </p>
 
-      <H id="cookies">Cookies</H>
+      <LegalH id="cookies">Cookies</LegalH>
       <p>
         We use only the cookies sign-in needs. Your browser also remembers your theme and tracker
         view. There are no analytics, advertising or tracking cookies.
       </p>
 
-      <H id="changes">Changes</H>
+      <LegalH id="changes">Changes</LegalH>
       <p>
         If this page changes in a way that matters, we will say so in the app or by email before it
         takes effect. The date at the top shows the last change.
       </p>
 
-      <H id="contact">Contact</H>
-      {contact ? (
-        <p>
-          Privacy questions and data requests:{" "}
-          <a
-            href={`mailto:${contact}`}
-            className="text-accent underline underline-offset-2 hover:decoration-2"
-          >
-            {contact}
-          </a>
-          .
-        </p>
-      ) : (
-        <p>Privacy questions and data requests: reply to any email you have had from Applyvue.</p>
-      )}
-    </main>
+      <LegalH id="contact">Contact</LegalH>
+      <ContactLine lead="Privacy questions and data requests:" />
+    </LegalPage>
   );
 }

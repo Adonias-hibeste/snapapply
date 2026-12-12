@@ -23,8 +23,10 @@ export default function () {
   const signIn = http.get(`${BASE}/sign-in`);
   check(signIn, { "sign-in 200": (r) => r.status === 200 });
 
-  const privacy = http.get(`${BASE}/privacy`);
-  check(privacy, { "privacy 200": (r) => r.status === 200 });
+  for (const page of ["/", "/privacy", "/terms", "/refunds"]) {
+    const res = http.get(`${BASE}${page}`);
+    check(res, { [`${page} 200`]: (r) => r.status === 200 });
+  }
 
   // Signed out, the app redirects to sign-in rather than erroring.
   const app = http.get(`${BASE}/app`, { redirects: 0 });
