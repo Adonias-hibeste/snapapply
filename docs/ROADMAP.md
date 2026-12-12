@@ -150,7 +150,8 @@ Hardening first, then the public parts (D83). Steps:
    SECURITY.md as an OWASP ASVS Level 2 checklist with each item marked, known gaps updated.
    Built (D84).
 2. Accessibility and visual tests: Playwright in CI with axe on the main pages, screenshots for
-   all six themes, the diff view and the signed PDF.
+   all six themes, the diff view and the signed PDF. Built (D85); the Linux screenshots come
+   from CI's manual run once pushed.
 3. Performance and evals in CI: page budgets (p50 and p95), a k6 smoke test, free stand-in evals
    on every push, live scores tracked in a committed file (live runs only when asked).
 4. Launch pages: a public home page with pricing (Free, Pro at $12/$120), Terms and a Refund

@@ -52,7 +52,7 @@ export function DataExport({ latest }: { latest: ExportInfo | null }) {
           Your export is ready ({mb(latest.sizeBytes ?? 0)}).{" "}
           <a
             href={`/app/settings/export/${latest.id}`}
-            className="font-medium text-accent hover:underline"
+            className="font-medium text-accent underline underline-offset-2 hover:decoration-2"
           >
             Download
           </a>{" "}

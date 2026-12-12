@@ -803,6 +803,9 @@ profile the files' style is used, as before.
   `public.my_rate_limit` (user buckets), `app.prune_rate_counters` (worker, hourly). Web
   `lib/security/rate.ts` (`withinLimit`, `withinUserLimit`, `clientIp`) and
   `lib/security/origin.ts` (`sameOrigin`).
+- **Browser tests (M7 step 2, built, D85).** `apps/web/playwright.config.ts`, `apps/web/e2e/`
+  (`auth.setup.ts`, `a11y.spec.ts`, `documents.spec.ts`, `diff.spec.ts`); CI job `browser`.
+  `components/MotionPreference.tsx` makes animations follow the reduce-motion setting.
 
 ## Integrations
 

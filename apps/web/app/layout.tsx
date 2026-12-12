@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import "./globals.css";
+import { MotionPreference } from "@/components/MotionPreference";
 
 export const metadata: Metadata = {
   title: { default: "Applyvue", template: "%s · Applyvue" },
@@ -16,7 +17,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const theme = (await cookies()).get("theme")?.value;
   return (
     <html lang="en" {...(theme === "light" || theme === "dark" ? { "data-theme": theme } : {})}>
-      <body>{children}</body>
+      <body>
+        <MotionPreference>{children}</MotionPreference>
+      </body>
     </html>
   );
 }

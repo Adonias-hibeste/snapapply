@@ -197,11 +197,17 @@ export default async function SettingsPage() {
                 />
                 <p className="mt-4 text-small text-muted">
                   How drafts sound is learned in{" "}
-                  <Link href="/app/voice" className="text-accent hover:underline">
+                  <Link
+                    href="/app/voice"
+                    className="text-accent underline underline-offset-2 hover:decoration-2"
+                  >
                     Voice
                   </Link>
                   ; the facts and projects they may use are in the{" "}
-                  <Link href="/app/library" className="text-accent hover:underline">
+                  <Link
+                    href="/app/library"
+                    className="text-accent underline underline-offset-2 hover:decoration-2"
+                  >
                     Library
                   </Link>
                   .
@@ -305,7 +311,10 @@ export default async function SettingsPage() {
           <Section id="data" title="Data and privacy">
             <p className="text-small text-muted">
               What we collect, who processes it and how long we keep it:{" "}
-              <a href="/privacy" className="text-accent hover:underline">
+              <a
+                href="/privacy"
+                className="text-accent underline underline-offset-2 hover:decoration-2"
+              >
                 privacy policy
               </a>
               .

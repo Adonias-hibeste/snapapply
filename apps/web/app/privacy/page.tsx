@@ -170,21 +170,30 @@ export default function PrivacyPage() {
       <ul>
         <li>
           <strong>See and correct:</strong> everything is editable in the app, and your profile in{" "}
-          <Link href="/app/settings#profile" className="text-accent hover:underline">
+          <Link
+            href="/app/settings#profile"
+            className="text-accent underline underline-offset-2 hover:decoration-2"
+          >
             Settings
           </Link>
           .
         </li>
         <li>
           <strong>Take it with you:</strong>{" "}
-          <Link href="/app/settings#data" className="text-accent hover:underline">
+          <Link
+            href="/app/settings#data"
+            className="text-accent underline underline-offset-2 hover:decoration-2"
+          >
             Export your data
           </Link>{" "}
           as a zip of JSON files and your original files.
         </li>
         <li>
           <strong>Delete:</strong>{" "}
-          <Link href="/app/settings#data" className="text-accent hover:underline">
+          <Link
+            href="/app/settings#data"
+            className="text-accent underline underline-offset-2 hover:decoration-2"
+          >
             Delete your account
           </Link>{" "}
           at any time.
@@ -220,7 +229,10 @@ export default function PrivacyPage() {
       <H id="contact">Contact</H>
       <p>
         Privacy questions and data requests:{" "}
-        <a href={`mailto:${contact}`} className="text-accent hover:underline">
+        <a
+          href={`mailto:${contact}`}
+          className="text-accent underline underline-offset-2 hover:decoration-2"
+        >
           {contact}
         </a>
         .

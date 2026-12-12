@@ -1,0 +1,6 @@
+# Playwright (M7 step 2): sign-in state and run output. Screenshots for darwin stay local;
+# the linux ones (CI) are committed.
+e2e/.auth/
+test-results/
+playwright-report/
+e2e/**/*-darwin.png

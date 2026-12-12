@@ -24,12 +24,12 @@ Tokens are CSS variables. Inside Telegram the neutrals map to Telegram's theme p
 | `--border`     | `#2A2D32` | `#E4E4E0` | Hairlines, 1 px                        |
 | `--text`       | `#EDEDEC` | `#1A1B1E` | Body                                   |
 | `--text-muted` | `#9A9DA3` | `#61646B` | Labels, meta                           |
-| `--accent`     | `#F5A524` | `#C77D0A` | Primary action, focus ring, active tab |
+| `--accent`     | `#F5A524` | `#8F5600` | Primary action, focus ring, active tab |
 | `--accent-fg`  | `#1A1205` | `#FFFFFF` | Text on accent                         |
-| `--success`    | `#3FB27F` | `#1F8A5B` | Offer, passed checks                   |
+| `--success`    | `#3FB27F` | `#13704A` | Offer, passed checks                   |
 | `--info`       | `#5B9BF0` | `#2F6FD0` | Sent, replied                          |
-| `--warning`    | `#E3B341` | `#A86F00` | Follow-up due, fixed checks            |
-| `--danger`     | `#E5534B` | `#C2372F` | Rejected, failed checks, errors        |
+| `--warning`    | `#E3B341` | `#8A5C00` | Follow-up due, fixed checks            |
+| `--danger`     | `#E5534B` | `#B3261E` | Rejected, failed checks, errors        |
 
 Status mapping: drafted uses muted, sent and replied use info, interview uses accent, offer uses success,
 rejected uses danger. Every text and background pair meets WCAG AA (4.5:1 for body, 3:1 for large

@@ -8,3 +8,6 @@ video
 next-env.d.ts
 **/supabase/.temp
 storybook-static
+apps/web/e2e/.auth
+apps/web/test-results
+apps/web/playwright-report

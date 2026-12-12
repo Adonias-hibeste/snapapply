@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Run by hand to make the Linux screenshots for the browser tests (D85).
+  workflow_dispatch:
+    inputs:
+      update_screenshots:
+        description: "Write new Linux screenshots and upload them as an artifact"
+        type: boolean
+        default: false
 
 # The jobs only read the code. Nothing here can push, comment or change settings.
 permissions:
@@ -48,6 +55,55 @@ jobs:
           version: 3.4.0
       - run: supabase db start --workdir packages/db/v1
       - run: supabase test db --workdir packages/db/v1
+
+  # Browser tests (M7 step 2, D85): axe on the main pages, screenshots of the deal documents in
+  # all six themes, the signed PDF pages and the AI edit diff view, against a local Supabase
+  # and the production build. The free AI stand-in is used; nothing costs money.
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
+        with:
+          version: 3.4.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:v1:start
+      # The local stack's keys (made fresh for this run) and a throwaway link secret.
+      - name: App settings for the local stack
+        run: |
+          supabase status --workdir packages/db/v1 -o json > /tmp/status.json
+          {
+            echo "SUPABASE_V1_URL=$(jq -r .API_URL /tmp/status.json)"
+            echo "SUPABASE_V1_PUBLISHABLE_KEY=$(jq -r .PUBLISHABLE_KEY /tmp/status.json)"
+            echo "SUPABASE_V1_SECRET_KEY=$(jq -r .SECRET_KEY /tmp/status.json)"
+            echo "MAILPIT_URL=$(jq -r .MAILPIT_URL /tmp/status.json)"
+            echo "SHARE_LINK_SECRET=$(openssl rand -hex 32)"
+            echo "APP_URL=http://localhost:3100"
+          } >> "$GITHUB_ENV"
+      - run: pnpm build
+      - run: pnpm build:web
+      - run: pnpm --filter @applyvue/web exec playwright install --with-deps chromium
+      - name: Browser tests
+        if: ${{ !inputs.update_screenshots }}
+        run: pnpm --filter @applyvue/web e2e
+      - name: Write new screenshots
+        if: ${{ inputs.update_screenshots }}
+        run: pnpm --filter @applyvue/web e2e:update
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ failure() || inputs.update_screenshots }}
+        with:
+          name: browser-tests
+          path: |
+            apps/web/playwright-report
+            apps/web/e2e/**/*-linux.png
+          retention-days: 7
 
   # Keys, tokens and passwords anywhere in the history. The repository is public.
   secrets:

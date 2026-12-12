@@ -167,7 +167,7 @@ export function DealShareCard({
             {longDate(earlierSigned.completedAt ?? earlierSigned.createdAt)}.{" "}
             <a
               href={`/app/applications/${applicationId}/deal/signed/${earlierSigned.id}/${earlierSigned.pdfStatus === "ready" ? "pdf" : "documents"}`}
-              className="text-accent underline-offset-2 hover:underline"
+              className="text-accent underline underline-offset-2 hover:decoration-2"
             >
               {earlierSigned.pdfStatus === "ready" ? "Signed PDF" : "Signed documents"}
             </a>

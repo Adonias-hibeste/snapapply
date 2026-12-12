@@ -65,7 +65,10 @@ export function ProofLinkCard({
         <p className="text-small text-muted">
           A page with your best work for this client, with a link you can put in the proposal. Mark
           projects Ready in your{" "}
-          <Link href="/app/library" className="text-accent underline-offset-2 hover:underline">
+          <Link
+            href="/app/library"
+            className="text-accent underline underline-offset-2 hover:decoration-2"
+          >
             library
           </Link>{" "}
           first.
