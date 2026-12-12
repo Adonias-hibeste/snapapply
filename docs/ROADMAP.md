@@ -143,14 +143,23 @@ Steps (order and limits chosen 2026-12-12, D76):
 
 ## Milestone 7: hardening and launch
 
-- SECURITY.md checklist complete (OWASP ASVS Level 2 target), CSP, HSTS, CSRF, rate limits on
-  auth, AI, public pages and email.
-- Performance budgets in CI (p50 and p95), k6 smoke test, axe checks, visual regression for all
-  themes, the diff view and PDFs.
-- AI evals green in CI with tracked scores.
-- Demo seed (fictional freelancer, five projects, 25 applications, three deal packs, one signed),
-  `/demo` mode with reset, hero screens tuned for 16:9 and 9:16 recordings.
-- README with screenshots and an architecture diagram, production deploy.
+Hardening first, then the public parts (D83). Steps:
+
+1. Rate limits and security pass: one Postgres-backed limiter for sign-in links, AI routes,
+   public page actions (comments, codes, views) and email sends; an Origin check on POST routes;
+   SECURITY.md as an OWASP ASVS Level 2 checklist with each item marked, known gaps updated.
+2. Accessibility and visual tests: Playwright in CI with axe on the main pages, screenshots for
+   all six themes, the diff view and the signed PDF.
+3. Performance and evals in CI: page budgets (p50 and p95), a k6 smoke test, free stand-in evals
+   on every push, live scores tracked in a committed file (live runs only when asked).
+4. Launch pages: a public home page with pricing (Free, Pro at $12/$120), Terms and a Refund
+   policy next to Privacy, as Paddle requires before real payments.
+5. Demo: a fictional freelancer (five projects, 25 applications, three deal packs, one signed);
+   public `/demo` that resets every hour, uses the free AI stand-in and sends no email; hero
+   screens tuned for 16:9 and 9:16 recordings.
+6. README with screenshots and an architecture diagram, then the production deploy (Vercel for
+   the web app, Render for the bot and worker with Chromium, hosted migrations after a dry run,
+   the owner's Pro row, secrets). Every push and hosted change is asked for first.
 
 ## After v1 (design hooks only)
 
