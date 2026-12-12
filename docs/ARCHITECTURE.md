@@ -781,6 +781,10 @@ profile the files' style is used, as before.
   `sync.ts` (secret-key writes), `webhook.ts` + `app/api/billing/paddle`, `actions.ts`
   (`startCheckout`, `finishCheckout`, `billingPortal`), `components/plans/Billing.tsx`; CSP
   allows `https://*.paddle.com` for frames, connections, images and styles.
+- **Settings (M6 step 3, built, D79).** `app/app/settings/page.tsx` in sections with a menu;
+  `ProfileForm`, `BrandForm`, `NotificationsForm`, `SettingsForm`; actions in
+  `lib/settings/actions.ts` (`saveProfile`, `saveBrandSettings`, `setReminderEmail`); brand
+  saving shared with onboarding in `lib/brand/save.ts` and `components/brand/BrandFields.tsx`.
 
 ## Integrations
 

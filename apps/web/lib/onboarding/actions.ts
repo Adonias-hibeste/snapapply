@@ -1,29 +1,18 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { IMAGE_EXTENSIONS } from "@applyvue/core/images";
 import { newKey } from "@applyvue/core/library";
 import { MIN_VOICE_SAMPLES } from "@applyvue/core/voice";
 import { field } from "../form";
 import { requireWorkspace } from "../library/workspace";
-import { prepareImage } from "../uploads";
-import { CURRENCIES, FONT_PAIRS } from "./options";
+import { saveBrandKit } from "../brand/save";
+import { CURRENCIES, validTimezone } from "./options";
 
 export type StepState = { status: "idle" } | { status: "error"; message: string };
 
 const fail = (message: string): StepState => ({ status: "error", message });
 const next = (step: string): never => redirect(`/app/welcome?step=${step}`);
-
-const validTimezone = (tz: string) => {
-  try {
-    new Intl.DateTimeFormat("en", { timeZone: tz });
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 /** Step 1: name, what you do, skills, rate. Name, headline and skills become Ready facts. */
 export async function saveAbout(_prev: StepState, form: FormData): Promise<StepState> {
@@ -174,29 +163,8 @@ export async function saveSamples(_prev: StepState, form: FormData): Promise<Ste
 
 /** Step 4: accent colour, font and an optional logo, for proof pages later. */
 export async function saveBrand(_prev: StepState, form: FormData): Promise<StepState> {
-  const accent = field(form, "accent");
-  const font = field(form, "font");
-  if (!/^#[0-9A-Fa-f]{6}$/.test(accent)) return fail("Choose a colour.");
-  if (!(FONT_PAIRS as readonly string[]).includes(font)) return fail("Choose a font.");
-  const { supabase, workspaceId } = await requireWorkspace();
-  let logoPath: string | undefined;
-  const logo = form.get("logo");
-  if (logo instanceof File && logo.size > 0) {
-    const image = await prepareImage(logo);
-    if (!image.ok) return fail(image.error);
-    logoPath = `${workspaceId}/brand/logo-${randomUUID()}.${IMAGE_EXTENSIONS[image.type]}`;
-    const upload = await supabase.storage
-      .from("portfolio")
-      .upload(logoPath, image.bytes, { contentType: image.type, upsert: false });
-    if (upload.error) return fail("Couldn't upload the logo. Try again.");
-  }
-  const { error } = await supabase.from("brand_kits").upsert({
-    workspace_id: workspaceId,
-    accent: accent.toUpperCase(),
-    font_pair: font,
-    ...(logoPath ? { logo_path: logoPath } : {}),
-  });
-  if (error) return fail("Couldn't save your brand. Try again.");
+  const problem = await saveBrandKit(form);
+  if (problem) return fail(problem);
   await finish();
   next("job");
   return { status: "idle" };

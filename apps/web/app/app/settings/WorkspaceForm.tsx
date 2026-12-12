@@ -11,12 +11,10 @@ export function WorkspaceForm({
   followupDays,
   noteLimit,
   tone,
-  reminderEmail,
 }: {
   followupDays: number[];
   noteLimit: number;
   tone: string;
-  reminderEmail: boolean;
 }) {
   const [state, save, pending] = useActionState<WorkspaceSettingsState, FormData>(
     saveWorkspaceSettings,
@@ -61,21 +59,6 @@ export function WorkspaceForm({
           placeholder="friendly and professional"
           className={input}
         />
-      </label>
-      <label className="flex items-start gap-3 sm:col-span-2">
-        <input
-          name="reminderEmail"
-          type="checkbox"
-          defaultChecked={state.values ? state.values.reminderEmail : reminderEmail}
-          className="mt-0.5 size-4 accent-[var(--accent)]"
-        />
-        <span>
-          <span className="block text-small font-medium">Email me when a follow-up is due</span>
-          <span className="block text-caption text-muted">
-            Sent to your sign-in address, from 9:00 your time. Telegram reminders come too once it
-            is connected.
-          </span>
-        </span>
       </label>
       <div className="flex items-center gap-3 sm:col-span-2">
         <Button type="submit" variant="primary" disabled={pending}>

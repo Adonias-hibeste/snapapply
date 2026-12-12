@@ -15,7 +15,7 @@ const limitText = (n: number | null) => (n === null ? "No limit" : n.toLocaleStr
 export function PlanCard({ usage, billingReady }: { usage: Usage; billingReady: boolean }) {
   const pro = usage.plan === "pro";
   return (
-    <Card title="Plan and usage">
+    <Card>
       <div className="flex flex-col gap-4 text-small">
         <p className="text-muted">
           You're on <span className="font-medium text-text">{pro ? "Pro" : "Free"}</span>. Use

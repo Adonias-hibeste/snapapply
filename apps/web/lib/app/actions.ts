@@ -60,7 +60,7 @@ export interface WorkspaceSettingsState {
   status: "idle" | "saved" | "error";
   message?: string;
   // What was submitted, so a rejected form keeps the user's input.
-  values?: { followupDays: string; noteLimit: string; tone: string; reminderEmail: boolean };
+  values?: { followupDays: string; noteLimit: string; tone: string };
 }
 
 export async function saveWorkspaceSettings(
@@ -73,9 +73,7 @@ export async function saveWorkspaceSettings(
     .map(Number);
   const limit = Number(field(form, "noteLimit"));
   const tone = field(form, "tone").trim();
-  const reminderEmail = form.get("reminderEmail") === "on";
   const values = {
-    reminderEmail,
     followupDays: field(form, "followupDays"),
     noteLimit: field(form, "noteLimit"),
     tone,
@@ -112,7 +110,6 @@ export async function saveWorkspaceSettings(
       followup_days: sorted,
       connection_note_limit: limit,
       default_tone: tone,
-      reminder_email: reminderEmail,
     })
     .eq("workspace_id", member.workspace_id)
     .select("workspace_id");
