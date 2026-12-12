@@ -785,6 +785,12 @@ profile the files' style is used, as before.
   `ProfileForm`, `BrandForm`, `NotificationsForm`, `SettingsForm`; actions in
   `lib/settings/actions.ts` (`saveProfile`, `saveBrandSettings`, `setReminderEmail`); brand
   saving shared with onboarding in `lib/brand/save.ts` and `components/brand/BrandFields.tsx`.
+- **Data export (M6 step 4, built, D80).** Migrations `20261212001000` (`export_ready` notice)
+  and `20261212001100`: `data_exports`, private `exports` bucket, `request_data_export`
+  (`pg_notify('data_export_pending')`). Worker `src/export/` (`storage.ts` REST client,
+  `archive.ts` zip with fflate, `make.ts` `makeExport` and `expireExports`; queues
+  `export-make`, `exports-scan` every five minutes). Web `lib/data/actions.ts`,
+  `app/app/settings/DataExport.tsx`, download route `app/app/settings/export/[id]`.
 
 ## Integrations
 

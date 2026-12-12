@@ -10,6 +10,7 @@ import { createMailer } from "@applyvue/core/mail";
 import { standInProvider } from "../src/capture/standIn.js";
 import { storageDownloader } from "../src/sources/files.js";
 import { startWorker } from "../src/worker.js";
+import { storageClient } from "../src/export/storage.js";
 import { chromiumRenderer, localChrome } from "../src/deal/pdf.js";
 
 const logger = pino({
@@ -64,6 +65,7 @@ const worker = await startWorker({
     );
     return Promise.resolve();
   },
+  exports: { files: storageClient(apiUrl, secretKey) },
   captures: {
     provider,
     model,

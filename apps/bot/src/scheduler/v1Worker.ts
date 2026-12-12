@@ -4,6 +4,7 @@ import type { AiProvider } from "@applyvue/ai/provider";
 import { createMailer } from "@applyvue/core/mail";
 import { pdfText, storageDownloader } from "@applyvue/worker/sources/files";
 import { startWorker, type Worker } from "@applyvue/worker/worker";
+import { storageClient } from "@applyvue/worker/export/storage";
 import { chromiumRenderer } from "@applyvue/worker/deal/pdf";
 import { reminderKeyboard } from "../bot/tracking.js";
 import type { Env } from "../config/env.js";
@@ -59,6 +60,11 @@ export async function startV1Worker(
               8 * 1024 * 1024,
             ),
           }
+        : undefined,
+    // Data exports: read the workspace's files and write the archive to storage.
+    exports:
+      env.SUPABASE_V1_URL && env.SUPABASE_V1_SECRET_KEY
+        ? { files: storageClient(env.SUPABASE_V1_URL, env.SUPABASE_V1_SECRET_KEY) }
         : undefined,
     // Fit scores for jobs from the web and the bot, with the extraction model.
     fit:

@@ -223,6 +223,54 @@ export type Database = {
           },
         ];
       };
+      data_exports: {
+        Row: {
+          created_at: string;
+          error: string | null;
+          expires_at: string | null;
+          finished_at: string | null;
+          id: string;
+          requested_by: string | null;
+          size_bytes: number | null;
+          status: string;
+          storage_path: string | null;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          error?: string | null;
+          expires_at?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          requested_by?: string | null;
+          size_bytes?: number | null;
+          status?: string;
+          storage_path?: string | null;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          error?: string | null;
+          expires_at?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          requested_by?: string | null;
+          size_bytes?: number | null;
+          status?: string;
+          storage_path?: string | null;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "data_exports_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       deal_comments: {
         Row: {
           author_name: string;
@@ -2202,6 +2250,7 @@ export type Database = {
         Args: { chat_id: number; telegram_user_id: number; token_hash: string };
         Returns: string;
       };
+      request_data_export: { Args: { p_workspace_id: string }; Returns: string };
       resolve_deal_comment: {
         Args: { p_comment_id: string; p_resolved: boolean };
         Returns: undefined;
@@ -2346,7 +2395,8 @@ export type Database = {
         | "deal_addons"
         | "deal_accepted"
         | "deal_signed"
-        | "deal_expired";
+        | "deal_expired"
+        | "export_ready";
       plan_name: "free" | "pro";
       proof_status: "draft" | "ready";
       share_scope: "view" | "comment" | "sign";
@@ -2488,6 +2538,7 @@ export const Constants = {
         "deal_accepted",
         "deal_signed",
         "deal_expired",
+        "export_ready",
       ],
       plan_name: ["free", "pro"],
       proof_status: ["draft", "ready"],

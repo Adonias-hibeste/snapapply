@@ -8,6 +8,7 @@ import Link from "next/link";
 import { ProfileForm } from "./ProfileForm";
 import { BrandForm } from "./BrandForm";
 import { NotificationsForm } from "./NotificationsForm";
+import { DataExport, type ExportInfo } from "./DataExport";
 import { revokeSession, signOutOtherSessions, removeTotp } from "@/lib/account/actions";
 import { TotpSetup } from "./TotpSetup";
 import { TelegramConnect } from "./TelegramConnect";
@@ -51,6 +52,7 @@ const SECTIONS = [
   ["brand", "Brand"],
   ["telegram", "Telegram"],
   ["security", "Security"],
+  ["data", "Data and privacy"],
 ] as const;
 
 /** One part of the page, reachable from the section menu. */
@@ -88,6 +90,7 @@ export default async function SettingsPage() {
     usage,
     { data: profile },
     { data: brand },
+    { data: lastExport },
   ] = await Promise.all([
     supabase.rpc("list_my_sessions"),
     supabase.auth.mfa.listFactors(),
@@ -108,6 +111,13 @@ export default async function SettingsPage() {
       .eq("workspace_id", workspaceId)
       .maybeSingle(),
     supabase.from("brand_kits").select("accent, font_pair").maybeSingle(),
+    supabase
+      .from("data_exports")
+      .select("id, status, size_bytes, expires_at, error")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
   // The runtime's list may leave out the profile's zone (UTC is often missing); keep it first.
   const timezone = profile?.timezone ?? "UTC";
@@ -288,6 +298,24 @@ export default async function SettingsPage() {
                   </button>
                 </form>
               )}
+            </Card>
+          </Section>
+
+          <Section id="data" title="Data and privacy">
+            <Card title="Export your data">
+              <DataExport
+                latest={
+                  lastExport
+                    ? {
+                        id: lastExport.id,
+                        status: lastExport.status as ExportInfo["status"],
+                        sizeBytes: lastExport.size_bytes,
+                        expiresAt: lastExport.expires_at,
+                        error: lastExport.error,
+                      }
+                    : null
+                }
+              />
             </Card>
           </Section>
         </div>

@@ -4,6 +4,7 @@ import {
   AlarmClock,
   Bell,
   CalendarX,
+  Download,
   ListChecks,
   MessageSquare,
   PenLine,
@@ -36,6 +37,7 @@ const ICONS: Record<string, { icon: LucideIcon; tone: string }> = {
   deal_accepted: { icon: Trophy, tone: "text-success" },
   deal_signed: { icon: PenLine, tone: "text-success" },
   deal_expired: { icon: CalendarX, tone: "text-danger" },
+  export_ready: { icon: Download, tone: "text-success" },
 };
 const POLL_MS = 60_000;
 

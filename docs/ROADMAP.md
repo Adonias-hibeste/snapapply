@@ -133,7 +133,8 @@ Steps (order and limits chosen 2026-12-12, D76):
 3. Settings in one place: account, plan and billing, drafts and follow-ups, notifications,
    Telegram, security, data and privacy. Built (D79): sectioned page with a menu, profile and brand
    editable after onboarding, notifications on their own.
-4. Data export: everything in the workspace as a downloadable archive, made by the worker.
+4. Data export: everything in the workspace as a downloadable archive, made by the worker. Built
+   (D80): zip of all workspace tables, files and signed PDFs, seven days, bell when ready.
 5. Account deletion: rows, storage files and the sign-in, after a typed confirmation and a fresh
    second factor; an active subscription is cancelled first.
 6. Privacy policy page and the list of providers that process content.

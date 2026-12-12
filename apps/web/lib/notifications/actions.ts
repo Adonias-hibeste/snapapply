@@ -15,6 +15,7 @@ export interface Notice {
 
 /** Where a notification leads: the deal pack for deal events, the application, else the job. */
 function href(n: { kind: string; application_id: string | null; job_id: string | null }): string {
+  if (n.kind === "export_ready") return "/app/settings#data";
   if (n.application_id && n.kind.startsWith("deal_")) {
     return `/app/applications/${n.application_id}/deal`;
   }

@@ -1,4 +1,6 @@
 import { PgBoss } from "pg-boss";
+import { expireExports, makeExport } from "./export/make.js";
+import type { FileStore } from "./export/storage.js";
 import pg from "pg";
 import type { Mailer } from "@applyvue/core/mail";
 import type { Logger } from "pino";
@@ -37,6 +39,8 @@ export const QUEUES = {
   scanSigned: "signed-scan",
   finishSigned: "signed-finish",
   expireDealLinks: "deal-links-expire",
+  makeExport: "export-make",
+  scanExports: "exports-scan",
 } as const;
 
 export interface WorkerOptions {
@@ -58,6 +62,8 @@ export interface WorkerOptions {
   drafts?: Omit<DraftWriterOptions, "logger"> | undefined;
   /** Prints signed deals to PDF (headless Chromium). Without it signed copies go as HTML. */
   pdfRenderer?: PdfRenderer | undefined;
+  /** Data exports (needs the storage key to read files and write the archive). Off when not given. */
+  exports?: { files: FileStore } | undefined;
   /** Building voice profiles from the user's samples. Off when not given. */
   voice?: Omit<VoiceBuilderOptions, "logger"> | undefined;
 }
@@ -179,6 +185,9 @@ export async function startWorker(options: WorkerOptions): Promise<Worker> {
     channels.voice_profile_pending = await startVoiceBuilding(boss, db, options, options.voice);
   }
   channels.deal_signed = await startSigned(boss, db, options);
+  if (options.exports) {
+    channels.data_export_pending = await startExports(boss, db, logger, options.exports.files);
+  }
   if (Object.keys(channels).length) {
     listener = listen(options.connectionString, channels, logger);
   }
@@ -492,6 +501,35 @@ async function startSigned(
   return (id) => {
     void queue(id).catch((err: unknown) => {
       logger.error({ err }, "could not queue a signed deal");
+    });
+  };
+}
+
+async function startExports(
+  boss: PgBoss,
+  db: Db,
+  logger: Logger,
+  files: FileStore,
+): Promise<(id: string) => void> {
+  await boss.createQueue(QUEUES.makeExport, { policy: "exclusive" });
+  await boss.createQueue(QUEUES.scanExports, { policy: "exclusive" });
+  const queue = (id: string) => boss.send(QUEUES.makeExport, { id }, { singletonKey: id });
+  await boss.work<{ id: string }>(QUEUES.makeExport, async (jobs) => {
+    for (const job of jobs) await makeExport(db, job.data.id, { files, logger });
+  });
+  // Every five minutes: requests missed while asleep, stuck exports, and expired archives.
+  await boss.schedule(QUEUES.scanExports, "*/5 * * * *");
+  await boss.work(QUEUES.scanExports, async () => {
+    const removed = await expireExports(db, files);
+    if (removed) logger.info({ removed }, "expired data exports deleted");
+    const waiting = await db.query<{ id: string }>(
+      "select id from public.data_exports where status = 'pending' order by created_at limit 10",
+    );
+    for (const row of waiting) await queue(row.id);
+  });
+  return (id) => {
+    void queue(id).catch((err: unknown) => {
+      logger.error({ err }, "could not queue a data export");
     });
   };
 }
