@@ -56,18 +56,19 @@ const boundaries = [
   {
     // The secret-key client skips row-level security. Only the AI routes (to write ai_runs) and
     // the public proof and deal pages (to open a link by its token) use it, and billing (to
-    // save the plan Paddle reports).
+    // save the plan Paddle reports), and account deletion.
     files: ["apps/web/**"],
     ignores: [
       "apps/web/lib/ai/**",
       "apps/web/lib/share/proof.ts",
       "apps/web/lib/deal/client.ts",
       "apps/web/lib/billing/sync.ts",
+      "apps/web/lib/account/delete.ts",
       "apps/web/lib/supabase/admin.ts",
     ],
     rules: restrict(
       ["**/supabase/admin", "@/lib/supabase/admin"],
-      "only apps/web/lib/ai, lib/share/proof.ts, lib/deal/client.ts and lib/billing/sync.ts may use the secret-key client.",
+      "only apps/web/lib/ai, lib/share/proof.ts, lib/deal/client.ts, lib/billing/sync.ts and lib/account/delete.ts may use the secret-key client.",
     ),
   },
 ];

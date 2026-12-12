@@ -791,6 +791,11 @@ profile the files' style is used, as before.
   `archive.ts` zip with fflate, `make.ts` `makeExport` and `expireExports`; queues
   `export-make`, `exports-scan` every five minutes). Web `lib/data/actions.ts`,
   `app/app/settings/DataExport.tsx`, download route `app/app/settings/export/[id]`.
+- **Account deletion (M6 step 5, built, D81).** Migration `20261212001200`:
+  `account_deletion_codes`, `account_deletions` (counts only), `request_deletion_code`,
+  `check_deletion_code`, service-only `account_deletion_plan` and `finish_account_deletion`.
+  Web `lib/account/deletion.ts` (actions), `lib/account/delete.ts` (secret-key steps),
+  `cancelSubscriptionNow` in `lib/billing/paddle.ts`, `app/app/settings/DeleteAccount.tsx`.
 
 ## Integrations
 

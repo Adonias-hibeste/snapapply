@@ -59,3 +59,11 @@ export async function portalUrl(customerId: string, subscriptionId: string): Pro
   );
   return s.urls.general.overview;
 }
+
+/** Cancels a subscription at once (account deletion, M6 step 5). */
+export async function cancelSubscriptionNow(subscriptionId: string): Promise<void> {
+  await call<unknown>(`/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`, {
+    method: "POST",
+    body: { effective_from: "immediately" },
+  });
+}

@@ -9,6 +9,7 @@ import { ProfileForm } from "./ProfileForm";
 import { BrandForm } from "./BrandForm";
 import { NotificationsForm } from "./NotificationsForm";
 import { DataExport, type ExportInfo } from "./DataExport";
+import { DeleteAccount } from "./DeleteAccount";
 import { revokeSession, signOutOtherSessions, removeTotp } from "@/lib/account/actions";
 import { TotpSetup } from "./TotpSetup";
 import { TelegramConnect } from "./TelegramConnect";
@@ -315,6 +316,13 @@ export default async function SettingsPage() {
                       }
                     : null
                 }
+              />
+            </Card>
+            <Card title="Delete your account">
+              <DeleteAccount
+                email={user.email ?? ""}
+                hasTotp={Boolean(totp)}
+                paid={Boolean(usage?.billing && usage.billing.status !== "canceled")}
               />
             </Card>
           </Section>

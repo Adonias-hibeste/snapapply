@@ -3,6 +3,59 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      account_deletion_codes: {
+        Row: {
+          code_hash: string;
+          expires_at: string;
+          sent_in_window: number;
+          tries: number;
+          user_id: string;
+          window_started_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code_hash: string;
+          expires_at: string;
+          sent_in_window?: number;
+          tries?: number;
+          user_id: string;
+          window_started_at?: string;
+        };
+        Update: {
+          code_hash?: string;
+          expires_at?: string;
+          sent_in_window?: number;
+          tries?: number;
+          user_id?: string;
+          window_started_at?: string;
+        };
+        Relationships: [];
+      };
+      account_deletions: {
+        Row: {
+          deleted_at: string;
+          files: number;
+          had_subscription: boolean;
+          id: string;
+          workspaces: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          deleted_at?: string;
+          files: number;
+          had_subscription: boolean;
+          id?: string;
+          workspaces: number;
+        };
+        Update: {
+          deleted_at?: string;
+          files?: number;
+          had_subscription?: boolean;
+          id?: string;
+          workspaces?: number;
+        };
+        Relationships: [];
+      };
       ai_runs: {
         Row: {
           cost_micro_usd: number;
@@ -2083,6 +2136,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      account_deletion_plan: { Args: { p_user_id: string }; Returns: Json };
       add_deal_document: {
         Args: {
           p_application_id: string;
@@ -2106,6 +2160,7 @@ export type Database = {
         };
         Returns: string;
       };
+      check_deletion_code: { Args: { p_code_hash: string }; Returns: string };
       client_accept_deal: {
         Args: {
           p_addons: string[];
@@ -2179,6 +2234,10 @@ export type Database = {
       deal_signed_pdf: { Args: { p_token_hash: string }; Returns: string };
       deal_signed_record: { Args: { p_token_hash: string }; Returns: Json };
       deal_view: { Args: { p_token_hash: string }; Returns: Json };
+      finish_account_deletion: {
+        Args: { p_files: number; p_had_subscription: boolean; p_user_id: string };
+        Returns: number;
+      };
       finish_email_send: {
         Args: { p_error?: string; p_provider_id: string; p_send_id: string };
         Returns: undefined;
@@ -2251,6 +2310,7 @@ export type Database = {
         Returns: string;
       };
       request_data_export: { Args: { p_workspace_id: string }; Returns: string };
+      request_deletion_code: { Args: { p_code_hash: string }; Returns: undefined };
       resolve_deal_comment: {
         Args: { p_comment_id: string; p_resolved: boolean };
         Returns: undefined;

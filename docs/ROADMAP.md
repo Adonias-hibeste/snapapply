@@ -136,7 +136,8 @@ Steps (order and limits chosen 2026-12-12, D76):
 4. Data export: everything in the workspace as a downloadable archive, made by the worker. Built
    (D80): zip of all workspace tables, files and signed PDFs, seven days, bell when ready.
 5. Account deletion: rows, storage files and the sign-in, after a typed confirmation and a fresh
-   second factor; an active subscription is cancelled first.
+   second factor; an active subscription is cancelled first. Built (D81): emailed code when there
+   is no authenticator app, deletion stops if billing can't be cancelled.
 6. Privacy policy page and the list of providers that process content.
 
 ## Milestone 7: hardening and launch

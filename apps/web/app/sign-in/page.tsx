@@ -13,9 +13,9 @@ const ERRORS: Record<string, string> = {
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; next?: string }>;
+  searchParams: Promise<{ error?: string; next?: string; deleted?: string }>;
 }) {
-  const [{ error, next }, google] = await Promise.all([searchParams, googleEnabled()]);
+  const [{ error, next, deleted }, google] = await Promise.all([searchParams, googleEnabled()]);
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-10">
       <div className="w-full max-w-sm">
@@ -24,6 +24,11 @@ export default async function SignInPage({
           <h1 className="mt-5 text-title font-semibold tracking-[-0.02em]">Sign in to Applyvue</h1>
           <p className="mt-1 text-small text-muted">Sounds like you. Backed by your proof.</p>
         </div>
+        {deleted === "1" && (
+          <p role="status" className="mt-6 rounded-card border border-border p-3 text-small">
+            Your account and everything in it were deleted. Thank you for trying Applyvue.
+          </p>
+        )}
         <SignInForm
           next={next ?? "/app"}
           google={google}
