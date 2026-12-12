@@ -3,6 +3,7 @@
 // AI on the deal pack (M5 step 5). The browser sends what it shows now (it may be ahead of the
 // last autosave); the answer is a list of operations only. The browser previews them with the
 // same core code and applies the ones the user accepts, so nothing changes without review.
+import { countAiEdit } from "@/lib/plans";
 import { OpenRouterProvider } from "@applyvue/ai/openrouter";
 import { AiError, type AiProvider } from "@applyvue/ai/provider";
 import {
@@ -137,6 +138,8 @@ export async function askDealAi(
   }
 
   const banned = await bannedPhrases(supabase, workspaceId);
+  const limit = await countAiEdit(supabase, workspaceId);
+  if (limit) return limit;
   const { provider: p, model } = provider();
   const deps = { provider: p, model, banned };
   const started = Date.now();
@@ -216,6 +219,8 @@ export async function explainDealClause(
   }
 
   const banned = await bannedPhrases(supabase, workspaceId);
+  const limit = await countAiEdit(supabase, workspaceId);
+  if (limit) return limit;
   const { provider: p, model } = provider();
   const started = Date.now();
   try {
@@ -321,6 +326,8 @@ export async function applyCommentWithAi(
   if (!comment) return { ok: false, error: "That comment no longer exists." };
 
   const banned = await bannedPhrases(supabase, gate.workspaceId);
+  const limit = await countAiEdit(supabase, gate.workspaceId);
+  if (limit) return limit;
   const { provider: p, model } = provider();
   const started = Date.now();
   try {
@@ -379,6 +386,8 @@ export async function summarizeComments(applicationId: string): Promise<SummaryA
   if (!rows?.length) return { ok: false, error: "There are no open comments to summarise." };
 
   const banned = await bannedPhrases(supabase, gate.workspaceId);
+  const limit = await countAiEdit(supabase, gate.workspaceId);
+  if (limit) return limit;
   const { provider: p, model } = provider();
   const started = Date.now();
   try {

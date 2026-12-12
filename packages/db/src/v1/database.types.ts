@@ -1548,6 +1548,39 @@ export type Database = {
           },
         ];
       };
+      subscriptions: {
+        Row: {
+          current_period_end: string | null;
+          plan: Database["public"]["Enums"]["plan_name"];
+          status: string;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          current_period_end?: string | null;
+          plan?: Database["public"]["Enums"]["plan_name"];
+          status?: string;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          current_period_end?: string | null;
+          plan?: Database["public"]["Enums"]["plan_name"];
+          status?: string;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: true;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       suggestions: {
         Row: {
           created_at: string;
@@ -1709,6 +1742,36 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "applications";
             referencedColumns: ["workspace_id", "id"];
+          },
+        ];
+      };
+      usage_counters: {
+        Row: {
+          metric: Database["public"]["Enums"]["usage_metric"];
+          period: string;
+          used: number;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          metric: Database["public"]["Enums"]["usage_metric"];
+          period: string;
+          used?: number;
+          workspace_id: string;
+        };
+        Update: {
+          metric?: Database["public"]["Enums"]["usage_metric"];
+          period?: string;
+          used?: number;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "usage_counters_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -2056,6 +2119,7 @@ export type Database = {
       move_followup: { Args: { due: string; followup_id: string }; Returns: undefined };
       my_signed_pdf: { Args: { p_send_id: string }; Returns: string };
       my_signed_record: { Args: { p_send_id: string }; Returns: Json };
+      my_usage: { Args: { p_workspace_id: string }; Returns: Json };
       proof_page: { Args: { p_token_hash: string }; Returns: Json };
       publish_deal: {
         Args: {
@@ -2194,6 +2258,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      use_quota: {
+        Args: { p_metric: Database["public"]["Enums"]["usage_metric"]; p_workspace_id: string };
+        Returns: boolean;
+      };
     };
     Enums: {
       application_stage: "drafted" | "sent" | "viewed" | "replied" | "interview" | "won" | "lost";
@@ -2221,9 +2289,11 @@ export type Database = {
         | "deal_accepted"
         | "deal_signed"
         | "deal_expired";
+      plan_name: "free" | "pro";
       proof_status: "draft" | "ready";
       share_scope: "view" | "comment" | "sign";
       signer_party: "client" | "freelancer";
+      usage_metric: "draft" | "ai_edit" | "job_read" | "deal_share";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -2361,9 +2431,11 @@ export const Constants = {
         "deal_signed",
         "deal_expired",
       ],
+      plan_name: ["free", "pro"],
       proof_status: ["draft", "ready"],
       share_scope: ["view", "comment", "sign"],
       signer_party: ["client", "freelancer"],
+      usage_metric: ["draft", "ai_edit", "job_read", "deal_share"],
     },
   },
 } as const;

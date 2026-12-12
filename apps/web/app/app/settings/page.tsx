@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Card } from "@applyvue/ui/Card";
-import { requireUser } from "@/lib/auth/session";
+import { requireWorkspace } from "@/lib/library/workspace";
+import { loadUsage } from "@/lib/plans";
+import { PlanCard } from "@/components/plans/PlanCard";
 import { revokeSession, signOutOtherSessions, removeTotp } from "@/lib/account/actions";
 import { TotpSetup } from "./TotpSetup";
 import { TelegramConnect } from "./TelegramConnect";
@@ -36,8 +38,8 @@ function device(ua: string | null): string {
 const when = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
 export default async function SettingsPage() {
-  const { supabase, user } = await requireUser();
-  const [{ data: sessions }, { data: factors }, { count: linked }, { data: settings }] =
+  const { supabase, user, workspaceId } = await requireWorkspace();
+  const [{ data: sessions }, { data: factors }, { count: linked }, { data: settings }, usage] =
     await Promise.all([
       supabase.rpc("list_my_sessions"),
       supabase.auth.mfa.listFactors(),
@@ -50,6 +52,7 @@ export default async function SettingsPage() {
         .select("followup_days, connection_note_limit, default_tone, reminder_email")
         .limit(1)
         .maybeSingle(),
+      loadUsage(supabase, workspaceId),
     ]);
   // `totp` lists verified factors only.
   const totp = factors?.totp[0];
@@ -63,6 +66,12 @@ export default async function SettingsPage() {
           Signed in as <span className="text-text">{user.email}</span>
         </p>
       </Card>
+
+      {usage && (
+        <section id="plan" className="scroll-mt-6">
+          <PlanCard usage={usage} />
+        </section>
+      )}
 
       {settings && (
         <Card title="Drafts and follow-ups">

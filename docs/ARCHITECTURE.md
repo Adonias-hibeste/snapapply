@@ -766,6 +766,14 @@ profile the files' style is used, as before.
   `set_deal_link_expiry`, `share_links.expiry_notified_at` and `app.notify_expired_deal_links`
   (worker queue `deal-links-expire`, every 15 minutes). Web: `DealLinkExpiry` on the share card;
   deal notices link to the deal pack.
+- **Plans and usage (M6 step 1, built, D76, D77).** Migration `20261212000800`: enums
+  `plan_name`, `usage_metric`; tables `subscriptions` (service key writes) and `usage_counters`
+  (workspace, month, metric); `app.workspace_plan`, `app.plan_limit`, `app.use_quota`,
+  `app.release_quota`, `app.require_quota`; triggers on `applications.draft_status`,
+  `jobs.capture_status` and `deal_sends` insert; `public.use_quota` (web, bot) and
+  `public.my_usage`. Core `plans.ts` reads and words them; web `lib/plans.ts`
+  (`countAiEdit`, `blockedBy`, `loadUsage`), `components/plans/PlanCard.tsx`, `PlansLink`; bot
+  `Repository.useQuota` and `Intake` `quota`.
 
 ## Integrations
 

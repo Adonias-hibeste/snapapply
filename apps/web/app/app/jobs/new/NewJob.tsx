@@ -1,5 +1,6 @@
 "use client";
 
+import { PlansLink } from "@/components/PlansLink";
 import { startTransition, useActionState, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { Button } from "@applyvue/ui/Button";
@@ -145,7 +146,7 @@ export function NewJob() {
 
       {state.status === "error" && (
         <p role="alert" className="text-small text-danger">
-          {state.message}
+          {state.message} {state.upgrade && <PlansLink />}
         </p>
       )}
       <Button

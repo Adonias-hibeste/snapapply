@@ -1,4 +1,5 @@
 import { InlineKeyboard } from "grammy";
+import { USED_UP } from "./planLimit.js";
 import type { Logger } from "pino";
 import { channelFromNote } from "@applyvue/core/pipeline/channel";
 import { buildChecklist } from "@applyvue/core/pipeline/checklist";
@@ -243,6 +244,10 @@ export class Drafting {
     const profile = await store.load();
     if (profile.profile.facts.length === 0) {
       await status.finish("I have no confirmed facts about you yet. Check /profile.");
+      return;
+    }
+    if (repo.useQuota && !(await repo.useQuota("draft"))) {
+      await status.finish(USED_UP("drafts"));
       return;
     }
     await status.stage("write");

@@ -1,5 +1,6 @@
 "use server";
 
+import { blockedBy } from "@/lib/plans";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "../auth/session";
 import type { ActionResult } from "./actions";
@@ -97,7 +98,16 @@ export async function requestFollowupDraft(applicationId: string): Promise<Actio
     .in("stage", ["sent", "viewed"])
     .or("draft_status.is.null,draft_status.in.(done,failed)")
     .select("id");
-  if (error) return { ok: false, error: "Couldn't ask for a follow-up. Try again." };
+  if (error) {
+    const { data: app } = await supabase
+      .from("applications")
+      .select("workspace_id")
+      .eq("id", applicationId)
+      .maybeSingle();
+    const limit = app ? await blockedBy(supabase, app.workspace_id, error) : null;
+    if (limit) return { ok: false, error: limit.error };
+    return { ok: false, error: "Couldn't ask for a follow-up. Try again." };
+  }
   if (!data.length)
     return { ok: false, error: "A draft is already being written, or this isn't sent yet." };
   refresh(applicationId);

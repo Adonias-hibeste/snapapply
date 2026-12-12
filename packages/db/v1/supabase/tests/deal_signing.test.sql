@@ -9,6 +9,8 @@ insert into auth.users (id, email, aud, role) values
   ('aaaaaaaa-0000-4000-8000-000000000031', 'ada.sign@pgtap.invalid', 'authenticated', 'authenticated'),
   ('bbbbbbbb-0000-4000-8000-000000000031', 'ben.sign@pgtap.invalid', 'authenticated', 'authenticated');
 select workspace_id as ws_a from public.members where user_id = 'aaaaaaaa-0000-4000-8000-000000000031' \gset
+-- Contracts are signed online on Pro (M6).
+insert into public.subscriptions (workspace_id, plan) values (:'ws_a', 'pro');
 insert into public.jobs (id, workspace_id, source, title, company) values
   ('aaaaaaaa-2000-4000-8000-000000000031', :'ws_a', 'web_text', 'Booking app', 'Acme');
 insert into public.applications (id, workspace_id, job_id) values

@@ -476,6 +476,15 @@ export class V1Repository implements Repository {
     }
   }
 
+  async useQuota(metric: "draft" | "job_read"): Promise<boolean> {
+    const { data, error } = await this.db.rpc("use_quota", {
+      p_workspace_id: this.ws,
+      p_metric: metric,
+    });
+    check("count plan use", error);
+    return data === true;
+  }
+
   async recordAiCall(call: AiCall): Promise<void> {
     const { error } = await this.db.from("ai_runs").insert({
       workspace_id: this.ws,
@@ -586,6 +595,11 @@ export class LinkedRepository implements Repository {
   }
   async recordAiCall(call: AiCall) {
     return (await this.current()).recordAiCall(call);
+  }
+  async useQuota(metric: "draft" | "job_read") {
+    // Before the chat is linked the old repository answers, which has no plans.
+    const repo = await this.current();
+    return repo.useQuota ? repo.useQuota(metric) : true;
   }
   async costSince(since: Date) {
     return (await this.current()).costSince(since);

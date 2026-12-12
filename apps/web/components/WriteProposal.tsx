@@ -1,5 +1,6 @@
 "use client";
 
+import { PlansLink } from "@/components/PlansLink";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, PenLine, TriangleAlert } from "lucide-react";
@@ -34,6 +35,7 @@ export function WriteProposal({
   const router = useRouter();
   const [pending, start] = useTransition();
   const [problem, setProblem] = useState<string | null>(null);
+  const [upgrade, setUpgrade] = useState(false);
   const [target, setTarget] = useState(channel in CHANNELS ? channel : "email");
   const [instruction, setInstruction] = useState("");
   const writing = status === "pending" || status === "drafting";
@@ -68,8 +70,10 @@ export function WriteProposal({
           setProblem(null);
           start(async () => {
             const res = await requestDraft(applicationId, target, instruction);
-            if (!res.ok) setProblem(res.error);
-            else {
+            if (!res.ok) {
+              setProblem(res.error);
+              setUpgrade("upgrade" in res);
+            } else {
               setInstruction("");
               router.refresh();
             }
@@ -118,7 +122,7 @@ export function WriteProposal({
         </div>
         {problem && (
           <p className="text-small text-danger" role="alert">
-            {problem}
+            {problem} {upgrade && <PlansLink />}
           </p>
         )}
         <Button

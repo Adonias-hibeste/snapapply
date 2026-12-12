@@ -13,6 +13,7 @@ import {
   type CaptureState,
 } from "@/lib/capture/actions";
 import { CHANNELS } from "@/lib/stages";
+import { PlansLink } from "@/components/PlansLink";
 
 export interface ReviewJob {
   id: string;
@@ -112,6 +113,7 @@ export function Review({ job }: { job: ReviewJob }) {
     { status: "idle" },
   );
   const [retrying, startRetry] = useTransition();
+  const [retryError, setRetryError] = useState<{ error: string; upgrade: boolean } | null>(null);
   const reading = job.status === "pending" || job.status === "reading";
 
   // While the worker reads, the page checks again every two seconds.
@@ -157,7 +159,7 @@ export function Review({ job }: { job: ReviewJob }) {
             disabled={retrying}
             onClick={() => {
               startRetry(async () => {
-                await readCaptureAgain(job.id);
+                setRetryError(await readCaptureAgain(job.id));
                 router.refresh();
               });
             }}
@@ -166,6 +168,11 @@ export function Review({ job }: { job: ReviewJob }) {
           </Button>
           <Discard id={job.id} />
         </div>
+        {retryError && (
+          <p role="alert" className="text-small text-danger">
+            {retryError.error} {retryError.upgrade && <PlansLink />}
+          </p>
+        )}
       </div>
     );
   }

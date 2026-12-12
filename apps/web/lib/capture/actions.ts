@@ -1,5 +1,6 @@
 "use server";
 
+import { blockedBy } from "@/lib/plans";
 import { parseBudget } from "@applyvue/core/budget";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -17,7 +18,8 @@ import { field } from "../form";
 import { requireWorkspace } from "../library/workspace";
 import { prepareImage } from "../uploads";
 
-export type CaptureState = { status: "idle" } | { status: "error"; message: string };
+export type CaptureState =
+  { status: "idle" } | { status: "error"; message: string; upgrade?: boolean };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_TEXT = 30_000;
@@ -89,22 +91,38 @@ export async function captureJob(_prev: CaptureState, form: FormData): Promise<C
   });
   if (error) {
     if (paths.length) await supabase.storage.from("captures").remove(paths);
+    const limit = await blockedBy(supabase, workspaceId, error);
+    if (limit) return { status: "error", message: limit.error, upgrade: true };
     return fail("Couldn't save that. Try again.");
   }
   revalidatePath("/app");
   redirect(`/app/jobs/${jobId}`);
 }
 
-/** Reads a capture again, after a failure. */
-export async function readCaptureAgain(jobId: string): Promise<void> {
-  if (!UUID.test(jobId)) return;
+/** Reads a capture again, after a failure. Returns why not when a plan limit stops it. */
+export async function readCaptureAgain(
+  jobId: string,
+): Promise<{ error: string; upgrade: boolean } | null> {
+  if (!UUID.test(jobId)) return null;
   const { supabase } = await requireUser();
-  await supabase
+  const { error } = await supabase
     .from("jobs")
     .update({ capture_status: "pending", capture_error: null })
     .eq("id", jobId)
     .in("capture_status", ["failed", "done"]);
+  if (error) {
+    const { data: job } = await supabase
+      .from("jobs")
+      .select("workspace_id")
+      .eq("id", jobId)
+      .maybeSingle();
+    const limit = job ? await blockedBy(supabase, job.workspace_id, error) : null;
+    return limit
+      ? { error: limit.error, upgrade: true }
+      : { error: "Couldn't read it again. Try again.", upgrade: false };
+  }
   revalidatePath(`/app/jobs/${jobId}`);
+  return null;
 }
 
 /** Throws a capture away with its screenshots. Jobs already in the tracker are kept. */

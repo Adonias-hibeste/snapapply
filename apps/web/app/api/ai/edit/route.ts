@@ -11,6 +11,7 @@ import {
   quickEditsLastHour,
   recordQuickEdit,
 } from "@/lib/ai/quickEdit";
+import { countAiEdit } from "@/lib/plans";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,8 @@ export async function POST(request: Request): Promise<Response> {
   if ((await quickEditsLastHour(supabase, workspaceId)) >= QUICK_EDITS_PER_HOUR) {
     return json(429, "That's a lot of edits this hour. Try again in a few minutes.");
   }
+  const limit = await countAiEdit(supabase, workspaceId);
+  if (limit) return Response.json({ error: limit.error, upgrade: true }, { status: 402 });
 
   const banned = await bannedPhrases(supabase, workspaceId);
   const { provider, model } = editProvider();

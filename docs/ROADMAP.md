@@ -123,7 +123,9 @@ diff in under 4 s at p50.
 Steps (order and limits chosen 2026-12-12, D76):
 
 1. Plans and usage: Free and Pro, monthly usage counters, limits enforced on the server before AI
-   work is queued, "used X of Y" and an upgrade prompt when a limit is hit.
+   work is queued, "used X of Y" and an upgrade prompt when a limit is hit. Built (D77): limits in
+   the database, counted by triggers and `use_quota()`, plan card in Settings, "See plans" on
+   refusals, contracts left out of Free shares.
 2. Paddle sandbox: checkout (monthly and yearly), webhooks with signature checks, subscription
    state, manage or cancel. Needs a free Paddle sandbox account from the owner.
 3. Settings in one place: account, plan and billing, drafts and follow-ups, notifications,

@@ -110,6 +110,7 @@ export function buildApp(env: Env, logger: Logger): App {
     model: env.MODEL_EXTRACT,
     download: telegramDownloader(new Api(env.TELEGRAM_BOT_TOKEN), env.TELEGRAM_BOT_TOKEN),
     logger,
+    quota: () => repo.useQuota?.("job_read") ?? Promise.resolve(true),
   });
   const profiles = new ProfileCommands({
     store,

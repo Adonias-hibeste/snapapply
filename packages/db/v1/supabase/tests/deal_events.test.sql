@@ -8,6 +8,8 @@ select plan(18);
 insert into auth.users (id, email, aud, role) values
   ('aaaaaaaa-0000-4000-8000-000000000034', 'ada.ev@pgtap.invalid', 'authenticated', 'authenticated');
 select workspace_id as ws from public.members where user_id = 'aaaaaaaa-0000-4000-8000-000000000034' \gset
+-- Contracts are signed online on Pro (M6).
+insert into public.subscriptions (workspace_id, plan) values (:'ws', 'pro');
 insert into public.jobs (id, workspace_id, source, title, company) values
   ('aaaaaaaa-2000-4000-8000-000000000034', :'ws', 'web_text', 'Booking app', 'Acme'),
   ('aaaaaaaa-2100-4000-8000-000000000034', :'ws', 'web_text', 'Shop site', 'Bolt');

@@ -3,6 +3,7 @@
 // Sharing a deal pack with the client (M5 step 7). The deal and documents are read back from
 // the database (what autosave stored), checked like a send, and saved as the client's newest
 // version. A deal that doesn't add up, or has "[ADD: …]" values left, is not shared.
+import { blockedBy, loadUsage, type Blocked } from "@/lib/plans";
 import { revalidatePath } from "next/cache";
 import { check } from "@applyvue/core/deal/checker";
 import { dealSchema } from "@applyvue/core/deal/deal";
@@ -29,7 +30,8 @@ const TITLES: Record<DealDocKind, string> = {
   contract: "Contract",
 };
 
-export type ShareResult = { ok: true; n: number } | { ok: false; error: string };
+export type ShareResult =
+  { ok: true; n: number; contractLeftOut?: boolean } | { ok: false; error: string } | Blocked;
 
 export async function shareDeal(applicationId: string): Promise<ShareResult> {
   if (!UUID.test(applicationId)) return { ok: false, error: "This deal pack no longer exists." };
@@ -37,7 +39,7 @@ export async function shareDeal(applicationId: string): Promise<ShareResult> {
   const [{ data: pack }, { data: docs }] = await Promise.all([
     supabase
       .from("deal_packs")
-      .select("theme, data")
+      .select("workspace_id, theme, data")
       .eq("application_id", applicationId)
       .maybeSingle(),
     supabase
@@ -68,6 +70,12 @@ export async function shareDeal(applicationId: string): Promise<ShareResult> {
     }
     documents[kind] = content.data;
   }
+  // Contracts are signed online, which is Pro: on Free the budget and timeline go without it.
+  let contractLeftOut = false;
+  if (documents.contract && !(await loadUsage(supabase, pack.workspace_id))?.esign) {
+    delete documents.contract;
+    contractLeftOut = true;
+  }
   if (!Object.keys(documents).length) return { ok: false, error: "There is nothing to share yet." };
 
   // Used only if there is no live link yet; the database keeps the one that exists.
@@ -80,9 +88,16 @@ export async function shareDeal(applicationId: string): Promise<ShareResult> {
     p_data: dealToJson(deal.data) as Json,
     p_documents: documents as unknown as Json,
   });
-  if (error) return { ok: false, error: "Couldn't share it. Try again." };
+  if (error) {
+    return (
+      (await blockedBy(supabase, pack.workspace_id, error)) ?? {
+        ok: false,
+        error: "Couldn't share it. Try again.",
+      }
+    );
+  }
   revalidatePath(`/app/applications/${applicationId}/deal`);
-  return { ok: true, n: Number((data as { n?: unknown } | null)?.n ?? 1) };
+  return { ok: true, n: Number((data as { n?: unknown } | null)?.n ?? 1), contractLeftOut };
 }
 
 /** Turns the client's link off. Sharing again later makes a new address. */

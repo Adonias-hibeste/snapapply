@@ -94,4 +94,9 @@ export interface Repository {
   updateSettings(patch: Partial<Settings>): Promise<void>;
   recordAiCall(call: AiCall): Promise<void>;
   costSince(since: Date): Promise<number>;
+  /**
+   * Counts one draft or job read against the workspace's monthly plan limit before the AI runs
+   * (M6). False when used up. Only the v1 repository has plans; the others leave it out.
+   */
+  useQuota?(metric: "draft" | "job_read"): Promise<boolean>;
 }

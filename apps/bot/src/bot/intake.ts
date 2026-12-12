@@ -1,4 +1,5 @@
 import type { Logger } from "pino";
+import { USED_UP } from "./planLimit.js";
 import { InlineKeyboard } from "grammy";
 import { AiError, type AiProvider, type ImageInput, type Usage } from "@applyvue/ai/provider";
 import { applyAnswer, questionsFor, type Question } from "@applyvue/ai/pipeline/clarify";
@@ -60,6 +61,8 @@ export interface IntakeDeps {
   next: Followups;
   logger: Logger;
   delayMs?: number;
+  /** Counts a job read against the plan (M6); false when this month's reads are used up. */
+  quota?: () => Promise<boolean>;
 }
 
 export class Intake {
@@ -194,6 +197,10 @@ export class Intake {
     this.pending = null;
     const status = new Status(reply);
     const isRequest = Boolean(input.text && input.text.length < MIN_POST_LENGTH);
+    if (this.deps.quota && !(await this.deps.quota())) {
+      await status.finish(USED_UP("job reads"));
+      return;
+    }
     await status.stage(isRequest ? "request" : "read");
     const result = await extractJob(this.deps.provider, this.deps.model, input);
     // A screenshot of anything with a caption is a request for a message, whatever it shows.

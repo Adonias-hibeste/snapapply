@@ -1,5 +1,6 @@
 "use client";
 
+import { PlansLink } from "@/components/PlansLink";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, ExternalLink, Send } from "lucide-react";
@@ -40,7 +41,9 @@ export function DealShareCard({
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; text: string; upgrade?: boolean } | null>(
+    null,
+  );
   const latest = share?.sends[0];
   // The newest version the client accepted, if a later one has been shared since.
   const earlier = share?.sends.find((x) => x.acceptedAt);
@@ -55,8 +58,14 @@ export function DealShareCard({
       const r = await shareDeal(applicationId);
       setMessage(
         r.ok
-          ? { ok: true, text: `Version ${String(r.n)} is on the client's page.` }
-          : { ok: false, text: r.error },
+          ? {
+              ok: true,
+              text: r.contractLeftOut
+                ? `Version ${String(r.n)} is on the client's page, without the contract: signing online is part of Pro. You can download the contract as Word.`
+                : `Version ${String(r.n)} is on the client's page.`,
+              upgrade: r.contractLeftOut === true,
+            }
+          : { ok: false, text: r.error, upgrade: "upgrade" in r },
       );
       if (r.ok) router.refresh();
     });
@@ -144,7 +153,7 @@ export function DealShareCard({
             role={message.ok ? "status" : "alert"}
             className={message.ok ? "text-muted" : "text-danger"}
           >
-            {message.text}
+            {message.text} {message.upgrade && <PlansLink />}
           </p>
         )}
 

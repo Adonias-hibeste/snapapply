@@ -59,7 +59,11 @@ function answerFor(schemaName: string, job: JobExtraction): unknown {
   return job;
 }
 
-function setup(job: JobExtraction | Error = testJob(), profileDir = "profile.example") {
+function setup(
+  job: JobExtraction | Error = testJob(),
+  profileDir = "profile.example",
+  quota: { read?: boolean; draft?: boolean } = {},
+) {
   const sent: string[] = [];
   const generate = vi.fn((request: { schemaName: string; text: string }) =>
     job instanceof Error
@@ -75,6 +79,8 @@ function setup(job: JobExtraction | Error = testJob(), profileDir = "profile.exa
   const logger = pino({ level: "silent" });
   const keyboards: string[][] = [];
   const repo = new MemoryRepository();
+  // Plan limits (M6): the v1 repository counts; here a test can say a limit is used up.
+  if (quota.draft === false) Object.assign(repo, { useQuota: () => Promise.resolve(false) });
   const ai = { generateStructured: generate } as unknown as AiProvider;
   const drafting = new Drafting({
     ai: { provider: ai, draftModel: "d", checkModel: "c" },
@@ -90,6 +96,7 @@ function setup(job: JobExtraction | Error = testJob(), profileDir = "profile.exa
     download,
     logger,
     delayMs: 10_000,
+    ...(quota.read === false ? { quota: () => Promise.resolve(false) } : {}),
   });
   const profiles = new ProfileCommands({
     store: new ProfileStore(new FileDocs(profileDir)),
@@ -247,6 +254,28 @@ describe("job intake", () => {
     await bot.handleUpdate(update(OWNER, { text: "hello" }));
     await intake.idle();
     expect(sent.at(-1)).toContain("find a job post or a request");
+  });
+
+  it("stops before reading when this month's job reads are used up", async () => {
+    const { bot, intake, sent, generate } = setup(testJob(), "profile.example", { read: false });
+    await bot.handleUpdate(update(OWNER, { text: POST }));
+    await intake.idle();
+    expect(sent.at(-1)).toContain("You've used this month's job reads");
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it("reads but does not draft when this month's drafts are used up", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "snap-quota-"));
+    await writeFile(join(dir, "me.md"), "## Skills\n- RAG\n");
+    await writeFile(join(dir, "style.md"), "## Samples\n\n## Style guide\n");
+    const { bot, intake, sent, generate } = setup(testJob(), dir, { draft: false });
+    await bot.handleUpdate(update(OWNER, { text: POST }));
+    await intake.idle();
+    expect(sent.at(-1)).toContain("You've used this month's drafts");
+    expect(extractions(generate)).toBe(1);
+    expect(generate.mock.calls.every(([request]) => request.schemaName === "job_extraction")).toBe(
+      true,
+    );
   });
 
   it("tells the owner when the model call fails", async () => {
