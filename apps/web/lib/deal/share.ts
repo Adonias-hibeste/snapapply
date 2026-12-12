@@ -224,3 +224,37 @@ export async function retrySignedPdf(
   revalidatePath(`/app/applications/${applicationId}/deal`);
   return { ok: true };
 }
+
+/**
+ * Sets or clears the deal link's end date (M5 step 12). `date` is YYYY-MM-DD; the link works
+ * until the end of that day in the user's time zone offset given in minutes.
+ */
+export async function setDealLinkExpiry(
+  applicationId: string,
+  date: string | null,
+  offsetMinutes: number,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!UUID.test(applicationId)) return { ok: false, error: "This deal no longer exists." };
+  let at: string | null = null;
+  if (date !== null) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isInteger(offsetMinutes)) {
+      return { ok: false, error: "Pick a date." };
+    }
+    // 23:59:59 local time on that day, as UTC. getTimezoneOffset is minutes behind UTC.
+    const end = new Date(`${date}T23:59:59Z`).getTime() + offsetMinutes * 60_000;
+    if (Number.isNaN(end)) return { ok: false, error: "Pick a date." };
+    at = new Date(end).toISOString();
+  }
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("set_deal_link_expiry", {
+    p_application_id: applicationId,
+    // The generated types say string; null clears the date.
+    p_expires_at: at as string,
+  });
+  if (error) {
+    if (error.code === "22023") return { ok: false, error: "Pick a date within the next year." };
+    return { ok: false, error: "That didn't work. Try again." };
+  }
+  revalidatePath(`/app/applications/${applicationId}/deal`);
+  return { ok: true };
+}

@@ -36,6 +36,7 @@ export const QUEUES = {
   buildVoice: "build-voice",
   scanSigned: "signed-scan",
   finishSigned: "signed-finish",
+  expireDealLinks: "deal-links-expire",
 } as const;
 
 export interface WorkerOptions {
@@ -476,6 +477,16 @@ async function startSigned(
       [signing.renderer !== undefined, signing.mailer !== undefined],
     );
     for (const row of waiting) await queue(row.id);
+  });
+
+  // Every 15 minutes: deal links whose end date passed unanswered are told to the user once.
+  await boss.createQueue(QUEUES.expireDealLinks, { policy: "exclusive" });
+  await boss.schedule(QUEUES.expireDealLinks, "*/15 * * * *");
+  await boss.work(QUEUES.expireDealLinks, async () => {
+    const [row] = await db.query<{ told: number }>(
+      "select app.notify_expired_deal_links() as told",
+    );
+    if (row?.told) logger.info({ told: row.told }, "expired deal links");
   });
 
   return (id) => {

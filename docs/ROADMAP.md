@@ -106,7 +106,8 @@ The largest milestone; built in this order so each part is usable on its own.
 11. PDF from Chromium in the worker, DOCX for contracts. Built (D74): signed PDF of the frozen HTML
     and the certificate, hashed in Postgres, emailed to both; Word for every deal document.
 12. Events (viewed, commented, add-on changed, accepted, signed, expired) notify the user and move
-    the stage.
+    the stage. Built (D75): bell notices by trigger, grouped comments and add-ons, Replied and Won
+    moves (never out of Lost), optional link end date with an expiry notice.
 
 Exit: the full end-to-end test from deal pack to signed PDF passes; cross-document edits show a
 diff in under 4 s at p50.

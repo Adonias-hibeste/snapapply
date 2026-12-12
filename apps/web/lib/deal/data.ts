@@ -96,6 +96,8 @@ export interface DealShare {
   linkId: string;
   url: string;
   views: number;
+  /** The link's end date, if the user set one (M5 step 12). */
+  expiresAt: string | null;
   sends: DealSendInfo[];
   comments: DealComment[];
 }
@@ -115,7 +117,7 @@ function addonLabels(data: unknown): Record<string, string> {
 async function getDealShare(db: Db, applicationId: string): Promise<DealShare | null> {
   const { data: link } = await db
     .from("share_links")
-    .select("id, views(visits)")
+    .select("id, expires_at, views(visits)")
     .eq("application_id", applicationId)
     .eq("kind", "deal")
     .is("revoked_at", null)
@@ -133,6 +135,7 @@ async function getDealShare(db: Db, applicationId: string): Promise<DealShare | 
     linkId: link.id,
     url: dealUrl(link.id),
     views: link.views.reduce((s, v) => s + v.visits, 0),
+    expiresAt: link.expires_at,
     sends: rows.map((r) => ({
       id: r.id,
       n: r.n,

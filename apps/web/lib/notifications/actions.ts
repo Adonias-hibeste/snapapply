@@ -13,8 +13,11 @@ export interface Notice {
   read: boolean;
 }
 
-/** Where a notification leads: the application, else the job's check page. */
-function href(n: { application_id: string | null; job_id: string | null }): string {
+/** Where a notification leads: the deal pack for deal events, the application, else the job. */
+function href(n: { kind: string; application_id: string | null; job_id: string | null }): string {
+  if (n.application_id && n.kind.startsWith("deal_")) {
+    return `/app/applications/${n.application_id}/deal`;
+  }
   if (n.application_id) return `/app/applications/${n.application_id}`;
   if (n.job_id) return `/app/jobs/${n.job_id}`;
   return "/app";

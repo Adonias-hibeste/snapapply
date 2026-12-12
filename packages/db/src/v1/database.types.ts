@@ -1461,6 +1461,7 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           expires_at: string | null;
+          expiry_notified_at: string | null;
           id: string;
           kind: string;
           project_ids: string[];
@@ -1475,6 +1476,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           expires_at?: string | null;
+          expiry_notified_at?: string | null;
           id?: string;
           kind?: string;
           project_ids?: string[];
@@ -1488,6 +1490,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           expires_at?: string | null;
+          expiry_notified_at?: string | null;
           id?: string;
           kind?: string;
           project_ids?: string[];
@@ -2123,6 +2126,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_deal_link_expiry: {
+        Args: { p_application_id: string; p_expires_at: string };
+        Returns: undefined;
+      };
       set_proof_projects: {
         Args: { p_link_id: string; p_project_ids: string[] };
         Returns: undefined;
@@ -2207,7 +2214,13 @@ export type Database = {
         | "draft_ready"
         | "draft_failed"
         | "job_read"
-        | "job_failed";
+        | "job_failed"
+        | "deal_viewed"
+        | "deal_commented"
+        | "deal_addons"
+        | "deal_accepted"
+        | "deal_signed"
+        | "deal_expired";
       proof_status: "draft" | "ready";
       share_scope: "view" | "comment" | "sign";
       signer_party: "client" | "freelancer";
@@ -2341,6 +2354,12 @@ export const Constants = {
         "draft_failed",
         "job_read",
         "job_failed",
+        "deal_viewed",
+        "deal_commented",
+        "deal_addons",
+        "deal_accepted",
+        "deal_signed",
+        "deal_expired",
       ],
       proof_status: ["draft", "ready"],
       share_scope: ["view", "comment", "sign"],

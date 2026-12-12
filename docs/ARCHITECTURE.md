@@ -758,6 +758,14 @@ profile the files' style is used, as before.
   Core: `deal/signed.ts` (record parsing, `signedCopyMails`), `deal/docx.ts` (`documentDocx`),
   `tableData` in `deal/render.ts`. Web: `/d/{token}/signed/pdf`, the owner's `.../signed/{id}/pdf`,
   and `.../deal/docx/{kind}` behind the Word button.
+- **Deal events (M5 step 12, built, D75).** Migrations `20261212000600` (notification kinds
+  `deal_viewed`, `deal_commented`, `deal_addons`, `deal_accepted`, `deal_signed`, `deal_expired`)
+  and `20261212000700`: `app.client_move` (stage move by the client, source `client`, reminders
+  end), `app.notify_deal` (grouping), triggers on `deal_comments`, `deal_sends` and
+  `deal_signatures`, `app.notify_proof_viewed` now tells deal links from proof links,
+  `set_deal_link_expiry`, `share_links.expiry_notified_at` and `app.notify_expired_deal_links`
+  (worker queue `deal-links-expire`, every 15 minutes). Web: `DealLinkExpiry` on the share card;
+  deal notices link to the deal pack.
 
 ## Integrations
 

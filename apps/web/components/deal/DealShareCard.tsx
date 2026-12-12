@@ -12,6 +12,7 @@ import { shareDeal, turnOffDealLink } from "@/lib/deal/share";
 import { longDate } from "@/lib/format";
 import { ClientComments } from "./ClientComments";
 import { DealDeposit } from "./DealDeposit";
+import { DealLinkExpiry } from "./DealLinkExpiry";
 import { DealSigning } from "./DealSigning";
 import type { Proposal } from "./DealAi";
 
@@ -99,6 +100,7 @@ export function DealShareCard({
               Version {String(latest.n)}, shared {longDate(latest.createdAt)} ·{" "}
               {share.views === 1 ? "1 view" : `${String(share.views)} views`}
             </p>
+            <DealLinkExpiry applicationId={applicationId} expiresAt={share.expiresAt} />
             {latest.acceptedAt && latest.acceptedName ? (
               <p className="flex items-start gap-1.5 rounded-input bg-success/10 px-2 py-1.5">
                 <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-success" aria-hidden />

@@ -3,6 +3,11 @@
 import {
   AlarmClock,
   Bell,
+  CalendarX,
+  ListChecks,
+  MessageSquare,
+  PenLine,
+  Trophy,
   CircleAlert,
   Eye,
   FileCheck2,
@@ -25,6 +30,12 @@ const ICONS: Record<string, { icon: LucideIcon; tone: string }> = {
   draft_failed: { icon: CircleAlert, tone: "text-danger" },
   job_read: { icon: ScanText, tone: "text-success" },
   job_failed: { icon: CircleAlert, tone: "text-danger" },
+  deal_viewed: { icon: Eye, tone: "text-info" },
+  deal_commented: { icon: MessageSquare, tone: "text-accent" },
+  deal_addons: { icon: ListChecks, tone: "text-info" },
+  deal_accepted: { icon: Trophy, tone: "text-success" },
+  deal_signed: { icon: PenLine, tone: "text-success" },
+  deal_expired: { icon: CalendarX, tone: "text-danger" },
 };
 const POLL_MS = 60_000;
 

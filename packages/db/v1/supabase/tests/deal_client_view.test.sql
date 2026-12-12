@@ -109,8 +109,8 @@ select throws_ok(format($$select public.client_set_addons(sha256('deal-token'::b
   '55000', null, 'and add-ons are fixed after that');
 
 select public.record_deal_view(sha256('deal-token'::bytea), repeat('d', 32), 0);
-select is((select stage::text from public.applications where id = 'aaaaaaaa-3000-4000-8000-000000000021'), 'viewed',
-  'the first view moves Sent to Viewed');
+select is((select stage::text from public.applications where id = 'aaaaaaaa-3000-4000-8000-000000000021'), 'won',
+  'accepting moved it to Won (step 12), and a view does not move it back');
 
 reset role;
 update public.share_links set revoked_at = now() where kind = 'deal' and application_id = 'aaaaaaaa-3000-4000-8000-000000000021';
