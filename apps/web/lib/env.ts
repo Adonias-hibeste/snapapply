@@ -37,4 +37,20 @@ export const env = {
     (process.env.NODE_ENV === "production" ? required("MAIL_FROM") : "proposals@applyvue.test"),
   mailpitUrl: () => process.env.MAILPIT_URL ?? "http://127.0.0.1:54424",
   quickModel: () => process.env.MODEL_QUICK ?? "deepseek/deepseek-v4.1-flash",
+  /** Paddle runs in its sandbox unless PADDLE_ENV=production (live billing, ADR 0008). */
+  paddleLive: () => process.env.PADDLE_ENV === "production",
+  paddleApiKey: () => required("PADDLE_API_KEY"),
+  paddleClientToken: () => required("PADDLE_CLIENT_TOKEN"),
+  paddleWebhookSecret: () => required("PADDLE_WEBHOOK_SECRET"),
+  paddlePrice: (interval: "month" | "year") =>
+    required(interval === "month" ? "PADDLE_PRICE_MONTHLY" : "PADDLE_PRICE_YEARLY"),
+  /** Checkout shows only when every Paddle value is set. */
+  billingReady: () =>
+    [
+      "PADDLE_API_KEY",
+      "PADDLE_CLIENT_TOKEN",
+      "PADDLE_WEBHOOK_SECRET",
+      "PADDLE_PRICE_MONTHLY",
+      "PADDLE_PRICE_YEARLY",
+    ].every((name) => Boolean(process.env[name])),
 };

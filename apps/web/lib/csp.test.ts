@@ -11,9 +11,12 @@ describe("contentSecurityPolicy", () => {
     expect(prod).toContain("style-src 'self' 'unsafe-inline'");
   });
 
-  it("allows Supabase for images and uploads, nothing else", () => {
-    expect(prod).toContain("img-src 'self' blob: data: https://xyz.supabase.co;");
-    expect(prod).toContain("connect-src 'self' https://xyz.supabase.co;");
+  it("allows Supabase and Paddle's checkout, nothing else", () => {
+    expect(prod).toContain(
+      "img-src 'self' blob: data: https://xyz.supabase.co https://*.paddle.com;",
+    );
+    expect(prod).toContain("connect-src 'self' https://xyz.supabase.co https://*.paddle.com;");
+    expect(prod).toContain("frame-src https://*.paddle.com;");
     expect(prod).toContain("frame-ancestors 'none'");
     expect(prod).toContain("upgrade-insecure-requests");
   });

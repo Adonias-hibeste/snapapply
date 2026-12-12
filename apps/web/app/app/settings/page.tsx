@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Card } from "@applyvue/ui/Card";
 import { requireWorkspace } from "@/lib/library/workspace";
 import { loadUsage } from "@/lib/plans";
+import { env } from "@/lib/env";
 import { PlanCard } from "@/components/plans/PlanCard";
 import { revokeSession, signOutOtherSessions, removeTotp } from "@/lib/account/actions";
 import { TotpSetup } from "./TotpSetup";
@@ -69,7 +70,7 @@ export default async function SettingsPage() {
 
       {usage && (
         <section id="plan" className="scroll-mt-6">
-          <PlanCard usage={usage} />
+          <PlanCard usage={usage} billingReady={env.billingReady()} />
         </section>
       )}
 

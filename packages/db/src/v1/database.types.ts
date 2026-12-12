@@ -168,6 +168,28 @@ export type Database = {
           },
         ];
       };
+      billing_events: {
+        Row: {
+          event_id: string;
+          event_type: string;
+          occurred_at: string;
+          received_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          event_id: string;
+          event_type: string;
+          occurred_at: string;
+          received_at?: string;
+        };
+        Update: {
+          event_id?: string;
+          event_type?: string;
+          occurred_at?: string;
+          received_at?: string;
+        };
+        Relationships: [];
+      };
       brand_kits: {
         Row: {
           accent: string;
@@ -1550,23 +1572,41 @@ export type Database = {
       };
       subscriptions: {
         Row: {
+          billing_interval: string | null;
+          cancel_at: string | null;
           current_period_end: string | null;
+          paddle_customer_id: string | null;
+          paddle_subscription_id: string | null;
+          paddle_updated_at: string | null;
           plan: Database["public"]["Enums"]["plan_name"];
+          price_id: string | null;
           status: string;
           updated_at: string;
           workspace_id: string;
         };
         ComputedFields: never;
         Insert: {
+          billing_interval?: string | null;
+          cancel_at?: string | null;
           current_period_end?: string | null;
+          paddle_customer_id?: string | null;
+          paddle_subscription_id?: string | null;
+          paddle_updated_at?: string | null;
           plan?: Database["public"]["Enums"]["plan_name"];
+          price_id?: string | null;
           status?: string;
           updated_at?: string;
           workspace_id: string;
         };
         Update: {
+          billing_interval?: string | null;
+          cancel_at?: string | null;
           current_period_end?: string | null;
+          paddle_customer_id?: string | null;
+          paddle_subscription_id?: string | null;
+          paddle_updated_at?: string | null;
           plan?: Database["public"]["Enums"]["plan_name"];
+          price_id?: string | null;
           status?: string;
           updated_at?: string;
           workspace_id?: string;
@@ -2004,6 +2044,20 @@ export type Database = {
         Returns: string;
       };
       add_followup: { Args: { application_id: string; due: string }; Returns: string };
+      apply_paddle_subscription: {
+        Args: {
+          p_cancel_at: string;
+          p_customer_id: string;
+          p_interval: string;
+          p_period_end: string;
+          p_price_id: string;
+          p_status: string;
+          p_subscription_id: string;
+          p_updated_at: string;
+          p_workspace_id: string;
+        };
+        Returns: string;
+      };
       client_accept_deal: {
         Args: {
           p_addons: string[];
@@ -2131,6 +2185,10 @@ export type Database = {
           p_token_hash: string;
         };
         Returns: Json;
+      };
+      record_billing_event: {
+        Args: { p_event_id: string; p_event_type: string; p_occurred_at: string };
+        Returns: boolean;
       };
       record_deal_view: {
         Args: { p_seconds?: number; p_token_hash: string; p_visitor: string };

@@ -1,4 +1,5 @@
 import { Card } from "@applyvue/ui/Card";
+import { Billing } from "./Billing";
 import {
   METRIC_LABELS,
   PRO_PRICE,
@@ -11,7 +12,7 @@ import {
 const limitText = (n: number | null) => (n === null ? "No limit" : n.toLocaleString("en"));
 
 /** This month's use against the plan's limits, and what Pro adds (M6 step 1). */
-export function PlanCard({ usage }: { usage: Usage }) {
+export function PlanCard({ usage, billingReady }: { usage: Usage; billingReady: boolean }) {
   const pro = usage.plan === "pro";
   return (
     <Card title="Plan and usage">
@@ -86,10 +87,13 @@ export function PlanCard({ usage }: { usage: Usage }) {
               </tbody>
             </table>
             <p className="text-caption text-muted">
-              Checkout comes with billing, the next update. Pro's numbers are fair-use limits.
+              Paid through Paddle, who handle tax and receipts. Cancel any time. Pro's numbers are
+              fair-use limits.
             </p>
+            <Billing usage={usage} ready={billingReady} />
           </div>
         )}
+        {pro && <Billing usage={usage} ready={billingReady} />}
       </div>
     </Card>
   );

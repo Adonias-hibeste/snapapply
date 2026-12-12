@@ -127,7 +127,9 @@ Steps (order and limits chosen 2026-12-12, D76):
    the database, counted by triggers and `use_quota()`, plan card in Settings, "See plans" on
    refusals, contracts left out of Free shares.
 2. Paddle sandbox: checkout (monthly and yearly), webhooks with signature checks, subscription
-   state, manage or cancel. Needs a free Paddle sandbox account from the owner.
+   state, manage or cancel. Needs a free Paddle sandbox account from the owner. Built (D78):
+   server-made transactions, Paddle.js overlay, signed webhooks, save right after payment,
+   customer portal; waits for the owner's sandbox keys to run for real.
 3. Settings in one place: account, plan and billing, drafts and follow-ups, notifications,
    Telegram, security, data and privacy.
 4. Data export: everything in the workspace as a downloadable archive, made by the worker.

@@ -774,6 +774,13 @@ profile the files' style is used, as before.
   `public.my_usage`. Core `plans.ts` reads and words them; web `lib/plans.ts`
   (`countAiEdit`, `blockedBy`, `loadUsage`), `components/plans/PlanCard.tsx`, `PlansLink`; bot
   `Repository.useQuota` and `Intake` `quota`.
+- **Billing (M6 step 2, built, D78).** Migration `20261212000900`: Paddle ids, interval,
+  `cancel_at` and `paddle_updated_at` on `subscriptions`; `billing_events` (ids only);
+  `apply_paddle_subscription` and `record_billing_event` (service role). Core `billing.ts`
+  (signature check, subscription parser). Web `lib/billing/paddle.ts` (API calls),
+  `sync.ts` (secret-key writes), `webhook.ts` + `app/api/billing/paddle`, `actions.ts`
+  (`startCheckout`, `finishCheckout`, `billingPortal`), `components/plans/Billing.tsx`; CSP
+  allows `https://*.paddle.com` for frames, connections, images and styles.
 
 ## Integrations
 

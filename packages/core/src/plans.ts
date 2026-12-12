@@ -36,6 +36,15 @@ const usageSchema = z.object({
     deal_share: z.object({ used: z.number().int(), limit }),
   }),
   plans: z.object({ free: metrics, pro: metrics }),
+  // Set once a Paddle subscription exists (M6 step 2).
+  billing: z
+    .object({
+      status: z.string(),
+      interval: z.enum(["month", "year"]).nullable(),
+      period_end: z.string().nullable(),
+      cancel_at: z.string().nullable(),
+    })
+    .nullish(),
 });
 export type Usage = z.infer<typeof usageSchema>;
 
@@ -78,5 +87,7 @@ export function blockMessage(block: PlanBlock, plan: PlanName = "free", now = ne
 
 /** "3 of 10" or "3" when unlimited. */
 export function usedOf(used: number, max: number | null): string {
-  return max === null ? `${String(used)}, no limit` : `${String(used)} of ${String(max)}`;
+  return max === null
+    ? `${String(used)}, no limit`
+    : `${used.toLocaleString("en")} of ${max.toLocaleString("en")}`;
 }
