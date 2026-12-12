@@ -18,6 +18,7 @@ import { titleFor } from "@/lib/deal/signed";
 import { env } from "@/lib/env";
 import { mailer } from "@/lib/mail/mailer";
 import { CODE, EMAIL, TOKEN, signCode, signCodeHash } from "@/lib/share/tokens";
+import { SLOW_DOWN, clientIp, withinLimit } from "@/lib/security/rate";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ID = /^[\w-]{1,64}$/;
@@ -37,6 +38,10 @@ function refusal(code: string | null | undefined): ClientResult {
   return { ok: false, error: "That didn't work. Try again." };
 }
 
+/** Every client action counts against the sender's address, across all deal links. */
+const throttled = async (): Promise<ClientResult | null> =>
+  (await withinLimit("public_ip", await clientIp())) ? null : { ok: false, error: SLOW_DOWN };
+
 const validAddons = (ids: unknown): ids is string[] =>
   Array.isArray(ids) &&
   ids.length <= 100 &&
@@ -47,6 +52,8 @@ export async function setAddons(
   sendId: string,
   addons: string[],
 ): Promise<ClientResult> {
+  const slow = await throttled();
+  if (slow) return slow;
   if (!TOKEN.test(token) || !UUID.test(sendId) || !validAddons(addons)) return refusal(undefined);
   const failed = await clientSetAddons(token, sendId, addons);
   return failed ? refusal(failed) : { ok: true };
@@ -59,6 +66,8 @@ export async function addComment(
   name: string,
   body: string,
 ): Promise<ClientResult> {
+  const slow = await throttled();
+  if (slow) return slow;
   const kind = DEAL_DOC_KINDS.find((k) => k === docKind) ?? null;
   const author = name.trim();
   const text = body.trim();
@@ -77,6 +86,8 @@ export async function acceptDeal(
   name: string,
   addons: string[],
 ): Promise<ClientResult> {
+  const slow = await throttled();
+  if (slow) return slow;
   const who = name.trim();
   if (!TOKEN.test(token) || !UUID.test(sendId) || !validAddons(addons)) return refusal(undefined);
   if (!who || who.length > 120) return { ok: false, error: "Type your full name to accept." };
@@ -92,6 +103,8 @@ export async function requestSignCode(
   sendId: string,
   email: string,
 ): Promise<ClientResult> {
+  const slow = await throttled();
+  if (slow) return slow;
   const mail = email.trim().toLowerCase();
   if (!TOKEN.test(token) || !UUID.test(sendId)) return refusal(undefined);
   if (!EMAIL.test(mail) || mail.length > 254)
@@ -145,6 +158,8 @@ export async function signDeal(
   sendId: string,
   input: SignInput,
 ): Promise<ClientResult> {
+  const slow = await throttled();
+  if (slow) return slow;
   const mail = input.email.trim().toLowerCase();
   const name = input.name.trim();
   if (!TOKEN.test(token) || !UUID.test(sendId) || !validAddons(input.addons)) {

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { env } from "../env";
 import { supabaseServer } from "../supabase/server";
 import { safeNext } from "./session";
+import { clientIp, withinLimit } from "../security/rate";
 
 export interface EmailState {
   status: "idle" | "sent" | "error";
@@ -20,6 +21,14 @@ export async function signInWithEmail(_prev: EmailState, form: FormData): Promis
     return { status: "error", message: "Enter a valid email address." };
   }
   const next = safeNext(field(form, "next"));
+  // Our own limits per address and per sender, before Supabase's project-wide email quota.
+  const ip = await clientIp();
+  if (!(await withinLimit("signin_ip", ip)) || !(await withinLimit("signin_email", email))) {
+    return {
+      status: "error",
+      message: "Too many sign-in links. Wait a few minutes and try again.",
+    };
+  }
   const supabase = await supabaseServer();
   const { error } = await supabase.auth.signInWithOtp({
     email,

@@ -1,5 +1,7 @@
 "use server";
 
+import { SLOW_DOWN, withinUserLimit } from "@/lib/security/rate";
+
 import { blockedBy } from "@/lib/plans";
 import { parseBudget } from "@applyvue/core/budget";
 import { randomUUID } from "node:crypto";
@@ -63,6 +65,7 @@ export async function captureJob(_prev: CaptureState, form: FormData): Promise<C
   }
 
   const { supabase, workspaceId } = await requireWorkspace();
+  if (!(await withinUserLimit(supabase, "user_capture"))) return fail(SLOW_DOWN);
   // The stored names never come from the user's file names.
   const folder = `${workspaceId}/${randomUUID()}`;
   const paths: string[] = [];
@@ -105,6 +108,8 @@ export async function readCaptureAgain(
 ): Promise<{ error: string; upgrade: boolean } | null> {
   if (!UUID.test(jobId)) return null;
   const { supabase } = await requireUser();
+  if (!(await withinUserLimit(supabase, "user_capture")))
+    return { error: SLOW_DOWN, upgrade: false };
   const { error } = await supabase
     .from("jobs")
     .update({ capture_status: "pending", capture_error: null })

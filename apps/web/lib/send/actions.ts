@@ -1,5 +1,7 @@
 "use server";
 
+import { SLOW_DOWN, withinUserLimit } from "@/lib/security/rate";
+
 import { storedExtraction } from "@applyvue/core/capture";
 import { docSchema } from "@applyvue/core/documents";
 import { prepareSend } from "@applyvue/core/send";
@@ -100,6 +102,7 @@ export async function sendProposalEmail(documentId: string, version: number): Pr
   const loaded = await loadSend(documentId, version);
   if ("error" in loaded) return { ok: false, error: loaded.error ?? "That didn't work." };
   const { supabase, mail } = loaded;
+  if (!(await withinUserLimit(supabase, "user_email"))) return { ok: false, error: SLOW_DOWN };
   const out = mailer();
 
   const { data: sendId, error } = await supabase.rpc("start_email_send", {

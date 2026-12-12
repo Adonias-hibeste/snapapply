@@ -148,6 +148,7 @@ Hardening first, then the public parts (D83). Steps:
 1. Rate limits and security pass: one Postgres-backed limiter for sign-in links, AI routes,
    public page actions (comments, codes, views) and email sends; an Origin check on POST routes;
    SECURITY.md as an OWASP ASVS Level 2 checklist with each item marked, known gaps updated.
+   Built (D84).
 2. Accessibility and visual tests: Playwright in CI with axe on the main pages, screenshots for
    all six themes, the diff view and the signed PDF.
 3. Performance and evals in CI: page budgets (p50 and p95), a k6 smoke test, free stand-in evals

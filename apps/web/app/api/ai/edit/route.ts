@@ -1,6 +1,7 @@
 // Quick edits, streamed as server-sent events: "delta" events with text as it is written, then
 // "done" with the cleaned text, warnings and missing facts, or "error". The client can stop the
 // stream (Esc); the run is then saved as cancelled.
+import { sameOrigin } from "@/lib/security/origin";
 import { AiError } from "@applyvue/ai/provider";
 import { cleanEdit, quickEdit, quickEditInput } from "@applyvue/ai/edit/quickEdit";
 import { editWarnings } from "@applyvue/core/checks/edit";
@@ -21,6 +22,7 @@ const event = (name: string, data: unknown) =>
   new TextEncoder().encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
 
 export async function POST(request: Request): Promise<Response> {
+  if (!sameOrigin(request)) return json(403, "Refused.");
   // Same checks as app pages, answered with a status instead of a redirect.
   const supabase = await supabaseServer();
   const { data: auth } = await supabase.auth.getUser();
@@ -45,7 +47,12 @@ export async function POST(request: Request): Promise<Response> {
     return json(429, "That's a lot of edits this hour. Try again in a few minutes.");
   }
   const limit = await countAiEdit(supabase, workspaceId);
-  if (limit) return Response.json({ error: limit.error, upgrade: true }, { status: 402 });
+  if (limit) {
+    return Response.json(
+      { error: limit.error, upgrade: limit.upgrade },
+      { status: limit.upgrade ? 402 : 429 },
+    );
+  }
 
   const banned = await bannedPhrases(supabase, workspaceId);
   const { provider, model } = editProvider();

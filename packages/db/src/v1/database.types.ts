@@ -2278,6 +2278,7 @@ export type Database = {
         }[];
       };
       move_followup: { Args: { due: string; followup_id: string }; Returns: undefined };
+      my_rate_limit: { Args: { p_bucket: string }; Returns: boolean };
       my_signed_pdf: { Args: { p_send_id: string }; Returns: string };
       my_signed_record: { Args: { p_send_id: string }; Returns: Json };
       my_usage: { Args: { p_workspace_id: string }; Returns: Json };
@@ -2293,6 +2294,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      rate_limit: { Args: { p_bucket: string; p_subject: string }; Returns: boolean };
       record_billing_event: {
         Args: { p_event_id: string; p_event_type: string; p_occurred_at: string };
         Returns: boolean;

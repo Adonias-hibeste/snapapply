@@ -39,6 +39,7 @@ export const QUEUES = {
   scanSigned: "signed-scan",
   finishSigned: "signed-finish",
   expireDealLinks: "deal-links-expire",
+  pruneRates: "rate-limits-prune",
   makeExport: "export-make",
   scanExports: "exports-scan",
 } as const;
@@ -185,6 +186,12 @@ export async function startWorker(options: WorkerOptions): Promise<Worker> {
     channels.voice_profile_pending = await startVoiceBuilding(boss, db, options, options.voice);
   }
   channels.deal_signed = await startSigned(boss, db, options);
+  // Every hour: the web app's rate-limit windows older than two hours.
+  await boss.createQueue(QUEUES.pruneRates, { policy: "exclusive" });
+  await boss.schedule(QUEUES.pruneRates, "17 * * * *");
+  await boss.work(QUEUES.pruneRates, async () => {
+    await db.query("select app.prune_rate_counters()");
+  });
   if (options.exports) {
     channels.data_export_pending = await startExports(boss, db, logger, options.exports.files);
   }

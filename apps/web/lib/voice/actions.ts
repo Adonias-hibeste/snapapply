@@ -1,5 +1,7 @@
 "use server";
 
+import { withinUserLimit } from "@/lib/security/rate";
+
 import { revalidatePath } from "next/cache";
 import { isSampleChannel } from "@applyvue/core/profile/style";
 import { EMOJI_USE, voiceProfileSchema, type VoiceProfile } from "@applyvue/core/voice";
@@ -41,6 +43,7 @@ export async function deleteSample(id: string): Promise<void> {
 /** Asks the worker to build the voice profile from the samples (replacing edits). */
 export async function buildVoice(): Promise<void> {
   const { supabase, workspaceId } = await requireWorkspace();
+  if (!(await withinUserLimit(supabase, "user_import"))) return;
   await supabase
     .from("voice_profiles")
     .upsert({ workspace_id: workspaceId, status: "pending", error: null });

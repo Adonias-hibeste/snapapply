@@ -798,6 +798,11 @@ profile the files' style is used, as before.
   `cancelSubscriptionNow` in `lib/billing/paddle.ts`, `app/app/settings/DeleteAccount.tsx`.
 - **Privacy page (M6 step 6, built, D82).** `app/privacy/page.tsx` (public) renders
   `PROVIDERS` from `packages/core/src/providers.ts`; contact from `SUPPORT_EMAIL`.
+- **Rate limits (M7 step 1, built, D84).** Migration `20261212001300`: `app.rate_counters`,
+  `app.rate_rule`, `app.rate_hit`, `public.rate_limit` (server only, keyed hashes),
+  `public.my_rate_limit` (user buckets), `app.prune_rate_counters` (worker, hourly). Web
+  `lib/security/rate.ts` (`withinLimit`, `withinUserLimit`, `clientIp`) and
+  `lib/security/origin.ts` (`sameOrigin`).
 
 ## Integrations
 

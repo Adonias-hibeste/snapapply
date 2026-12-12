@@ -1,5 +1,7 @@
 "use server";
 
+import { SLOW_DOWN, withinUserLimit } from "@/lib/security/rate";
+
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { newKey } from "@applyvue/core/library";
@@ -33,6 +35,8 @@ export async function addWebsite(_prev: FormState, form: FormData): Promise<Form
     return { status: "error", message: "Use an http or https address." };
   }
   const { supabase, workspaceId } = await requireWorkspace();
+  if (!(await withinUserLimit(supabase, "user_import")))
+    return { status: "error", message: SLOW_DOWN };
   const { error } = await supabase.from("knowledge_sources").insert({
     workspace_id: workspaceId,
     kind: "website",
@@ -56,6 +60,8 @@ export async function addText(_prev: FormState, form: FormData): Promise<FormSta
     return { status: "error", message: "That's too long. Paste up to 20,000 characters." };
   }
   const { supabase, workspaceId } = await requireWorkspace();
+  if (!(await withinUserLimit(supabase, "user_import")))
+    return { status: "error", message: SLOW_DOWN };
   const { error } = await supabase.from("knowledge_sources").insert({
     workspace_id: workspaceId,
     kind: "text",
@@ -89,6 +95,8 @@ export async function startCvUpload(
 export async function finishCvUpload(id: string, fileName: string): Promise<FormState> {
   if (!UUID.test(id)) return { status: "error", message: "Couldn't upload the PDF. Try again." };
   const { supabase, workspaceId } = await requireWorkspace();
+  if (!(await withinUserLimit(supabase, "user_import")))
+    return { status: "error", message: SLOW_DOWN };
   const path = `${workspaceId}/${id}/cv.pdf`;
   const { data: file } = await supabase.storage.from("knowledge").download(path);
   if (!file) return { status: "error", message: "Couldn't upload the PDF. Try again." };
@@ -119,6 +127,7 @@ export async function finishCvUpload(id: string, fileName: string): Promise<Form
 export async function readAgain(id: string): Promise<void> {
   if (!UUID.test(id)) return;
   const { supabase } = await requireUser();
+  if (!(await withinUserLimit(supabase, "user_import"))) return;
   await supabase.from("knowledge_sources").update({ status: "pending" }).eq("id", id);
   refresh();
 }

@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { env } from "../env";
+import { withinLimit } from "../security/rate";
 import { TOKEN, isBot, visitorId } from "./tokens";
 
 const body = z.object({ seconds: z.number().int().min(0).max(86_400) });
@@ -37,6 +38,7 @@ export function pingHandler(record: Record) {
       request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
       request.headers.get("x-real-ip") ??
       "unknown";
+    if (!(await withinLimit("ping_ip", ip))) return done;
     await record(token, visitorId(env.shareSecret(), ip, userAgent), parsed.data.seconds);
     return done;
   };
