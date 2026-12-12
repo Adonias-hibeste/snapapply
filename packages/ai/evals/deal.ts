@@ -3,6 +3,7 @@
 // answer (the "diff in under 4 s at p50" target).
 // Free stand-in by default; --live calls OpenRouter with MODEL_QUICK (costs money, ask first).
 //   pnpm eval:deal [--live] [--only id,id]
+import { finishEval } from "../src/evals/scores.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { check } from "@applyvue/core/deal/checker";
 import { clausesIn, contractTemplate, type ContractTemplate } from "@applyvue/core/deal/contract";
@@ -467,4 +468,12 @@ writeFileSync(
     (_, v: unknown) => (typeof v === "bigint" ? v.toString() : v),
     2,
   ),
+);
+
+// --check (CI) compares with the stand-in floor; --record saves this run (evals/scores.json).
+finishEval(
+  "deal",
+  { live, model, args },
+  { passed: { passed: rows.filter((r) => r.ok).length, total: rows.length } },
+  { answerP50Ms: pct(times, 50) },
 );

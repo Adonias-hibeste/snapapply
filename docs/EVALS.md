@@ -1,5 +1,9 @@
 # Evaluation
 
+Tracked scores are in [`evals/scores.json`](../evals/scores.json): the free stand-in floor CI
+holds every suite to (`--check`), and the latest live score for each (`--record` after a live
+run, which costs money and only runs when the owner asks). D86.
+
 All posts are fictional and the profile used is a made-up person (`evals/profile/`), so
 anyone can reproduce these runs. They measure behaviour on 16 posts, not on real-world
 traffic.

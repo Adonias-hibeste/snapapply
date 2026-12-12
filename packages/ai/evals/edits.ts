@@ -3,6 +3,7 @@
 // Free stand-in by default (it only does simple rule edits, so many cases fail on content);
 // --live calls OpenRouter with MODEL_QUICK (costs money, ask first).
 //   pnpm eval:edits [--live] [--only id,id]
+import { finishEval } from "../src/evals/scores.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { editWarnings } from "@applyvue/core/checks/edit";
 import { DEFAULT_BANNED } from "@applyvue/core/profile/defaultBanned";
@@ -122,4 +123,12 @@ const stamp = new Date().toISOString().slice(0, 16).replace(":", "");
 writeFileSync(
   new URL(`edits-${stamp}${live ? "" : "-stand-in"}.json`, dir),
   JSON.stringify({ summary, rows }, null, 2),
+);
+
+// --check (CI) compares with the stand-in floor; --record saves this run (evals/scores.json).
+finishEval(
+  "edits",
+  { live, model, args },
+  { passed: { passed, total: rows.length } },
+  { firstWordsP50Ms: Math.round(pct(first, 50)) },
 );

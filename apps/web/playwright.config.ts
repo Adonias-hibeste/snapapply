@@ -43,7 +43,7 @@ export default defineConfig({
     },
     {
       name: "app",
-      testMatch: /(a11y|diff)\.spec\.ts/,
+      testMatch: /(a11y|diff|perf)\.spec\.ts/,
       dependencies: ["setup"],
       use: {
         ...devices["Desktop Chrome"],

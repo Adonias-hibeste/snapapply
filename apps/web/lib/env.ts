@@ -35,8 +35,11 @@ export const env = {
   mailFrom: () =>
     process.env.MAIL_FROM ??
     (process.env.NODE_ENV === "production" ? required("MAIL_FROM") : "proposals@applyvue.test"),
-  /** Where people write about privacy and their data (privacy page). Falls back to MAIL_FROM. */
-  supportEmail: () => process.env.SUPPORT_EMAIL ?? env.mailFrom(),
+  /**
+   * Where people write about privacy and their data (privacy page): SUPPORT_EMAIL, else MAIL_FROM,
+   * else null. Never throws, so a public page can't fail on a missing mail setting.
+   */
+  supportEmail: (): string | null => process.env.SUPPORT_EMAIL ?? process.env.MAIL_FROM ?? null,
   mailpitUrl: () => process.env.MAILPIT_URL ?? "http://127.0.0.1:54424",
   quickModel: () => process.env.MODEL_QUICK ?? "deepseek/deepseek-v4.1-flash",
   /** Paddle runs in its sandbox unless PADDLE_ENV=production (live billing, ADR 0008). */

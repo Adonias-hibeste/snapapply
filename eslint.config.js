@@ -83,6 +83,10 @@ export default tseslint.config(
       "**/.turbo",
       "**/.next",
       "**/storybook-static",
+      // k6 scripts run in k6's own JavaScript runtime, not Node or the browser.
+      "apps/web/load",
+      "apps/web/test-results",
+      "apps/web/playwright-report",
       "**/next-env.d.ts",
       "**/supabase/.temp",
       "video",

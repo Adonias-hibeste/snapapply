@@ -806,6 +806,9 @@ profile the files' style is used, as before.
 - **Browser tests (M7 step 2, built, D85).** `apps/web/playwright.config.ts`, `apps/web/e2e/`
   (`auth.setup.ts`, `a11y.spec.ts`, `documents.spec.ts`, `diff.spec.ts`); CI job `browser`.
   `components/MotionPreference.tsx` makes animations follow the reduce-motion setting.
+- **Evals, budgets and smoke test (M7 step 3, built, D86).** `evals/scores.json` with
+  `packages/ai/src/evals/scores.ts` (`finishEval`, `--check`, `--record`); page budgets
+  `apps/web/e2e/perf.spec.ts`; k6 `apps/web/load/smoke.js`; all in the CI `browser` job.
 
 ## Integrations
 

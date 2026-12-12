@@ -153,7 +153,8 @@ Hardening first, then the public parts (D83). Steps:
    all six themes, the diff view and the signed PDF. Built (D85); the Linux screenshots come
    from CI's manual run once pushed.
 3. Performance and evals in CI: page budgets (p50 and p95), a k6 smoke test, free stand-in evals
-   on every push, live scores tracked in a committed file (live runs only when asked).
+   on every push, live scores tracked in a committed file (live runs only when asked). Built
+   (D86): `evals/scores.json`, `e2e/perf.spec.ts`, `apps/web/load/smoke.js`.
 4. Launch pages: a public home page with pricing (Free, Pro at $12/$120), Terms and a Refund
    policy next to Privacy, as Paddle requires before real payments.
 5. Demo: a fictional freelancer (five projects, 25 applications, three deal packs, one signed);

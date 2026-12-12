@@ -6,6 +6,7 @@
 //
 // Needs the local v1 stack (pnpm db:v1:start): matching runs the real match_projects() inside a
 // transaction that is rolled back, so nothing is left behind.
+import { finishEval } from "@applyvue/ai/evals/scores";
 import { parseBudget } from "@applyvue/core/budget";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -290,3 +291,16 @@ const file = here(
 writeFileSync(file, report);
 writeFileSync(file.replace(/\.md$/, ".json"), JSON.stringify(raw, null, 2));
 console.log(`\n\n${report}\nSaved to ${file}`);
+
+// --check (CI) compares with the stand-in floor; --record saves this run (evals/scores.json).
+finishEval(
+  "v1",
+  { live, model, args: process.argv.slice(2) },
+  {
+    top1: { passed: count((r) => r.top1), total: of((r) => r.top1) },
+    top3: { passed: count((r) => r.top3), total: of((r) => r.top3) },
+    fields: { passed: sum((r) => r.fields.passed), total: sum((r) => r.fields.total) },
+    verdicts: { passed: count((r) => r.verdictOk), total: of((r) => r.verdictOk) },
+    redFlags: { passed: sum((r) => r.flagsFound), total: sum((r) => r.flagsExpected) },
+  },
+);

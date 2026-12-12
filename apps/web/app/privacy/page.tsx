@@ -227,16 +227,20 @@ export default function PrivacyPage() {
       </p>
 
       <H id="contact">Contact</H>
-      <p>
-        Privacy questions and data requests:{" "}
-        <a
-          href={`mailto:${contact}`}
-          className="text-accent underline underline-offset-2 hover:decoration-2"
-        >
-          {contact}
-        </a>
-        .
-      </p>
+      {contact ? (
+        <p>
+          Privacy questions and data requests:{" "}
+          <a
+            href={`mailto:${contact}`}
+            className="text-accent underline underline-offset-2 hover:decoration-2"
+          >
+            {contact}
+          </a>
+          .
+        </p>
+      ) : (
+        <p>Privacy questions and data requests: reply to any email you have had from Applyvue.</p>
+      )}
     </main>
   );
 }

@@ -1,0 +1,104 @@
+{
+  "edits": {
+    "standIn": {
+      "metrics": {
+        "passed": {
+          "passed": 24,
+          "total": 40
+        }
+      },
+      "date": "2026-12-12"
+    },
+    "live": {
+      "metrics": {
+        "passed": {
+          "passed": 39,
+          "total": 40
+        }
+      },
+      "date": "2026-12-10",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "extra": {
+        "firstWordsP50Ms": 837,
+        "source": "docs/EVALS.md"
+      }
+    }
+  },
+  "deal": {
+    "standIn": {
+      "metrics": {
+        "passed": {
+          "passed": 15,
+          "total": 20
+        }
+      },
+      "date": "2026-12-12"
+    },
+    "live": {
+      "metrics": {
+        "passed": {
+          "passed": 12,
+          "total": 12
+        }
+      },
+      "date": "2026-12-11",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "extra": {
+        "answerP50Ms": 1200,
+        "source": "docs/EVALS.md (12 cases then, 20 now)"
+      }
+    }
+  },
+  "v1": {
+    "standIn": {
+      "metrics": {
+        "top1": {
+          "passed": 21,
+          "total": 22
+        },
+        "top3": {
+          "passed": 22,
+          "total": 22
+        },
+        "fields": {
+          "passed": 115,
+          "total": 145
+        },
+        "verdicts": {
+          "passed": 13,
+          "total": 28
+        },
+        "redFlags": {
+          "passed": 0,
+          "total": 7
+        }
+      },
+      "date": "2026-12-12"
+    },
+    "live": {
+      "metrics": {
+        "top1": {
+          "passed": 21,
+          "total": 22
+        },
+        "fields": {
+          "passed": 130,
+          "total": 145
+        },
+        "verdicts": {
+          "passed": 21,
+          "total": 28
+        },
+        "redFlags": {
+          "passed": 4,
+          "total": 7
+        }
+      },
+      "date": "2026-12-10",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "extra": {
+        "source": "docs/EVALS.md (first live run; later runs 25/28 verdicts, 7/7 red flags)"
+      }
+    }
+  }
+}

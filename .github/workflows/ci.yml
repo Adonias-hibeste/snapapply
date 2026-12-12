@@ -58,7 +58,8 @@ jobs:
 
   # Browser tests (M7 step 2, D85): axe on the main pages, screenshots of the deal documents in
   # all six themes, the signed PDF pages and the AI edit diff view, against a local Supabase
-  # and the production build. The free AI stand-in is used; nothing costs money.
+  # and the production build. Then page budgets, the free evals against their recorded floors
+  # and a k6 smoke test (M7 step 3, D86). The free AI stand-in is used; nothing costs money.
   browser:
     runs-on: ubuntu-latest
     steps:
@@ -90,18 +91,39 @@ jobs:
       - run: pnpm build
       - run: pnpm build:web
       - run: pnpm --filter @applyvue/web exec playwright install --with-deps chromium
-      - name: Browser tests
+      - name: Browser tests and page budgets
         if: ${{ !inputs.update_screenshots }}
         run: pnpm --filter @applyvue/web e2e
+        env:
+          PERF: "1"
       - name: Write new screenshots
         if: ${{ inputs.update_screenshots }}
         run: pnpm --filter @applyvue/web e2e:update
+      # Free evals: each must stay at or above its floor in evals/scores.json.
+      - name: Evals (stand-in)
+        if: ${{ !inputs.update_screenshots }}
+        run: |
+          pnpm eval:edits --check
+          pnpm --filter @applyvue/ai eval:deal --check
+          pnpm eval:v1 --check
+      - name: Start the production build for the smoke test
+        if: ${{ !inputs.update_screenshots }}
+        run: |
+          pnpm --filter @applyvue/web start > /tmp/web.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3100/sign-in && exit 0; sleep 1; done
+          cat /tmp/web.log; exit 1
+      - uses: grafana/setup-k6-action@ffe7d7290dfa715e48c2ccc924d068444c94bde2 # v1.1.0
+        if: ${{ !inputs.update_screenshots }}
+      - name: k6 smoke test
+        if: ${{ !inputs.update_screenshots }}
+        run: k6 run -e BASE_URL=http://localhost:3100 apps/web/load/smoke.js
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ failure() || inputs.update_screenshots }}
         with:
           name: browser-tests
           path: |
             apps/web/playwright-report
+            apps/web/test-results/perf.json
             apps/web/e2e/**/*-linux.png
           retention-days: 7
 
