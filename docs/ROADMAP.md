@@ -120,6 +120,19 @@ diff in under 4 s at p50.
 - Data export and full account deletion (rows, storage, embeddings).
 - Privacy policy page and the list of AI providers that process content.
 
+Steps (order and limits chosen 2026-12-12, D76):
+
+1. Plans and usage: Free and Pro, monthly usage counters, limits enforced on the server before AI
+   work is queued, "used X of Y" and an upgrade prompt when a limit is hit.
+2. Paddle sandbox: checkout (monthly and yearly), webhooks with signature checks, subscription
+   state, manage or cancel. Needs a free Paddle sandbox account from the owner.
+3. Settings in one place: account, plan and billing, drafts and follow-ups, notifications,
+   Telegram, security, data and privacy.
+4. Data export: everything in the workspace as a downloadable archive, made by the worker.
+5. Account deletion: rows, storage files and the sign-in, after a typed confirmation and a fresh
+   second factor; an active subscription is cancelled first.
+6. Privacy policy page and the list of providers that process content.
+
 ## Milestone 7: hardening and launch
 
 - SECURITY.md checklist complete (OWASP ASVS Level 2 target), CSP, HSTS, CSRF, rate limits on
