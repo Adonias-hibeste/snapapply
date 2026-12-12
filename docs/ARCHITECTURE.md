@@ -796,6 +796,8 @@ profile the files' style is used, as before.
   `check_deletion_code`, service-only `account_deletion_plan` and `finish_account_deletion`.
   Web `lib/account/deletion.ts` (actions), `lib/account/delete.ts` (secret-key steps),
   `cancelSubscriptionNow` in `lib/billing/paddle.ts`, `app/app/settings/DeleteAccount.tsx`.
+- **Privacy page (M6 step 6, built, D82).** `app/privacy/page.tsx` (public) renders
+  `PROVIDERS` from `packages/core/src/providers.ts`; contact from `SUPPORT_EMAIL`.
 
 ## Integrations
 

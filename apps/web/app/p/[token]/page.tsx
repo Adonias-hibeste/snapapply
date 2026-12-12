@@ -171,6 +171,10 @@ export default async function ProofPage({ params }: { params: Promise<{ token: s
       <footer className="mt-auto flex items-center gap-2 pt-6 text-caption text-muted">
         <LogoMark size={16} />
         Shared with Applyvue
+        <span aria-hidden>·</span>
+        <a href="/privacy" className="hover:text-text hover:underline">
+          Privacy
+        </a>
       </footer>
     </main>
   );

@@ -303,6 +303,13 @@ export default async function SettingsPage() {
           </Section>
 
           <Section id="data" title="Data and privacy">
+            <p className="text-small text-muted">
+              What we collect, who processes it and how long we keep it:{" "}
+              <a href="/privacy" className="text-accent hover:underline">
+                privacy policy
+              </a>
+              .
+            </p>
             <Card title="Export your data">
               <DataExport
                 latest={

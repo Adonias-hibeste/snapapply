@@ -35,7 +35,11 @@ export default async function SignInPage({
           error={error ? (ERRORS[error] ?? null) : null}
         />
         <p className="mt-6 text-center text-caption text-muted">
-          New here? The same link creates your account.
+          New here? The same link creates your account. See how we handle your data in our{" "}
+          <a href="/privacy" className="underline hover:text-text">
+            privacy policy
+          </a>
+          .
         </p>
       </div>
     </main>
