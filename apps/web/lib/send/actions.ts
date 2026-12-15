@@ -7,6 +7,8 @@ import { docSchema } from "@applyvue/core/documents";
 import { prepareSend } from "@applyvue/core/send";
 import { requireUser } from "../auth/session";
 import { mailer } from "../mail/mailer";
+import { DEMO_REFUSAL } from "@/lib/demo/guard";
+import { demoSession } from "@/lib/demo/session";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/;
@@ -96,6 +98,7 @@ const REFUSED: Record<string, string> = {
 
 /** Sends the saved version by email, only from the user's click on Send (ADR 0009). */
 export async function sendProposalEmail(documentId: string, version: number): Promise<SendResult> {
+  if (await demoSession()) return { ok: false, error: DEMO_REFUSAL };
   if (!UUID.test(documentId) || !Number.isInteger(version)) {
     return { ok: false, error: "That proposal no longer exists." };
   }

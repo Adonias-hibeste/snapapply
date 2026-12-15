@@ -7,6 +7,8 @@ import { field } from "../form";
 import { requireWorkspace } from "../library/workspace";
 import { FONT_PAIRS } from "../onboarding/options";
 import { prepareImage } from "../uploads";
+import { DEMO_REFUSAL } from "@/lib/demo/guard";
+import { demoSession } from "@/lib/demo/session";
 
 /** Null when saved, else what to tell the user. */
 export async function saveBrandKit(form: FormData): Promise<string | null> {
@@ -18,6 +20,7 @@ export async function saveBrandKit(form: FormData): Promise<string | null> {
   let logoPath: string | undefined;
   const logo = form.get("logo");
   if (logo instanceof File && logo.size > 0) {
+    if (await demoSession()) return DEMO_REFUSAL;
     const image = await prepareImage(logo);
     if (!image.ok) return image.error;
     logoPath = `${workspaceId}/brand/logo-${randomUUID()}.${IMAGE_EXTENSIONS[image.type]}`;

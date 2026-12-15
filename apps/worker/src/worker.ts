@@ -20,6 +20,7 @@ import { buildVoice, type VoiceBuilderOptions } from "./voice/build.js";
 import { readSource, type SourceReaderOptions } from "./sources/read.js";
 import type { PdfRenderer } from "./deal/pdf.js";
 import { finishSigned } from "./deal/signed.js";
+import { demoSafeMailer, demoSafeProvider, forWorkspace } from "./demo.js";
 
 // Queue names. Every job that acts on a row carries a key so the same work is never queued twice.
 export const QUEUES = {
@@ -42,6 +43,7 @@ export const QUEUES = {
   pruneRates: "rate-limits-prune",
   makeExport: "export-make",
   scanExports: "exports-scan",
+  resetDemo: "demo-reset",
 } as const;
 
 export interface WorkerOptions {
@@ -67,6 +69,8 @@ export interface WorkerOptions {
   exports?: { files: FileStore } | undefined;
   /** Building voice profiles from the user's samples. Off when not given. */
   voice?: Omit<VoiceBuilderOptions, "logger"> | undefined;
+  /** Rebuilds the public demo every hour (D88). Off when not given. */
+  resetDemo?: (() => Promise<unknown>) | undefined;
 }
 
 export interface Worker {
@@ -105,7 +109,8 @@ function poolDb(pool: pg.Pool): Db {
  * Starts pg-boss and the job handlers. During the free hosting phase this runs inside the bot's
  * process (ADR 0005), so connection pools are kept small.
  */
-export async function startWorker(options: WorkerOptions): Promise<Worker> {
+export async function startWorker(given: WorkerOptions): Promise<Worker> {
+  const options = demoSafe(given);
   const { logger } = options;
   const pool = new pg.Pool({ connectionString: options.connectionString, max: 2 });
   const db = poolDb(pool);
@@ -143,10 +148,12 @@ export async function startWorker(options: WorkerOptions): Promise<Worker> {
         due_at: new Date(job.data.due_at),
         sent_at: job.data.sent_at ? new Date(job.data.sent_at) : null,
       };
-      const sent = await promptFollowup(db, due, options.notify, {
-        appUrl: options.appUrl,
-        mailer: options.mailer,
-      });
+      const sent = await forWorkspace(db, "application", due.application_id, () =>
+        promptFollowup(db, due, options.notify, {
+          appUrl: options.appUrl,
+          mailer: options.mailer,
+        }),
+      );
       logger.info({ followup: due.followup_id, sent }, "follow-up reminder");
     }
   });
@@ -192,6 +199,17 @@ export async function startWorker(options: WorkerOptions): Promise<Worker> {
   await boss.work(QUEUES.pruneRates, async () => {
     await db.query("select app.prune_rate_counters()");
   });
+  if (options.resetDemo) {
+    const reset = options.resetDemo;
+    // Every hour on the hour, and once at start so a fresh deploy has a demo at once.
+    await boss.createQueue(QUEUES.resetDemo, { policy: "exclusive" });
+    await boss.schedule(QUEUES.resetDemo, "0 * * * *");
+    await boss.work(QUEUES.resetDemo, async () => {
+      await reset();
+      logger.info("demo rebuilt");
+    });
+    await boss.send(QUEUES.resetDemo, {});
+  }
   if (options.exports) {
     channels.data_export_pending = await startExports(boss, db, logger, options.exports.files);
   }
@@ -214,6 +232,22 @@ export async function startWorker(options: WorkerOptions): Promise<Worker> {
 }
 
 let listener: { close(): void } | undefined;
+
+/** AI and email that respect the demo: stand-in model and no mail inside demo jobs (D88). */
+function demoSafe(options: WorkerOptions): WorkerOptions {
+  const wrap = <T extends { provider: Parameters<typeof demoSafeProvider>[0] }>(
+    o: T | undefined,
+  ) => (o ? { ...o, provider: demoSafeProvider(o.provider) } : undefined);
+  return {
+    ...options,
+    mailer: demoSafeMailer(options.mailer),
+    sources: wrap(options.sources),
+    captures: wrap(options.captures),
+    fit: wrap(options.fit),
+    drafts: wrap(options.drafts),
+    voice: wrap(options.voice),
+  };
+}
 
 async function startSourceReading(
   boss: PgBoss,
@@ -238,7 +272,9 @@ async function startSourceReading(
   const queue = (id: string) => boss.send(QUEUES.readSource, { id }, { singletonKey: id });
 
   await boss.work<{ id: string }>(QUEUES.readSource, async (jobs) => {
-    for (const job of jobs) await readSource(db, job.data.id, reader);
+    for (const job of jobs) {
+      await forWorkspace(db, "source", job.data.id, () => readSource(db, job.data.id, reader));
+    }
   });
 
   // Every minute: anything pending (a missed notification) and anything stuck in "reading" for
@@ -280,7 +316,9 @@ async function startCaptureReading(
   const queue = (id: string) => boss.send(QUEUES.readCapture, { id }, { singletonKey: id });
 
   await boss.work<{ id: string }>(QUEUES.readCapture, async (jobs) => {
-    for (const job of jobs) await readCapture(db, job.data.id, reader);
+    for (const job of jobs) {
+      await forWorkspace(db, "job", job.data.id, () => readCapture(db, job.data.id, reader));
+    }
   });
 
   // Every minute: missed notifications, and reads stuck for ten minutes after a restart.
@@ -316,7 +354,9 @@ async function startFitScoring(
   const queue = (id: string) => boss.send(QUEUES.scoreFit, { id }, { singletonKey: id });
 
   await boss.work<{ id: string }>(QUEUES.scoreFit, async (jobs) => {
-    for (const job of jobs) await scoreJob(db, job.data.id, scorer);
+    for (const job of jobs) {
+      await forWorkspace(db, "job", job.data.id, () => scoreJob(db, job.data.id, scorer));
+    }
   });
 
   // Every minute: missed notifications, and scores stuck for ten minutes after a restart.
@@ -353,7 +393,9 @@ async function startDrafting(
   const queue = (id: string) => boss.send(QUEUES.writeDraft, { id }, { singletonKey: id });
 
   await boss.work<{ id: string }>(QUEUES.writeDraft, async (jobs) => {
-    for (const job of jobs) await writeDraft(db, job.data.id, writer);
+    for (const job of jobs) {
+      await forWorkspace(db, "application", job.data.id, () => writeDraft(db, job.data.id, writer));
+    }
   });
 
   // Every minute: missed notifications, and drafts stuck for ten minutes after a restart.
@@ -390,7 +432,9 @@ async function startVoiceBuilding(
   const queue = (id: string) => boss.send(QUEUES.buildVoice, { id }, { singletonKey: id });
 
   await boss.work<{ id: string }>(QUEUES.buildVoice, async (jobs) => {
-    for (const job of jobs) await buildVoice(db, job.data.id, builder);
+    for (const job of jobs) {
+      await forWorkspace(db, "workspace", job.data.id, () => buildVoice(db, job.data.id, builder));
+    }
   });
 
   // Every minute: missed notifications, and builds stuck for ten minutes after a restart.
@@ -475,7 +519,9 @@ async function startSigned(
   const queue = (id: string) => boss.send(QUEUES.finishSigned, { id }, { singletonKey: id });
 
   await boss.work<{ id: string }>(QUEUES.finishSigned, async (jobs) => {
-    for (const job of jobs) await finishSigned(db, job.data.id, signing);
+    for (const job of jobs) {
+      await forWorkspace(db, "dealSend", job.data.id, () => finishSigned(db, job.data.id, signing));
+    }
   });
 
   // Every minute: missed notifications, and PDFs stuck for ten minutes after a restart.

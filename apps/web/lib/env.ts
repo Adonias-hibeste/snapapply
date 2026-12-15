@@ -35,6 +35,8 @@ export const env = {
   mailFrom: () =>
     process.env.MAIL_FROM ??
     (process.env.NODE_ENV === "production" ? required("MAIL_FROM") : "proposals@applyvue.test"),
+  /** The public demo at /demo (D88); the worker needs the same setting to rebuild it hourly. */
+  demoEnabled: () => process.env.DEMO_MODE === "on",
   /** Who runs Applyvue and under which country's law (Terms). Unset until the owner has them. */
   legalName: (): string | null => process.env.LEGAL_NAME ?? null,
   legalCountry: (): string | null => process.env.LEGAL_COUNTRY ?? null,

@@ -813,6 +813,10 @@ profile the files' style is used, as before.
   `public.plan_catalog()`, migration `20261212001400`, read by `lib/plans/catalog.ts`),
   `app/terms`, `app/refunds`, and the shared frame `components/legal` (`LegalPage`,
   `ContactLine`).
+- **Public demo (M7 step 5, built, D88).** Content `packages/db/src/v1/demo.ts`, reset
+  `public.reset_demo_workspace` (migration `20261215000100`), worker scope
+  `apps/worker/src/demo.ts` (stand-in AI and no mail per job), web `app/demo`, `lib/demo`
+  (guards, start, links) and `components/demo` (banner and client page note).
 
 ## Integrations
 

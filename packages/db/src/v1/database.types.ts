@@ -2113,6 +2113,7 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
+          is_demo: boolean;
           name: string;
           updated_at: string;
         };
@@ -2120,12 +2121,14 @@ export type Database = {
         Insert: {
           created_at?: string;
           id?: string;
+          is_demo?: boolean;
           name: string;
           updated_at?: string;
         };
         Update: {
           created_at?: string;
           id?: string;
+          is_demo?: boolean;
           name?: string;
           updated_at?: string;
         };
@@ -2314,6 +2317,7 @@ export type Database = {
       };
       request_data_export: { Args: { p_workspace_id: string }; Returns: string };
       request_deletion_code: { Args: { p_code_hash: string }; Returns: undefined };
+      reset_demo_workspace: { Args: { p_user: string }; Returns: string };
       resolve_deal_comment: {
         Args: { p_comment_id: string; p_resolved: boolean };
         Returns: undefined;
@@ -2368,6 +2372,7 @@ export type Database = {
         Args: { p_link_id: string; p_project_ids: string[] };
         Returns: undefined;
       };
+      share_link_is_demo: { Args: { p_token_hash: string }; Returns: boolean };
       skip_followup: { Args: { followup_id: string }; Returns: undefined };
       snooze_followup: { Args: { days?: number; followup_id: string }; Returns: string };
       start_deal_pack: {

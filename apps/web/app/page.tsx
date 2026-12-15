@@ -7,6 +7,7 @@ import { Check } from "lucide-react";
 import { LogoMark } from "@applyvue/ui/Logo";
 import { METRIC_LABELS, PRO_PRICE, USAGE_METRICS, type UsageMetric } from "@applyvue/core/plans";
 import { LegalFooter } from "@/components/legal/LegalPage";
+import { env } from "@/lib/env";
 import { planCatalog } from "@/lib/plans/catalog";
 
 export const metadata: Metadata = {
@@ -84,9 +85,15 @@ export default async function Home() {
             <Link href="/sign-in" className={PRIMARY}>
               Start free
             </Link>
-            <a href="#how" className={SECONDARY}>
-              See how it works
-            </a>
+            {env.demoEnabled() ? (
+              <Link href="/demo" className={SECONDARY}>
+                Try the demo
+              </Link>
+            ) : (
+              <a href="#how" className={SECONDARY}>
+                See how it works
+              </a>
+            )}
           </div>
           <p className="mt-3 text-small text-muted">No card needed. Free for light use.</p>
         </section>

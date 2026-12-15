@@ -12,6 +12,8 @@ import { field } from "../form";
 import type { FormState } from "./actions";
 import { clip, isSection, readLinks, splitList, splitTags } from "./forms";
 import { requireWorkspace } from "./workspace";
+import { DEMO_REFUSAL } from "@/lib/demo/guard";
+import { demoSession } from "@/lib/demo/session";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_CV_BYTES = 5 * 1024 * 1024;
@@ -24,6 +26,7 @@ function refresh() {
 // Adding sources -------------------------------------------------------------------------------
 
 export async function addWebsite(_prev: FormState, form: FormData): Promise<FormState> {
+  if (await demoSession()) return { status: "error", message: DEMO_REFUSAL };
   const raw = field(form, "url").trim();
   let url: URL;
   try {
@@ -80,6 +83,7 @@ export async function addText(_prev: FormState, form: FormData): Promise<FormSta
 export async function startCvUpload(
   size: number,
 ): Promise<{ ok: true; id: string; url: string } | { ok: false; error: string }> {
+  if (await demoSession()) return { ok: false, error: DEMO_REFUSAL };
   if (!Number.isFinite(size) || size <= 0) return { ok: false, error: "Choose your CV as a PDF." };
   if (size > MAX_CV_BYTES) return { ok: false, error: "The PDF must be under 5 MB." };
   const { supabase, workspaceId } = await requireWorkspace();

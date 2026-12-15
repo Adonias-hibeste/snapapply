@@ -5,6 +5,8 @@ import { saveBrandKit } from "../brand/save";
 import { field } from "../form";
 import { requireWorkspace } from "../library/workspace";
 import { CURRENCIES, validTimezone } from "../onboarding/options";
+import { DEMO_REFUSAL } from "@/lib/demo/guard";
+import { demoSession } from "@/lib/demo/session";
 
 // Settings that were only reachable during onboarding (M6 step 3).
 export type SettingsState = { status: "idle" | "saved" } | { status: "error"; message: string };
@@ -73,6 +75,7 @@ export async function saveBrandSettings(
 
 /** Follow-up reminder emails on or off. */
 export async function setReminderEmail(on: boolean): Promise<SettingsState> {
+  if (await demoSession()) return fail(DEMO_REFUSAL);
   if (typeof on !== "boolean") return fail("That didn't work. Try again.");
   const { supabase, workspaceId } = await requireWorkspace();
   const { data, error } = await supabase

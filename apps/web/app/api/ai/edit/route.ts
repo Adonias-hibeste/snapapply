@@ -1,6 +1,7 @@
 // Quick edits, streamed as server-sent events: "delta" events with text as it is written, then
 // "done" with the cleaned text, warnings and missing facts, or "error". The client can stop the
 // stream (Esc); the run is then saved as cancelled.
+import { isDemoUser } from "@/lib/demo/guard";
 import { sameOrigin } from "@/lib/security/origin";
 import { AiError } from "@applyvue/ai/provider";
 import { cleanEdit, quickEdit, quickEditInput } from "@applyvue/ai/edit/quickEdit";
@@ -55,7 +56,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const banned = await bannedPhrases(supabase, workspaceId);
-  const { provider, model } = editProvider();
+  const { provider, model } = editProvider(isDemoUser(auth.user));
   const started = Date.now();
 
   const stream = new ReadableStream<Uint8Array>({

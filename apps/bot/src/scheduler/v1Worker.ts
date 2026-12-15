@@ -4,6 +4,8 @@ import type { AiProvider } from "@applyvue/ai/provider";
 import { createMailer } from "@applyvue/core/mail";
 import { pdfText, storageDownloader } from "@applyvue/worker/sources/files";
 import { startWorker, type Worker } from "@applyvue/worker/worker";
+import { createV1Db } from "@applyvue/db/v1/client";
+import { resetDemo } from "@applyvue/db/v1/demo";
 import { storageClient } from "@applyvue/worker/export/storage";
 import { chromiumRenderer } from "@applyvue/worker/deal/pdf";
 import { reminderKeyboard } from "../bot/tracking.js";
@@ -34,6 +36,14 @@ export async function startV1Worker(
             from: env.MAIL_FROM,
             mailpitUrl: "",
           })
+        : undefined,
+    // The public demo, rebuilt every hour (D88).
+    resetDemo:
+      env.DEMO_MODE === "on" && env.SUPABASE_V1_URL && env.SUPABASE_V1_SECRET_KEY
+        ? (() => {
+            const db = createV1Db(env.SUPABASE_V1_URL, env.SUPABASE_V1_SECRET_KEY);
+            return () => resetDemo(db);
+          })()
         : undefined,
     // Signed deal PDFs, when the host has a Chromium.
     pdfRenderer: env.CHROMIUM_PATH ? chromiumRenderer(env.CHROMIUM_PATH) : undefined,

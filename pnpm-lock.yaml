@@ -211,6 +211,9 @@ importers:
       '@applyvue/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@applyvue/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       fflate:
         specifier: 0.8.2
         version: 0.8.2

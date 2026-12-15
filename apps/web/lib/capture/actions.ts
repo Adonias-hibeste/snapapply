@@ -19,6 +19,8 @@ import { requireUser } from "../auth/session";
 import { field } from "../form";
 import { requireWorkspace } from "../library/workspace";
 import { prepareImage } from "../uploads";
+import { DEMO_REFUSAL } from "@/lib/demo/guard";
+import { demoSession } from "@/lib/demo/session";
 
 export type CaptureState =
   { status: "idle" } | { status: "error"; message: string; upgrade?: boolean };
@@ -44,6 +46,7 @@ export async function captureJob(_prev: CaptureState, form: FormData): Promise<C
   const text = field(form, "text").replace(/\r\n?/g, "\n").trim();
   const rawUrl = field(form, "url").trim();
   const files = form.getAll("images").filter((f): f is File => f instanceof File && f.size > 0);
+  if (files.length > 0 && (await demoSession())) return fail(DEMO_REFUSAL);
 
   if (text.length > MAX_TEXT) return fail("That's too long. Paste up to 30,000 characters.");
   if (files.length > MAX_IMAGES) return fail("Add up to 8 screenshots.");

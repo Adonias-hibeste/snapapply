@@ -3,6 +3,7 @@
 // What the client can do on a deal link: pick add-ons, comment, accept. The token is checked by
 // the database on every call; a version that is no longer the newest is refused, so the client
 // never accepts something other than what the freelancer last shared.
+import { linkIsDemo } from "@/lib/demo/links";
 import { DEAL_DOC_KINDS } from "@applyvue/core/deal/ops";
 import { CONSENT_TEXT, DRAWING, signedPacket } from "@applyvue/core/deal/sign";
 import { escapeHtml } from "@applyvue/core/mail";
@@ -102,7 +103,7 @@ export async function requestSignCode(
   token: string,
   sendId: string,
   email: string,
-): Promise<ClientResult> {
+): Promise<ClientResult & { demoCode?: string }> {
   const slow = await throttled();
   if (slow) return slow;
   const mail = email.trim().toLowerCase();
@@ -119,6 +120,8 @@ export async function requestSignCode(
     signCodeHash(env.shareSecret(), sendId, mail, code),
   );
   if (failed) return refusal(failed);
+  // A deal from the public demo: nothing is emailed, the code goes back to the page (D88).
+  if (await linkIsDemo(token)) return { ok: true, demoCode: code };
   const title = titleFor(view.jobTitle, view.company);
   const text = [
     `Your code to sign "${title}" from ${view.name} is ${code}.`,

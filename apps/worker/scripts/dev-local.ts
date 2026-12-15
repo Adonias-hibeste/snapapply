@@ -8,6 +8,8 @@ import pino from "pino";
 import { OpenRouterProvider } from "@applyvue/ai/openrouter";
 import { createMailer } from "@applyvue/core/mail";
 import { standInProvider } from "../src/capture/standIn.js";
+import { createV1Db } from "@applyvue/db/v1/client";
+import { resetDemo } from "@applyvue/db/v1/demo";
 import { storageDownloader } from "../src/sources/files.js";
 import { startWorker } from "../src/worker.js";
 import { storageClient } from "../src/export/storage.js";
@@ -78,6 +80,10 @@ const worker = await startWorker({
     checkModel: process.env.MODEL_CHECK ?? model,
   },
   voice: { provider, model },
+  // The public demo, rebuilt every hour when the web app has it on (DEMO_MODE=on in .env).
+  ...(process.env.DEMO_MODE === "on" && {
+    resetDemo: () => resetDemo(createV1Db(apiUrl, secretKey)),
+  }),
   // Signed PDFs with the Chrome on this machine, if there is one.
   ...(chrome && { pdfRenderer: chromiumRenderer(chrome) }),
 });

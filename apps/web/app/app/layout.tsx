@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { Shell } from "@/components/Shell";
 import type { Theme } from "@/lib/app/actions";
 import { requireUser } from "@/lib/auth/session";
+import { DemoBanner } from "@/components/demo/DemoBanner";
+import { isDemoUser } from "@/lib/demo/guard";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const { supabase, user } = await requireUser();
@@ -24,6 +26,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       theme={theme === "light" || theme === "dark" ? (theme satisfies Theme) : "system"}
       apps={apps}
     >
+      {isDemoUser(user) && <DemoBanner />}
       {children}
     </Shell>
   );

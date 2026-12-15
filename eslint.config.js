@@ -64,12 +64,14 @@ const boundaries = [
       "apps/web/lib/deal/client.ts",
       "apps/web/lib/billing/sync.ts",
       "apps/web/lib/account/delete.ts",
+      "apps/web/lib/demo/start.ts",
+      "apps/web/lib/demo/links.ts",
       "apps/web/lib/security/rate.ts",
       "apps/web/lib/supabase/admin.ts",
     ],
     rules: restrict(
       ["**/supabase/admin", "@/lib/supabase/admin"],
-      "only apps/web/lib/ai, lib/share/proof.ts, lib/deal/client.ts, lib/billing/sync.ts, lib/account/delete.ts and lib/security/rate.ts may use the secret-key client.",
+      "only apps/web/lib/ai, lib/share/proof.ts, lib/deal/client.ts, lib/billing/sync.ts, lib/account/delete.ts, lib/security/rate.ts and lib/demo (start, links) may use the secret-key client.",
     ),
   },
 ];

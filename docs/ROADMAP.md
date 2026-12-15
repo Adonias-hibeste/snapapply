@@ -160,7 +160,8 @@ Hardening first, then the public parts (D83). Steps:
    from the database, 14-day refunds.
 5. Demo: a fictional freelancer (five projects, 25 applications, three deal packs, one signed);
    public `/demo` that resets every hour, uses the free AI stand-in and sends no email; hero
-   screens tuned for 16:9 and 9:16 recordings.
+   screens tuned for 16:9 and 9:16 recordings. Built (D88): `DEMO_MODE=on`, rebuilt hourly by the
+   worker, stand-in AI and no email enforced per workspace.
 6. README with screenshots and an architecture diagram, then the production deploy (Vercel for
    the web app, Render for the bot and worker with Chromium, hosted migrations after a dry run,
    the owner's Pro row, secrets). Every push and hosted change is asked for first.

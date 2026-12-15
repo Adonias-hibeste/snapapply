@@ -7,6 +7,8 @@ import { field } from "../form";
 import { prepareImage } from "../uploads";
 import type { FormState } from "./actions";
 import { requireWorkspace } from "./workspace";
+import { DEMO_REFUSAL } from "@/lib/demo/guard";
+import { demoSession } from "@/lib/demo/session";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_IMAGES = 6;
@@ -32,6 +34,7 @@ export async function addImages(
   _prev: FormState,
   form: FormData,
 ): Promise<FormState> {
+  if (await demoSession()) return fail(DEMO_REFUSAL);
   if (!UUID.test(projectId)) return fail("This project no longer exists.");
   const files = form.getAll("images").filter((f): f is File => f instanceof File && f.size > 0);
   if (files.length === 0) return fail("Choose an image.");

@@ -7,10 +7,13 @@ import { redirect } from "next/navigation";
 import { requireUser } from "../auth/session";
 import { env } from "../env";
 import { supabaseServer } from "../supabase/server";
+import { DEMO_REFUSAL } from "@/lib/demo/guard";
+import { demoSession } from "@/lib/demo/session";
 
 // Sessions -----------------------------------------------------------------------------------
 
 export async function revokeSession(form: FormData): Promise<void> {
+  if (await demoSession()) return;
   const id = field(form, "id");
   const { supabase } = await requireUser();
   await supabase.rpc("revoke_my_session", { session_id: id });
@@ -18,6 +21,7 @@ export async function revokeSession(form: FormData): Promise<void> {
 }
 
 export async function signOutOtherSessions(): Promise<void> {
+  if (await demoSession()) return;
   const { supabase } = await requireUser();
   await supabase.auth.signOut({ scope: "others" });
   revalidatePath("/app/settings");
@@ -32,6 +36,7 @@ export interface Enrollment {
 }
 
 export async function startTotpEnrollment(): Promise<Enrollment | { error: string }> {
+  if (await demoSession()) return { error: DEMO_REFUSAL };
   const { supabase } = await requireUser();
   // Drop any half-finished enrollment first; Supabase allows only one unverified factor.
   const { data: factors } = await supabase.auth.mfa.listFactors();
@@ -93,6 +98,7 @@ export interface TelegramLink {
 
 // The token goes only into the t.me link; the database keeps its SHA-256 hash.
 export async function createTelegramLink(): Promise<TelegramLink | { error: string }> {
+  if (await demoSession()) return { error: DEMO_REFUSAL };
   const bot = env.botUsername();
   if (!bot) return { error: "The Telegram bot isn't configured." };
   const { supabase } = await requireUser();

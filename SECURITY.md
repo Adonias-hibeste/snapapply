@@ -115,6 +115,12 @@ service, no social engineering.
 - **Met.** Deal flows are ordered by the database: only the newest version can be accepted or
   signed, a signed version cannot change, stages never leave Lost.
 - **Met.** A subscription is cancelled before an account is deleted, or nothing is deleted.
+- **Met.** The public demo (D88) is one shared account marked by the server. In it, AI always
+  uses the free stand-in, the worker drops every email, uploads, website imports, billing, export,
+  account deletion, Telegram linking and authenticator setup are refused, its email and phone
+  cannot change (database trigger), an authenticator app cannot lock it, and client signing codes
+  are shown on the page instead of emailed. Its proof and deal pages say they are a demo. It is
+  rebuilt every hour, and opening it is rate limited per address.
 
 ### V12 Files and resources
 
@@ -142,5 +148,7 @@ service, no social engineering.
 - No CAPTCHA on sign-in; per-address and per-email limits are used instead.
 - Session idle timeout and alerting are set up with hosting (milestone 7, step 6).
 - No outside penetration test yet.
+- Demo visitors share one account, so one visitor can see or undo another's changes until the
+  next hourly reset. Nothing in it is real, and links shared from it say so.
 - The old single-owner bot service and its database are still running as a rollback after the
   cut-over; they are retired after a short period of use.

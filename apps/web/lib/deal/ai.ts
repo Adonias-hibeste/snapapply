@@ -29,6 +29,7 @@ import { CLAUSE_KEYS, dealDocSchema, type ClauseKey } from "@applyvue/core/deal/
 import { DEAL_DOC_KINDS, type DealOp, type DealState } from "@applyvue/core/deal/ops";
 import { bannedPhrases, recordAiRun } from "../ai/quickEdit";
 import { requireUser } from "../auth/session";
+import { isDemoUser } from "../demo/guard";
 import { env } from "../env";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -41,8 +42,8 @@ const LIMITED = [...DEAL_TASKS, "deal_explain", ...COMMENT_TASKS];
 export type DealAiAnswer =
   { ok: true; ops: DealOp[]; note: string; model: string } | { ok: false; error: string };
 
-function provider(): { provider: AiProvider; model: string } {
-  if (!env.aiLive()) return { provider: new StandInDealAi(), model: "stand-in" };
+function provider(demo: boolean): { provider: AiProvider; model: string } {
+  if (!env.aiLive() || demo) return { provider: new StandInDealAi(), model: "stand-in" };
   return {
     provider: new OpenRouterProvider({ apiKey: env.openRouterKey(), timeoutMs: 30_000 }),
     model: env.quickModel(),
@@ -140,7 +141,7 @@ export async function askDealAi(
   const banned = await bannedPhrases(supabase, workspaceId);
   const limit = await countAiEdit(supabase, workspaceId);
   if (limit) return limit;
-  const { provider: p, model } = provider();
+  const { provider: p, model } = provider(isDemoUser(user));
   const deps = { provider: p, model, banned };
   const started = Date.now();
   try {
@@ -200,7 +201,7 @@ export async function explainDealClause(
   if (!state?.docs.contract)
     return { ok: false, error: "Couldn't read the contract. Reload and try again." };
 
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
   const { data: app } = await supabase
     .from("applications")
     .select("workspace_id")
@@ -221,7 +222,7 @@ export async function explainDealClause(
   const banned = await bannedPhrases(supabase, workspaceId);
   const limit = await countAiEdit(supabase, workspaceId);
   if (limit) return limit;
-  const { provider: p, model } = provider();
+  const { provider: p, model } = provider(isDemoUser(user));
   const started = Date.now();
   try {
     const r = await explainClause(
@@ -314,7 +315,7 @@ export async function applyCommentWithAi(
   }
   const state = parseState(stateJson);
   if (!state) return { ok: false, error: "Couldn't read the deal. Reload and try again." };
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
   const gate = await allowed(supabase, applicationId);
   if ("error" in gate) return { ok: false, error: gate.error };
   const { data: comment } = await supabase
@@ -328,7 +329,7 @@ export async function applyCommentWithAi(
   const banned = await bannedPhrases(supabase, gate.workspaceId);
   const limit = await countAiEdit(supabase, gate.workspaceId);
   if (limit) return limit;
-  const { provider: p, model } = provider();
+  const { provider: p, model } = provider(isDemoUser(user));
   const started = Date.now();
   try {
     const r = await applyClientComment({ provider: p, model, banned }, state, asComment(comment));
@@ -364,7 +365,7 @@ export type SummaryAnswer =
 /** The open comments on the live client link, grouped into what the client wants. */
 export async function summarizeComments(applicationId: string): Promise<SummaryAnswer> {
   if (!UUID.test(applicationId)) return { ok: false, error: "This deal pack no longer exists." };
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
   const gate = await allowed(supabase, applicationId);
   if ("error" in gate) return { ok: false, error: gate.error };
   const { data: link } = await supabase
@@ -388,7 +389,7 @@ export async function summarizeComments(applicationId: string): Promise<SummaryA
   const banned = await bannedPhrases(supabase, gate.workspaceId);
   const limit = await countAiEdit(supabase, gate.workspaceId);
   if (limit) return limit;
-  const { provider: p, model } = provider();
+  const { provider: p, model } = provider(isDemoUser(user));
   const started = Date.now();
   try {
     const r = await summarizeClientComments({ provider: p, model, banned }, rows.map(asComment));

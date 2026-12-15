@@ -144,6 +144,7 @@ export function SignForm({
   const [agree, setAgree] = useState(false);
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [demoCode, setDemoCode] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const signatureReady = sig.method === "typed" ? name.trim() !== "" : sig.drawing !== null;
@@ -164,12 +165,20 @@ export function SignForm({
         e.preventDefault();
         if (!ready) return;
         if (!sentTo) {
-          void run(
-            () => requestSignCode(token, sendId, email),
-            () => {
-              setSentTo(email.trim().toLowerCase());
-            },
-          );
+          setBusy(true);
+          void requestSignCode(token, sendId, email).then((r) => {
+            setBusy(false);
+            if (!r.ok) {
+              onError(r);
+              return;
+            }
+            setSentTo(email.trim().toLowerCase());
+            // The demo emails nothing: the code comes back and is filled in (D88).
+            if (r.demoCode) {
+              setCode(r.demoCode);
+              setDemoCode(true);
+            }
+          });
           return;
         }
         void run(
@@ -233,7 +242,9 @@ export function SignForm({
 
       {sentTo && (
         <label className="flex flex-col gap-1 text-small">
-          The 6-digit code we sent to {sentTo}
+          {demoCode
+            ? "Demo: no email was sent. The code is filled in for you."
+            : `The 6-digit code we sent to ${sentTo}`}
           <input
             className={`${input} w-32 font-mono tracking-widest`}
             inputMode="numeric"

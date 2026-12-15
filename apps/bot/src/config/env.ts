@@ -56,6 +56,8 @@ const envSchema = z
     MAIL_FROM: optionalString.pipe(z.email().optional()),
     // Chromium or Chrome for signed PDFs (M5 step 11); without it signed copies go as HTML.
     CHROMIUM_PATH: optionalString,
+    /** "on" rebuilds the public demo every hour (D88); the web app needs the same setting. */
+    DEMO_MODE: z.enum(["on", "off"]).default("off"),
   })
   .superRefine((env, ctx) => {
     const supabaseVars = [env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY];

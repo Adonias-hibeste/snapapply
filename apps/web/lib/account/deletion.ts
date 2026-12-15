@@ -8,6 +8,8 @@ import { requireUser } from "../auth/session";
 import { mailer } from "../mail/mailer";
 import { CODE, signCode } from "../share/tokens";
 import { deletionPlan, finishDeletion, removeFiles } from "./delete";
+import { DEMO_REFUSAL } from "@/lib/demo/guard";
+import { demoSession } from "@/lib/demo/session";
 
 // Deleting an account (M6 step 5, D81).
 
@@ -19,6 +21,7 @@ type Result = { ok: true } | { ok: false; error: string };
 
 /** Emails a 6-digit code, for users without an authenticator app. */
 export async function sendDeletionCode(): Promise<Result> {
+  if (await demoSession()) return { ok: false, error: DEMO_REFUSAL };
   const { supabase, user } = await requireUser();
   if (!user.email) return { ok: false, error: "Your account has no email address." };
   const code = signCode();
@@ -57,6 +60,7 @@ export async function sendDeletionCode(): Promise<Result> {
  * then the rows and the sign-in. Ends signed out on the sign-in page.
  */
 export async function deleteAccount(confirmEmail: string, code: string): Promise<Result> {
+  if (await demoSession()) return { ok: false, error: DEMO_REFUSAL };
   const { supabase, user } = await requireUser();
   if (!user.email || confirmEmail.trim().toLowerCase() !== user.email.toLowerCase()) {
     return { ok: false, error: "Type your email exactly as it is shown." };

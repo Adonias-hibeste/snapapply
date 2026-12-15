@@ -1,3 +1,5 @@
+import { DemoLinkNote } from "@/components/demo/DemoBanner";
+import { linkIsDemo } from "@/lib/demo/links";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
@@ -41,60 +43,64 @@ export default async function DealPage({ params }: { params: Promise<{ token: st
     (await supabase.from("share_links").select("id").eq("id", v.linkId).maybeSingle()).data !==
       null;
 
+  const demo = await linkIsDemo(token);
   return (
-    <main className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-8 px-5 py-10 sm:py-14">
-      {own ? (
-        <p className="rounded-card border border-border bg-surface-2/60 px-3 py-2 text-small text-muted">
-          This is your proposal as the client sees it. Your visits are not counted, and you can't
-          comment or accept here.
-        </p>
-      ) : (
-        <ViewTracker token={token} base="/d" />
-      )}
+    <>
+      {demo && <DemoLinkNote />}
+      <main className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-8 px-5 py-10 sm:py-14">
+        {own ? (
+          <p className="rounded-card border border-border bg-surface-2/60 px-3 py-2 text-small text-muted">
+            This is your proposal as the client sees it. Your visits are not counted, and you can't
+            comment or accept here.
+          </p>
+        ) : (
+          <ViewTracker token={token} base="/d" />
+        )}
 
-      <header className="flex flex-col gap-2">
-        <span className="h-1 w-12 rounded-full bg-accent" aria-hidden />
-        <h1 className="text-display font-semibold text-balance">
-          {v.jobTitle ?? "Proposal"}
-          {/* Many job titles already name the company. */}
-          {v.company && !(v.jobTitle ?? "").toLowerCase().includes(v.company.toLowerCase())
-            ? ` for ${v.company}`
-            : ""}
-        </h1>
-        <p className="text-small text-muted">
-          From {v.name} · version {String(v.n)}
-        </p>
-      </header>
+        <header className="flex flex-col gap-2">
+          <span className="h-1 w-12 rounded-full bg-accent" aria-hidden />
+          <h1 className="text-display font-semibold text-balance">
+            {v.jobTitle ?? "Proposal"}
+            {/* Many job titles already name the company. */}
+            {v.company && !(v.jobTitle ?? "").toLowerCase().includes(v.company.toLowerCase())
+              ? ` for ${v.company}`
+              : ""}
+          </h1>
+          <p className="text-small text-muted">
+            From {v.name} · version {String(v.n)}
+          </p>
+        </header>
 
-      <DealClient
-        token={token}
-        own={own}
-        sendId={v.sendId}
-        theme={v.theme}
-        data={dealToJson(v.deal)}
-        documents={v.documents}
-        addons={v.addons}
-        accepted={v.accepted}
-        freelancer={v.name}
-        comments={v.comments}
-        hasContract={v.hasContract}
-        frozen={v.frozen}
-        sha256={v.sha256}
-        completedAt={v.completedAt}
-        depositReceivedAt={v.depositReceivedAt}
-        paymentInstructions={v.paymentInstructions}
-        pdfReady={v.pdfReady}
-        signatures={v.signatures}
-      />
+        <DealClient
+          token={token}
+          own={own}
+          sendId={v.sendId}
+          theme={v.theme}
+          data={dealToJson(v.deal)}
+          documents={v.documents}
+          addons={v.addons}
+          accepted={v.accepted}
+          freelancer={v.name}
+          comments={v.comments}
+          hasContract={v.hasContract}
+          frozen={v.frozen}
+          sha256={v.sha256}
+          completedAt={v.completedAt}
+          depositReceivedAt={v.depositReceivedAt}
+          paymentInstructions={v.paymentInstructions}
+          pdfReady={v.pdfReady}
+          signatures={v.signatures}
+        />
 
-      <footer className="mt-auto flex items-center gap-2 pt-6 text-caption text-muted">
-        <LogoMark size={16} />
-        Shared with Applyvue
-        <span aria-hidden>·</span>
-        <a href="/privacy" className="hover:text-text hover:underline">
-          Privacy
-        </a>
-      </footer>
-    </main>
+        <footer className="mt-auto flex items-center gap-2 pt-6 text-caption text-muted">
+          <LogoMark size={16} />
+          Shared with Applyvue
+          <span aria-hidden>·</span>
+          <a href="/privacy" className="hover:text-text hover:underline">
+            Privacy
+          </a>
+        </footer>
+      </main>
+    </>
   );
 }

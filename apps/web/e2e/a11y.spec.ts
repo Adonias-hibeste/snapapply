@@ -67,7 +67,9 @@ for (const scheme of ["light", "dark"] as const) {
 
 test.describe("signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
-  for (const path of ["/", "/sign-in", "/privacy", "/terms", "/refunds"]) {
+  // /demo exists only where the demo is on (DEMO_MODE=on in .env.local).
+  const demo = process.env.DEMO_MODE === "on" ? ["/demo"] : [];
+  for (const path of ["/", "/sign-in", "/privacy", "/terms", "/refunds", ...demo]) {
     test(`${path} has no serious axe findings`, async ({ page }) => {
       await page.goto(path);
       await page.waitForLoadState("networkidle");

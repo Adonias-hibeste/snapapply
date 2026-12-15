@@ -13,8 +13,9 @@ type UserDb = Awaited<ReturnType<typeof supabaseServer>>;
 /** Quick edits a workspace may run per hour: plenty for real editing, a cap on runaway costs. */
 export const QUICK_EDITS_PER_HOUR = 120;
 
-export function editProvider(): { provider: StreamingProvider; model: string } {
-  if (!env.aiLive()) return { provider: new StandInEditor(), model: "stand-in" };
+/** The model for quick edits; the free stand-in outside production and in the demo. */
+export function editProvider(demo = false): { provider: StreamingProvider; model: string } {
+  if (!env.aiLive() || demo) return { provider: new StandInEditor(), model: "stand-in" };
   return {
     provider: new OpenRouterProvider({ apiKey: env.openRouterKey(), timeoutMs: 30_000 }),
     model: env.quickModel(),

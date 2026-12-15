@@ -6,6 +6,8 @@ import { env } from "../env";
 import { requireWorkspace } from "../library/workspace";
 import { createProTransaction, getSubscription, getTransaction, portalUrl } from "./paddle";
 import { billingIds, saveSubscription } from "./sync";
+import { DEMO_REFUSAL } from "@/lib/demo/guard";
+import { demoSession } from "@/lib/demo/session";
 
 export type CheckoutStart =
   | { ok: true; transactionId: string; token: string; sandbox: boolean; email: string | null }
@@ -14,6 +16,7 @@ export type CheckoutStart =
 /** Opens a Pro checkout for the user's workspace (M6 step 2). */
 // The browser can send anything to a server action, so the period is checked here.
 export async function startCheckout(interval: string): Promise<CheckoutStart> {
+  if (await demoSession()) return { ok: false, error: DEMO_REFUSAL };
   if (interval !== "month" && interval !== "year") return { ok: false, error: "Pick a plan." };
   if (!env.billingReady()) return { ok: false, error: "Billing isn't set up on this server yet." };
   const { user, workspaceId } = await requireWorkspace();
@@ -62,6 +65,7 @@ export async function finishCheckout(transactionId: string): Promise<CheckoutFin
 export async function billingPortal(): Promise<
   { ok: true; url: string } | { ok: false; error: string }
 > {
+  if (await demoSession()) return { ok: false, error: DEMO_REFUSAL };
   if (!env.billingReady()) return { ok: false, error: "Billing isn't set up on this server yet." };
   const { workspaceId } = await requireWorkspace();
   const ids = await billingIds(workspaceId);
