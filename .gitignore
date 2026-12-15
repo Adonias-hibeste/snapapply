@@ -10,6 +10,8 @@ coverage/
 
 *.pdf
 screenshots/
+# README pictures, taken from the made-up demo by apps/web/e2e/readme.spec.ts only.
+!docs/screenshots/
 **/evals/fixtures/**/*.png
 **/evals/fixtures/**/*.jpg
 **/evals/fixtures/**/*.jpeg
@@ -23,3 +25,5 @@ next-env.d.ts
 *.tsbuildinfo
 .corepack-bin/
 storybook-static
+# Headless Chrome downloaded by the Render build for signed PDFs.
+.chrome/

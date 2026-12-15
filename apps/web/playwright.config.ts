@@ -51,6 +51,12 @@ export default defineConfig({
         storageState: "e2e/.auth/user.json",
       },
     },
+    {
+      // README screenshots from the public demo (M7 step 6): SHOTS=1 with DEMO_MODE=on.
+      name: "readme",
+      testMatch: /readme\.spec\.ts/,
+      use: { ...(ci ? {} : { channel: "chrome" }) },
+    },
   ],
   webServer: {
     command: ci ? "pnpm start" : "pnpm dev",

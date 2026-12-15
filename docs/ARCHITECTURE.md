@@ -817,6 +817,9 @@ profile the files' style is used, as before.
   `public.reset_demo_workspace` (migration `20261215000100`), worker scope
   `apps/worker/src/demo.ts` (stand-in AI and no mail per job), web `app/demo`, `lib/demo`
   (guards, start, links) and `components/demo` (banner and client page note).
+- **Deploy (M7 step 6, D89).** Vercel (`apps/web/vercel.json`), Render (`render.yaml`, headless
+  Chrome downloaded at build), Supabase migrations by `pnpm db:v1:push` after a dry run; runbook
+  `docs/DEPLOY.md`. README screenshots: `apps/web/e2e/readme.spec.ts`.
 
 ## Integrations
 

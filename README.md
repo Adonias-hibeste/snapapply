@@ -1,113 +1,154 @@
 # Applyvue
 
-**An AI agent that turns a job-post screenshot into a checked, ready-to-send application.**
+**Proposals that sound like you, backed by your proof.** Applyvue turns a job post into an
+application in the freelancer's own voice, built only from work they have really done, then
+tracks it, follows up, and closes the deal with a budget, timeline and contract the client can
+accept and sign online.
 
 [![CI](https://github.com/Adonias-hibeste/snapapply/actions/workflows/ci.yml/badge.svg)](https://github.com/Adonias-hibeste/snapapply/actions/workflows/ci.yml)
 
-Vision extraction, drafting in the owner's voice, guardrails against invented claims, and
-an evaluation suite. Private by design: it drafts, a person sends.
+[Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) ·
+[Evaluations](docs/EVALS.md) · [Security](SECURITY.md) · [Deploy](docs/DEPLOY.md) ·
+[Case study](docs/CASE_STUDY.md)
 
-[Case study](docs/CASE_STUDY.md) · [Evaluation results](docs/EVALS.md) ·
-[Design decisions](docs/DECISIONS.md) · [Deploy guide](docs/DEPLOY.md)
+![The tracker: applications from drafted to won, with fit scores](docs/screenshots/tracker.png)
 
-## Highlights
+## What it does
 
-|                                  |                                                                                                                                                                                          |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Vision and structured output** | Screenshots become schema-validated fields. Emails and codes are copied exactly; unclear ones are confirmed with the user.                                                               |
-| **Guardrails**                   | Claims must cite profile facts. Codes, answers, length, links, amounts and numbers are checked in code, then a model reviews for unsupported claims. Failures are rewritten up to twice. |
-| **Personal voice**               | Owner style rules, banned phrases, varied openings, and learning from the versions actually sent.                                                                                        |
-| **Evaluations**                  | Fictional fixtures and three scripts for extraction, truthfulness and end-to-end quality.                                                                                                |
-| **Operations**                   | Per-job model cost logging, redacted logs, owner-only access, webhook secret check, daily follow-up reminders.                                                                           |
+1. **Capture.** Paste a post, a link or screenshots, on the web or in Telegram. A vision model
+   reads it into checked fields; emails and codes are copied exactly, and anything unclear is
+   asked, never guessed. A fit score compares it with the freelancer's library.
+2. **Draft.** An application in the right format for Upwork, LinkedIn, email, chat or a form,
+   in the user's voice, using only facts and projects marked Ready. Claims are checked in code
+   and by a second model; missing facts are listed privately, never invented.
+3. **Edit.** A Tiptap editor with AI edits on a selection (shorter, clearer, warmer), shown as a
+   word diff to accept or reject per change, streamed so the first words land in under a second.
+4. **Prove.** A proof page with the projects that match, and a notice when the client opens it.
+5. **Follow up.** A tracker, reminders by email or Telegram, notifications, and insights on what
+   gets replies.
+6. **Close.** A deal pack: prices, add-ons, deposit and payment schedule, milestones on a
+   timeline, and a contract from a clause library. The client ticks add-ons, comments, accepts
+   and signs with an emailed code; the signed PDF is hashed and kept.
 
-## Measured
+It never sends anything on the user's behalf on other platforms. Email from the app goes out
+only when the user clicks Send.
 
-On 16 fictional posts; method and limits in [docs/EVALS.md](docs/EVALS.md).
+| Proposal and fit                                                                   | Deal pack                                                                                |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| ![A drafted application with fit and proof page](docs/screenshots/application.png) | ![A deal pack with prices, add-ons and payment schedule](docs/screenshots/deal-pack.png) |
+| **Library**                                                                        | **Stats**                                                                                |
+| ![The proof library with facts and projects](docs/screenshots/library.png)         | ![Stats with reply rates by platform](docs/screenshots/stats.png)                        |
 
-| Extracted fields correct | Required items present | Drafts with no unsupported claim left | Model cost per drafted job |
-| ------------------------ | ---------------------- | ------------------------------------- | -------------------------- |
-| 114/116                  | 12/12                  | 10/12                                 | about $0.01                |
+Screenshots come from the public demo's made-up freelancer
+(`SHOTS=1 npx playwright test --project=readme`).
 
-## How it works
+## Architecture
 
 ```mermaid
 flowchart LR
-    A[Screenshot or text] --> B[Extract<br/>vision + schema]
-    B --> C{Missing or<br/>unclear?}
-    C -- yes --> D[Ask the owner] --> E
-    C -- no --> E[Draft<br/>profile facts + style]
-    E --> F[Checks in code]
-    F --> G[Truth review]
-    G -- fails, max 2 --> E
-    G --> H[Draft, checklist,<br/>private gaps]
-    H --> I[(Log)] --> J[Follow-up reminder]
+    subgraph Users
+      B[Browser]
+      T[Telegram]
+      C[Client on a shared link]
+    end
+    subgraph Vercel
+      W[Next.js web app<br/>server actions, SSE edits]
+    end
+    subgraph Render
+      BOT[grammY bot]
+      WK[pg-boss worker<br/>reads, fit, drafts, PDFs,<br/>reminders, exports, demo reset]
+    end
+    subgraph Supabase
+      DB[(Postgres<br/>row-level security,<br/>limits, triggers)]
+      AU[Auth<br/>magic link, Google, TOTP]
+      ST[(Private storage)]
+    end
+    B --> W
+    C --> W
+    T --> BOT
+    W --> DB
+    W --> AU
+    W --> ST
+    BOT --> DB
+    DB -- notify --> WK
+    WK --> DB
+    W --> OR[OpenRouter<br/>zero-retention hosts]
+    WK --> OR
+    W --> RS[Resend]
+    WK --> RS
+    PD[Paddle] -- signed webhooks --> W
 ```
 
-## Example
+- **The database enforces the rules.** Row-level security on every table, two-factor checked in
+  Postgres, plan limits and rate limits counted by triggers and functions, and deal flows
+  ordered there (only the newest version can be signed; a signed version cannot change).
+- **Money is `bigint` cents and basis points** in one pure core package, with a consistency
+  checker over 90% coverage.
+- **AI behind one provider interface** with a free stand-in, so every flow runs locally and in CI
+  without spending money; live runs are opt-in.
+- **Monorepo** (pnpm, Turborepo) with import boundaries checked by lint:
 
-A fictional post asks for a Flutter developer who has shipped to both app stores. The
-draft:
+| Package           | Holds                                                                   |
+| ----------------- | ----------------------------------------------------------------------- |
+| `packages/core`   | pure logic: schemas, checks, money, deals, contracts, signing, insights |
+| `packages/ai`     | prompts, provider interface, OpenRouter, stand-ins, eval harness        |
+| `packages/db`     | Supabase schema (`v1/supabase`), migrations, pgTAP tests, demo data     |
+| `packages/editor` | the Tiptap editor and AI diff                                           |
+| `packages/ui`     | design tokens and components, with Storybook                            |
+| `apps/web`        | Next.js app, public pages, client pages, API routes                     |
+| `apps/worker`     | background jobs on pg-boss                                              |
+| `apps/bot`        | the Telegram bot; runs the worker in the same process on free hosting   |
 
-> Hi Hanna. You want a flutter developer who has shipped to both app stores.
->
-> At Doulado i moved a clinical practice web app to mobile with Flutter. Before that i
-> worked on Sefere, a social app for the Habesha community, released on the iOS App Store.
+## Measured
 
-And privately, to the owner only:
+| What                                      | Result                                            |
+| ----------------------------------------- | ------------------------------------------------- |
+| Job fields read correctly (made-up posts) | 130/145 live                                      |
+| Best project matched first                | 21/22                                             |
+| AI edits that pass every check            | 39/40 live, first words p50 837 ms                |
+| Deal AI answers applied correctly         | 12/12 live, p50 1.2 s                             |
+| Tests                                     | 590+ unit, 593 database, 32 browser               |
+| Page budgets (production build)           | server response p95 under 900 ms, JS under 300 KB |
 
-> The facts do not show an Android release, so i did not claim one.
+Scores are tracked in [`evals/scores.json`](evals/scores.json); CI runs the free evals on every
+push and fails below the floor. Browser tests run axe in light and dark mode and compare
+screenshots of every document theme and the signed PDF.
 
-Style is set by the owner: correct punctuation, friendly and professional, no em dashes.
+## Security and privacy
 
-## Features
+Built against OWASP ASVS Level 2 ([SECURITY.md](SECURITY.md)): nonce-based CSP, Origin checks,
+rate limits in Postgres, signed and hashed share links, uploads byte-checked with metadata
+stripped, secrets only in environment variables, gitleaks and `pnpm audit` in CI, actions pinned
+by hash. Users can export everything or delete their account; providers are listed on the
+[privacy page](apps/web/app/privacy/page.tsx).
 
-- LinkedIn notes and messages, email, Upwork proposals, recruiter chats, application
-  forms, follow-ups and replies.
-- Buttons for shorter, warmer, more formal, more confident, other channels and
-  regenerate, plus refinement by chat.
-- `/log`, `/stats`, `/followups`, `/settings`, `/profile`, `/style`, `/addsample`,
-  `/final`, `/reply`.
+## Run it locally
 
-## Stack
-
-TypeScript (strict) · Node 24 · grammY · OpenRouter (zero-data-retention hosts only) ·
-Zod · Supabase · pino · Vitest · GitHub Actions · Render
-
-| Folder         | Contents                                               |
-| -------------- | ------------------------------------------------------ |
-| `src/pipeline` | extraction, drafting, truth review, checklist          |
-| `src/checks`   | rules enforced in code                                 |
-| `src/bot`      | Telegram handlers, buttons, tracking                   |
-| `src/profile`  | profile parsing and sync                               |
-| `src/db`       | storage interface, Supabase and in-memory versions     |
-| `evals`        | fictional posts, fictional profile, evaluation scripts |
-
-## Run it
-
-Needs Node 24, a Telegram bot token, your Telegram user id and an OpenRouter key.
-Supabase is optional locally; without it jobs are kept in memory.
+Needs Node 24, pnpm and Docker (for the local Supabase).
 
 ```bash
 pnpm install
-cp .env.example .env              # fill in the values
-cp -R profile.example profile     # write your own facts, then remove the [VERIFY] tags
-pnpm dev
+cp .env.example .env                  # fill in what you need; most of it is optional locally
+pnpm db:v1:start                      # local Supabase on ports 54421 to 54424
+pnpm dev:v1                           # web app on http://localhost:3100
+pnpm dev:worker                       # background jobs, free AI stand-in
 ```
 
+Set `DEMO_MODE=on` in `apps/web/.env.local` and `.env` to get the demo at `/demo`.
+
 ```bash
-pnpm test           # unit and bot tests, no network
-pnpm lint           # eslint and typecheck
-pnpm eval           # end to end on all fixtures (calls the model)
-pnpm eval:extract   # reading accuracy, text and screenshots (calls the model)
-pnpm eval:truth     # does the review catch planted false claims (calls the model)
-pnpm db:check       # every database call against your project
+pnpm test                             # unit tests
+pnpm db:v1:test                       # pgTAP: row-level security, limits, flows
+pnpm --filter @applyvue/web e2e       # browser tests, axe, screenshots
+pnpm lint                             # eslint, import boundaries, typecheck
+pnpm eval:v1                          # evals on the free stand-in (--live calls the model)
 ```
 
 ## Limits
 
-- The truth review is a model judging a model. Read each draft before sending it.
-- A draft that needs rewrites can take 30 seconds or more.
-- One owner only. Gmail drafts are not built.
+- AI drafts are checked, but a model judging a model can miss things: read before sending.
+- Contract templates and e-signatures are tools, not legal advice.
+- Free hosting for now: the bot's service sleeps when idle and wakes on the next message.
 
 ## Author
 

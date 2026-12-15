@@ -4,8 +4,10 @@ services:
     runtime: node
     plan: free
     region: frankfurt
-    # Render's /usr/bin is read-only, so corepack puts the pinned pnpm in a project folder.
-    buildCommand: mkdir -p .corepack-bin && corepack enable --install-directory .corepack-bin && export PATH="$PWD/.corepack-bin:$PATH" && pnpm install --frozen-lockfile --prod=false && pnpm run build
+    # Render's /usr/bin is read-only, so corepack puts the pinned pnpm in a project folder. The
+    # last step downloads headless Chrome for signed PDFs (D74) into .chrome; its version is the
+    # one puppeteer-core 26.1.0 expects, and CHROMIUM_PATH below must match it.
+    buildCommand: mkdir -p .corepack-bin && corepack enable --install-directory .corepack-bin && export PATH="$PWD/.corepack-bin:$PATH" && pnpm install --frozen-lockfile --prod=false && pnpm run build && pnpm dlx @puppeteer/browsers@3.3.2 install chrome-headless-shell@159.0.8154.59 --path "$PWD/.chrome"
     startCommand: node apps/bot/dist/server.js
     healthCheckPath: /healthz
     envVars:
@@ -23,3 +25,21 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      # v1 (the web app's database, the worker inside this process, D63 onwards).
+      - key: SUPABASE_V1_URL
+        sync: false
+      - key: SUPABASE_V1_SECRET_KEY
+        sync: false
+      - key: SUPABASE_V1_DB_URL
+        sync: false
+      - key: APPLYVUE_WEB_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: CHROMIUM_PATH
+        value: /opt/render/project/src/.chrome/chrome-headless-shell/linux-159.0.8154.59/chrome-headless-shell-linux64/chrome-headless-shell
+      # The public demo, rebuilt every hour by the worker (D88). The web app needs "on" too.
+      - key: DEMO_MODE
+        value: "on"

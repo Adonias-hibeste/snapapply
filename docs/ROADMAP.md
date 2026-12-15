@@ -164,7 +164,9 @@ Hardening first, then the public parts (D83). Steps:
    worker, stand-in AI and no email enforced per workspace.
 6. README with screenshots and an architecture diagram, then the production deploy (Vercel for
    the web app, Render for the bot and worker with Chromium, hosted migrations after a dry run,
-   the owner's Pro row, secrets). Every push and hosted change is asked for first.
+   the owner's Pro row, secrets). Every push and hosted change is asked for first. README,
+   screenshots and deploy config built (D89); the deploy itself follows `docs/DEPLOY.md` with
+   the owner's approval at each step.
 
 ## After v1 (design hooks only)
 
